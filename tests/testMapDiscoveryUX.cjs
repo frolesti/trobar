@@ -141,9 +141,12 @@ test('web Google map initializes with supported stable options, without resettin
     const source = fs.readFileSync(require.resolve('../app/src/shims/react-native-maps.web.tsx'), 'utf8');
     let index = 0;
     const memos = [];
+    let refIndex = 0;
+    const refs = [], effects = [], interactionOptions = [];
     const hooks = {
-        ...React, useEffect() {}, useImperativeHandle() {}, useRef: () => ({ current: null }),
-        useState: initial => [initial, () => {}], useCallback: callback => callback,
+        ...React, useEffect: effect => effects.push(effect), useImperativeHandle() {},
+        useRef(initial) { const position = refIndex++; return refs[position] ??= { current: initial }; },
+        useState: () => [true, () => {}], useCallback: callback => callback,
         useMemo(factory, deps) {
             const position = index++;
             const previous = memos[position];
@@ -163,10 +166,14 @@ test('web Google map initializes with supported stable options, without resettin
             return { __esModule: true, default: 'Component' };
         },
     });
-    const render = props => { index = 0; return module.exports.default.render(props, null); };
+    const render = props => { index = 0; refIndex = 0; effects.length = 0; return module.exports.default.render(props, null); };
     const wrapper = render({ initialRegion: { latitude: 41.38, longitude: 2.17, latitudeDelta: 0.05 } });
     const first = wrapper.props.children;
-    first.props.onLoad({ getDiv: () => ({}), setCenter: center => centers.push(center) });
+    first.props.onLoad({
+        getDiv: () => ({ addEventListener() {}, removeEventListener() {} }),
+        setCenter: center => centers.push(center),
+        setOptions: options => interactionOptions.push(options),
+    });
     wrapper.props.onLayout();
     wrapper.props.onLayout();
     assert.deepEqual(resizes, ['resize', 'resize']);
@@ -178,8 +185,17 @@ test('web Google map initializes with supported stable options, without resettin
     assert.equal(first.props.defaultZoom, undefined);
     assert.equal(first.props.center, undefined);
     assert.equal(first.props.zoom, undefined);
-    const next = render({ initialRegion: { latitude: 42, longitude: 3, latitudeDelta: 1 } }).props.children;
+    const next = render({ initialRegion: { latitude: 42, longitude: 3, latitudeDelta: 1 }, scrollEnabled: false, zoomEnabled: false }).props.children;
+    effects.forEach(effect => effect());
+    assert.equal(interactionOptions.at(-1).gestureHandling, 'none');
+    assert.equal(interactionOptions.at(-1).zoomControl, false, 'loading removes keyboard-accessible zoom controls too');
+    assert.equal(interactionOptions.at(-1).center, undefined, 'locking interactions must preserve the requested viewport');
+    assert.equal(interactionOptions.at(-1).zoom, undefined);
     assert.equal(next.props.options, first.props.options, 'stable options do not reset user pan/zoom on idle-driven parent renders');
+    render({});
+    effects.forEach(effect => effect());
+    assert.equal(interactionOptions.at(-1).gestureHandling, 'greedy');
+    assert.equal(interactionOptions.at(-1).zoomControl, true, 'cancelling or finishing restores map controls');
     assert(!source.includes('setTimeout(recenter'), 'do not repeatedly recenter on artificial timers');
 });
 
@@ -218,6 +234,7 @@ test('web map projects real pin coordinates and preserves or restores the exact 
     let zoom = 14;
     const zooms = [], pans = [];
     mapElement.props.onLoad({
+        setOptions() {},
         getDiv: () => container,
         getCenter: () => new LatLng(0, 0), getZoom: () => zoom,
         setZoom: value => { zooms.push(value); zoom = value; mapElement.props.onZoomChanged(); }, panTo: value => pans.push(value),
@@ -381,9 +398,10 @@ test('stale named searches cannot overwrite newer results or reopen a dismissed 
 test('manual discovery shows the same results for partial coverage and retains actionable total-failure errors', async () => {
     const source = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.tsx'), 'utf8');
     const ast = ts.createSourceFile('MapScreen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-    let scan;
+    let scan, cancel;
     const visit = node => {
         if (ts.isFunctionDeclaration(node) && node.name?.text === 'handleManualScan') scan = node.getText(ast);
+        if (ts.isFunctionDeclaration(node) && node.name?.text === 'cancelManualScan') cancel = node.getText(ast);
         ts.forEachChild(node, visit);
     };
     visit(ast);
@@ -391,6 +409,8 @@ test('manual discovery shows the same results for partial coverage and retains a
     let discovery = { bars: [{ id: 'new-bar' }], partial: false };
     let failure;
     class OSMSearchError extends Error {}
+    const timers = new Map();
+    let timerId = 0;
     const context = {
         centerLocation: { latitude: 41, longitude: 2 }, isScanning: false, searchRadiusKm: 1,
         scanRegion: { latitude: 41, longitude: 2, latitudeDelta: 0.01, longitudeDelta: 0.01 },
@@ -398,6 +418,9 @@ test('manual discovery shows the same results for partial coverage and retains a
             const next = update(searchedRegions);
             searchedRegions.splice(0, searchedRegions.length, ...next);
         },
+        scanRequestRef: { current: 0 }, scanTimeoutRef: { current: null },
+        setTimeout: callback => { timers.set(++timerId, callback); return timerId; },
+        clearTimeout: id => timers.delete(id),
         visibleBounds: null, bars: [], OSMSearchError,
         setIsScanning: value => busy.push(value), setScanMessage: value => messages.push(value),
         discoverMapBars: async () => { if (failure) throw failure; return discovery; },
@@ -405,7 +428,7 @@ test('manual discovery shows the same results for partial coverage and retains a
         setScannedBars: update => rendered.push(update([])),
         console: { info: (...args) => errors.push(args) },
     };
-    vm.runInNewContext(compile(`${scan}\nglobalThis.scan = handleManualScan;`), context);
+    vm.runInNewContext(compile(`${cancel}\n${scan}\nglobalThis.scan = handleManualScan; globalThis.cancel = cancelManualScan;`), context);
     await context.scan();
     const completeMessage = messages.at(-1);
     discovery.partial = true;
@@ -435,6 +458,35 @@ test('manual discovery shows the same results for partial coverage and retains a
     await first;
     assert.equal(searchedRegions.at(-1), requested, 'finishing an old-area request must not mark the new viewport as searched');
     assert.deepEqual(retained.map(bar => bar.id), ['existing-result', 'new-area-result']);
+    assert.equal(timers.size, 0, 'successful and failed requests clear their wait timers');
+    const coverageCount = searchedRegions.length;
+    const cancelled = context.scan();
+    const late = release;
+    context.cancel();
+    assert.equal(busy.at(-1), false, 'cancel immediately unlocks the map');
+    assert.equal(timers.size, 0);
+    const newer = context.scan();
+    const currentRelease = release;
+    late({ bars: [{ id: 'cancelled-result' }], partial: false });
+    await cancelled;
+    assert.equal(busy.at(-1), true, 'an old completion cannot unlock a newer request');
+    assert.equal(searchedRegions.length, coverageCount);
+    assert(!retained.some(bar => bar.id === 'cancelled-result'));
+    currentRelease({ bars: [], partial: false });
+    await newer;
+    const timedOut = context.scan();
+    [...timers.values()][0]();
+    assert.equal(busy.at(-1), false);
+    assert.match(messages.at(-1), /trigant massa/);
+    release({ bars: [{ id: 'late-timeout' }], partial: false });
+    await timedOut;
+    assert(!retained.some(bar => bar.id === 'late-timeout'));
+    const blurred = context.scan();
+    context.cancel(false);
+    assert.equal(busy.at(-1), false, 'leaving the screen clears its busy state');
+    release({ bars: [{ id: 'late-blur' }], partial: false });
+    await blurred;
+    assert(!retained.some(bar => bar.id === 'late-blur'));
 });
 
 test('unregistered popup accepts zero coordinates, preserves Place ID and address, blocks duplicate reports and cleans navigation timers', async () => {

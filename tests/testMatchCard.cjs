@@ -58,8 +58,8 @@ test('deck reserves its reveal in a non-animated front frame, separate from the 
             for (const [front, back] of [[men, women], [women, men]]) {
                 const tree = render(front, back);
                 assert.equal(tree.props.collapsable, false);
-                assert.equal(tree.props.style.paddingTop, undefined);
-                assert.equal(tree.props.style.flexShrink, 0);
+                assert.equal(tree.props.style[0].paddingTop, undefined);
+                assert.equal(tree.props.style[0].flexShrink, 0);
                 const [rear, frame] = tree.props.children;
                 const foreground = frame.props.children;
                 assert.equal(frame.props.style[1].paddingTop, 48);
@@ -74,7 +74,7 @@ test('deck reserves its reveal in a non-animated front frame, separate from the 
             }
         }
         assert.equal(render(men, null).props.children[1].props.style[1].paddingTop, 0);
-        assert.equal(render(men, women).props.children.filter(Boolean).length, 2);
+        assert.equal(render(men, women).props.children.filter(Boolean).length, 3, 'two cards and an independent switch control');
 });
 
 test('Supercopa keeps its own name and semifinal label instead of the Copa del Rey logo', () => {
@@ -235,7 +235,7 @@ test('compact card taps only toggle the match filter and have no separate action
     assert(!renderToStaticMarkup(React.createElement(Card, { compact: true, onToggleFilter() {}, match: { id: 'future', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10') } })).includes('Trobar bars'));
 });
 
-test('map stack reveals the full alternative with hold-to-drag and keeps filter taps independent', () => {
+test('map stack drags immediately, exposes a separate switch button and keeps filter taps independent', () => {
     const Stack = loadCard('MatchCardStack');
     const match = { id: 'men', category: 'masculino', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10'), status: 'scheduled' };
     const alternativeMatch = { ...match, id: 'women', category: 'femenino', awayTeam: 'Chelsea' };
@@ -267,17 +267,17 @@ test('map stack reveals the full alternative with hold-to-drag and keeps filter 
     const gesture = tree.props;
     const move = (dy, dx = 0, numberActiveTouches = 1) => ({ dx, dy, numberActiveTouches, vx: 0, vy: 0 });
     assert.equal(gesture.onStartShouldSetPanResponderCapture(), false);
-    now += 249;
-    assert.equal(gesture.onMoveShouldSetPanResponderCapture(null, move(65)), false);
-    now += 1;
     assert.equal(gesture.onMoveShouldSetPanResponderCapture(null, move(65)), true);
+    assert.equal(gesture.onMoveShouldSetPanResponderCapture(null, move(6)), false);
     assert.equal(gesture.onMoveShouldSetPanResponderCapture(null, move(10, 65)), false);
     assert.equal(gesture.onMoveShouldSetPanResponderCapture(null, move(65, 0, 2)), false);
     gesture.onPanResponderGrant();
     gesture.onPanResponderMove(null, move(-65));
     gesture.onPanResponderRelease(null, move(-65));
     frontCard.props.onToggleFilter();
+    tree.props.children[2].props.onPress();
     assert.equal(filters, 0, 'a swipe release must not activate the filter');
+    assert.equal(switches, 1, 'a swipe release must not also activate the switch button');
     gesture.onPanResponderRelease(null, move(65));
     assert.equal(switches, 2);
     gesture.onPanResponderRelease(null, move(10));
@@ -291,11 +291,29 @@ test('map stack reveals the full alternative with hold-to-drag and keeps filter 
     gesture.onStartShouldSetPanResponderCapture();
     gesture.onMoveShouldSetPanResponderCapture(null, move(20));
     frontCard.props.onToggleFilter();
-    assert.equal(filters, 0, 'a drag before the hold threshold must not become a filter tap');
+    assert.equal(filters, 0, 'a drag must not become a filter tap');
     gesture.onStartShouldSetPanResponderCapture();
     frontCard.props.onToggleFilter();
     assert.equal(filters, 1, 'the next deliberate tap must still work');
+    const switchButton = tree.props.children[2];
+    assert.equal(switchButton.props.accessibilityLabel, 'Canviar de partit');
+    switchButton.props.onPress();
+    assert.equal(switches, 4);
+    assert.equal(filters, 1, 'the visible control only switches the match');
+    gesture.onPanResponderGrant();
+    gesture.onPanResponderMove(null, move(80, 0, 2));
+    gesture.onPanResponderRelease(null, move(80));
+    assert.equal(switches, 4, 'a second finger cancels the exchange');
+    gesture.onPanResponderGrant();
+    gesture.onPanResponderMove(null, move(30));
+    gesture.onPanResponderTerminate();
+    assert.equal(switches, 4, 'an interrupted gesture never switches');
+    switchButton.props.onPressIn();
+    switchButton.props.onPress();
+    assert.equal(switches, 5, 'a new deliberate button press works after an interrupted gesture');
     const loneCard = SwipeStack({ match, alternativeMatch: null, onToggleFilter() {} });
+    assert.equal(loneCard.props.children[2], null);
+    assert.equal(loneCard.props.style[1].paddingRight, 0);
     loneCard.props.onStartShouldSetPanResponderCapture();
     now += 300;
     assert.equal(loneCard.props.onMoveShouldSetPanResponderCapture(null, move(65)), false);
@@ -358,7 +376,7 @@ test('animated exchanges keep exactly two distinct cards and reset before the ne
         const tree = render();
         const offset = tree.props.children[1].props.children.props.style.transform[0].translateY;
         tree.props.onPanResponderGrant();
-        tree.props.onPanResponderMove(null, { dy: direction * 80 });
+        tree.props.onPanResponderMove(null, { dy: direction * 80, numberActiveTouches: 1 });
         assert.equal(offset.value, direction * 80);
         tree.props.onPanResponderRelease(null, { dy: direction * 80, vy: 0 });
         assert.equal(offset.value, direction * 80, 'outgoing card stays in place until the animation finishes');

@@ -1,5 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, PanResponder, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, PanResponder, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import Text from './AppText';
+import { EDITORIAL } from '../theme/editorialTheme';
 import MatchCard from './MatchCard';
 import { Match } from '../models/Match';
 
@@ -19,7 +22,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
     const transitioning = useRef(false);
     const animationVersion = useRef(0);
     const suppressTap = useRef(false);
-    const pressStartedAt = useRef(0);
+    const dragCancelled = useRef(false);
     const [reduceMotion, setReduceMotion] = useState(true);
     const latest = useRef({ alternativeMatch, onSwitchMatch, reduceMotion, cardHeight });
     latest.current = { alternativeMatch, onSwitchMatch, reduceMotion, cardHeight };
@@ -65,24 +68,31 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
         }).start();
         return PanResponder.create({
             onStartShouldSetPanResponderCapture: () => {
-                pressStartedAt.current = Date.now();
                 suppressTap.current = false;
                 return false;
             },
             onMoveShouldSetPanResponderCapture: (_, gesture) => {
                 if (Math.abs(gesture.dx) > 8 || Math.abs(gesture.dy) > 8) suppressTap.current = true;
                 return !!latest.current.alternativeMatch && !transitioning.current &&
-                    gesture.numberActiveTouches === 1 && Date.now() - pressStartedAt.current >= 250 &&
-                    Math.abs(gesture.dy) > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx);
+                    gesture.numberActiveTouches === 1 &&
+                    Math.abs(gesture.dy) > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.2;
             },
             onPanResponderGrant: () => {
                 suppressTap.current = true;
+                dragCancelled.current = false;
                 offset.stopAnimation();
             },
             onPanResponderMove: (_, gesture) => {
+                if (gesture.numberActiveTouches !== 1) {
+                    dragCancelled.current = true;
+                    reset();
+                    return;
+                }
+                if (dragCancelled.current) return;
                 offset.setValue(Math.max(-latest.current.cardHeight, Math.min(latest.current.cardHeight, gesture.dy)));
             },
             onPanResponderRelease: (_, gesture) => {
+                if (dragCancelled.current || gesture.numberActiveTouches > 1) { reset(); return; }
                 if (Math.abs(gesture.dy) > 48 || (Math.abs(gesture.dy) > 12 && Math.abs(gesture.vy) > 0.5)) {
                     switchMatch(gesture.dy < 0 ? -1 : 1);
                 } else reset();
@@ -93,7 +103,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
     }, [offset, switchMatch]);
 
     return (
-        <View testID="match-card-deck" collapsable={false} {...swipe.panHandlers} style={styles.deck}>
+        <View testID="match-card-deck" collapsable={false} {...swipe.panHandlers} style={[styles.deck, { paddingRight: alternativeMatch ? 64 : 0 }]}>
             {alternativeMatch && (
                 <Animated.View testID="match-card-back" collapsable={false} style={[styles.backCard, {
                     transform: [{ scale: offset.interpolate({
@@ -113,7 +123,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                     inputRange: [-cardHeight, 0, cardHeight],
                     outputRange: ['-3deg', '0deg', '3deg'], extrapolate: 'clamp',
                 }) }] }}
-                accessibilityHint={alternativeMatch ? 'Mantén premut i arrossega amunt o avall per passar la targeta al darrere' : undefined}
+                accessibilityHint={alternativeMatch ? 'Arrossega amunt o avall per canviar de partit' : undefined}
                 accessibilityActions={alternativeMatch ? [{ name: 'increment', label: 'Partit següent' }, { name: 'decrement', label: 'Partit anterior' }] : undefined}
                 onAccessibilityAction={event => {
                     if (event.nativeEvent.actionName === 'increment') switchMatch(-1);
@@ -129,12 +139,25 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                 />
             </Animated.View>
             </View>
+            {alternativeMatch && <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Canviar de partit"
+                accessibilityHint="Mostra l’altre partit disponible sense activar el filtre"
+                onPressIn={() => { suppressTap.current = false; }}
+                onPress={() => { if (!suppressTap.current) switchMatch(-1); }}
+                style={styles.switchButton}
+            >
+                <Feather name="chevrons-up" size={22} color={EDITORIAL.background} />
+                <Text style={styles.switchLabel}>Canviar{'\n'}partit</Text>
+            </TouchableOpacity>}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    deck: { overflow: 'hidden', flexShrink: 0, position: 'relative', isolation: 'isolate' },
+    deck: { overflow: 'hidden', flexShrink: 0, position: 'relative', isolation: 'isolate', paddingRight: 64 },
     frontFrame: { position: 'relative', zIndex: 2 },
-    backCard: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 },
+    backCard: { position: 'absolute', top: 0, left: 0, right: 64, zIndex: 1 },
+    switchButton: { position: 'absolute', right: 0, top: 52, bottom: 0, width: 60, minHeight: 48, zIndex: 3, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 8, backgroundColor: EDITORIAL.grana },
+    switchLabel: { fontFamily: EDITORIAL.fontBold, fontSize: 12, lineHeight: 16, color: EDITORIAL.background, textAlign: 'center' },
 });

@@ -65,6 +65,17 @@ si no hi ha bars que hagin confirmat el partit seleccionat a la zona visible.
 Els crèdits dels proveïdors de cerca són al desplegable mentre la cerca és
 oberta; no substitueixen els crèdits propis del mapa base.
 
+Les targetes de partits es poden arrossegar verticalment sense mantenir premut.
+Un gest curt o interromput les retorna al lloc; tocar-les només canvia el
+filtre. El botó lateral «Canviar partit» ofereix la mateixa selecció sense
+gestos i només apareix quan hi ha un partit alternatiu.
+Durant una cerca manual s'enfosqueix i es bloqueja només el mapa, amb una
+acció de cancel·lació. Als 20 segons s'allibera la interfície amb un avís.
+Cancel·lar o sortir de la pantalla invalida els resultats pendents sense
+esborrar locals ni donar la zona per cercada. Les peticions compartides dels
+proveïdors poden acabar en segon pla per conservar-ne la reutilització;
+no poden actualitzar una cerca cancel·lada ni desbloquejar-ne una de nova.
+
 La primera visita mostra la cerca, els filtres, la fitxa del bar real més
 proper, les indicacions, els partits i la descoberta i confirmació de locals.
 La proximitat usa el GPS o, sense permisos, el centre original del mapa.

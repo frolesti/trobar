@@ -465,6 +465,8 @@ const MapScreen = () => {
 
     const [isScanning, setIsScanning] = useState(false);
     const scanPendingRef = useRef(false);
+    const scanRequestRef = useRef(0);
+    const scanTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [searchedRegions, setSearchedRegions] = useState<MapRegion[]>([]);
 
     // Bars escanejats filtrats per amenitats actives (dinàmic)
@@ -625,6 +627,10 @@ const MapScreen = () => {
     const mapNoticeLeft = mapNoticeRight;
     const [transientAlertVisible, setTransientAlertVisible] = useState(false);
     const isFocused = useIsFocused();
+    useEffect(() => {
+        if (!isFocused) cancelManualScan(false);
+    }, [isFocused]);
+    useEffect(() => () => cancelManualScan(false, false), []);
     const { activeKind: tutorialKind } = useTutorial();
     type TutorialSnapshot = {
         region: MapRegion | null; camera: Camera | null; center: typeof centerLocation;
@@ -1227,22 +1233,45 @@ const MapScreen = () => {
         [...bars, ...scannedBars.map(bar => ({ latitude: bar.lat, longitude: bar.lon }))],
     );
 
+    function cancelManualScan(notify = true, updateState = true) {
+        scanRequestRef.current++;
+        if (scanTimeoutRef.current !== null) clearTimeout(scanTimeoutRef.current);
+        scanTimeoutRef.current = null;
+        const pending = scanPendingRef.current;
+        scanPendingRef.current = false;
+        if (updateState && pending) {
+            setIsScanning(false);
+            setScanMessage(notify ? 'Cerca cancel·lada. Conservem els locals carregats.' : null);
+        }
+    }
+
     async function handleManualScan() {
 
         if (!centerLocation || !scanRegion || isScanning || scanPendingRef.current) return;
         const requestedRegion = scanRegion;
+        const requestId = ++scanRequestRef.current;
         scanPendingRef.current = true;
         setIsScanning(true);
         setScanMessage('Buscant bars sense registrar…');
+        scanTimeoutRef.current = setTimeout(() => {
+            if (requestId !== scanRequestRef.current) return;
+            console.info('[MapScreen] Discovery wait limit exceeded');
+            cancelManualScan();
+            setScanMessage('La cerca està trigant massa. Conservem els locals carregats. Torna-ho a provar.');
+        }, 20000);
 
         try {
 
             // Usar els bounds visibles del mapa si estan disponibles, sinó radi
 
             const discovery = await discoverMapBars(
-                centerLocation.latitude, centerLocation.longitude, searchRadiusKm,
-                visibleBounds ? { south: visibleBounds.minLat, west: visibleBounds.minLng, north: visibleBounds.maxLat, east: visibleBounds.maxLng } : undefined,
+                requestedRegion.latitude, requestedRegion.longitude, searchRadiusKm,
+                { south: requestedRegion.latitude - requestedRegion.latitudeDelta / 2,
+                    west: requestedRegion.longitude - requestedRegion.longitudeDelta / 2,
+                    north: requestedRegion.latitude + requestedRegion.latitudeDelta / 2,
+                    east: requestedRegion.longitude + requestedRegion.longitudeDelta / 2 },
             );
+            if (requestId !== scanRequestRef.current) return;
             const newScanned = discovery.bars.filter(item => !bars.some(bar => isSameVenue(item, bar)));
             setScanMessage(newScanned.length
                 ? `${newScanned.length} ${newScanned.length === 1 ? 'local sense registrar' : 'locals sense registrar'}. Toca un pin per veure el local.`
@@ -1252,15 +1281,19 @@ const MapScreen = () => {
 
 
         } catch (e) {
+            if (requestId !== scanRequestRef.current) return;
             console.info('[MapScreen] Discovery failed', e);
             setScanMessage(e instanceof OSMSearchError && e.code === 'OSM_AREA_TOO_LARGE'
                     ? 'Apropa el mapa per cercar bars en una zona de menys de 10 km.'
                     : 'Cerca no disponible. Conservem els locals carregats. Torna-ho a provar.');
 
         } finally {
-
-            scanPendingRef.current = false;
-            setIsScanning(false);
+            if (requestId === scanRequestRef.current) {
+                if (scanTimeoutRef.current !== null) clearTimeout(scanTimeoutRef.current);
+                scanTimeoutRef.current = null;
+                scanPendingRef.current = false;
+                setIsScanning(false);
+            }
 
         }
 
@@ -2688,8 +2721,10 @@ const MapScreen = () => {
                         showsUserLocation={true}
                         showsMyLocationButton={false}
                         showsCompass={false}
-                        rotateEnabled
-                        pitchEnabled
+                        scrollEnabled={!isScanning}
+                        zoomEnabled={!isScanning}
+                        rotateEnabled={!isScanning}
+                        pitchEnabled={!isScanning}
                         maxZoomLevel={MAP_MAX_ZOOM}
                         toolbarEnabled={false}
                         onMapReady={() => {
@@ -2826,6 +2861,18 @@ const MapScreen = () => {
                         )}
 
                     </MapView>
+                    {isScanning && <View
+                        testID="map-discovery-loading"
+                        style={{ position: 'absolute', top: isDesktop ? 0 : mobileHeaderHeight, bottom: 0, left: 0, right: 0, zIndex: 80, backgroundColor: 'rgba(0,0,0,0.48)', alignItems: 'center', justifyContent: 'center' }}
+                    >
+                        <View style={{ padding: 20, gap: 12, borderRadius: 12, backgroundColor: EDITORIAL.background, alignItems: 'center', maxWidth: 280 }}>
+                            <ActivityIndicator size="large" color={EDITORIAL.grana} accessibilityLabel="Buscant bars sense registrar" />
+                            <Text accessibilityRole="text" accessibilityLiveRegion="polite" style={{ color: EDITORIAL.grana, fontFamily: EDITORIAL.fontBold, textAlign: 'center' }}>Buscant bars sense registrar…</Text>
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel·lar la cerca" onPress={() => cancelManualScan()} style={{ minHeight: 48, paddingHorizontal: 20, justifyContent: 'center' }}>
+                                <Text style={{ color: EDITORIAL.grana, fontFamily: EDITORIAL.fontBold }}>Cancel·lar</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>}
                     <AlertBannerHost
                        active={isFocused}
                        bottomOffset={mapNoticeBottom}
@@ -2878,6 +2925,7 @@ const MapScreen = () => {
                             { bottom: mapControlsBottom },
                         ]}
                         onPress={centerMapToGPS}
+                        disabled={isScanning}
                         accessibilityLabel="Centrar a la meva ubicaci\u00f3"
                     >
                         <MapImage source={getMapIcon('target')} style={{ width: 26, height: 26 }} contentFit="contain" transition={0} />
@@ -2983,6 +3031,7 @@ const MapScreen = () => {
                             onPress={centerMapToGPS}
                             accessibilityRole="button"
                             accessibilityLabel="Centrar el mapa a la meva ubicació"
+                            disabled={isScanning}
 
                         >
 
@@ -3060,6 +3109,7 @@ const MapScreen = () => {
                     <TouchableOpacity
                         style={[styles.fabGps, { right: 20, bottom: mapControlsBottom }]}
                         onPress={centerMapToGPS}
+                        disabled={isScanning}
                         accessibilityLabel="Centrar a la meva ubicaci\u00f3"
                     >
                         <MapImage source={getMapIcon('target')} style={{ width: 26, height: 26 }} contentFit="contain" transition={0} />

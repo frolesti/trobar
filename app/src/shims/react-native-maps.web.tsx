@@ -58,6 +58,8 @@ const MapView = forwardRef<any, any>((props, ref) => {
         minZoomLevel,
         onPanDrag,
         onTouchStart,
+        scrollEnabled = true,
+        zoomEnabled = true,
     } = props;
 
     const { isLoaded, loadError } = useJsApiLoader({
@@ -106,6 +108,17 @@ const MapView = forwardRef<any, any>((props, ref) => {
         setMapReady(true);
         onMapReady?.();
     }, [onMapReady]);
+
+    useEffect(() => {
+        if (!mapReady) return;
+        mapRef.current?.setOptions({
+            gestureHandling: scrollEnabled || zoomEnabled ? 'greedy' : 'none',
+            draggable: scrollEnabled,
+            scrollwheel: zoomEnabled,
+            disableDoubleClickZoom: !zoomEnabled,
+            zoomControl: zoomEnabled,
+        });
+    }, [mapReady, scrollEnabled, zoomEnabled]);
 
     // Observe container size; when it actually changes (e.g. layout settles
     // after fonts load or panels mount) re-trigger a Google Maps resize so
