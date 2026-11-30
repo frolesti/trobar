@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 
-import { View, Text, TextInput, TouchableOpacity, Platform, Image, Keyboard, ScrollView, Linking, useWindowDimensions, Animated, Easing, ActivityIndicator, Alert, StatusBar as RNStatusBar } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Platform, Image, Keyboard, ScrollView, Linking, useWindowDimensions, Animated, Easing, ActivityIndicator, Alert, StyleSheet, StatusBar as RNStatusBar } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import * as Location from 'expo-location';
@@ -1252,7 +1252,7 @@ const MapScreen = () => {
         const requestId = ++scanRequestRef.current;
         scanPendingRef.current = true;
         setIsScanning(true);
-        setScanMessage('Buscant bars sense registrar…');
+        setScanMessage(null);
         scanTimeoutRef.current = setTimeout(() => {
             if (requestId !== scanRequestRef.current) return;
             console.info('[MapScreen] Discovery wait limit exceeded');
@@ -2684,7 +2684,7 @@ const MapScreen = () => {
                             </View>
                         </View>
                     )}
-                    {!mapLoadFailed && !transientAlertVisible && !selectedLocation && (canRepeatScan || scanMessage || matchNotice) && (
+                    {!isScanning && !mapLoadFailed && !transientAlertVisible && !selectedLocation && (canRepeatScan || scanMessage || matchNotice) && (
                         <View pointerEvents="box-none" style={{ position: 'absolute', bottom: mapNoticeBottom, left: mapNoticeLeft, right: mapNoticeRight, zIndex: 50, alignItems: 'center' }}>
                             <View style={{ width: '100%', maxWidth: 480, gap: 8 }}>
                                 {canRepeatScan && !isScanning && scanMessage && <UserNotice compact message={scanMessage} />}
@@ -2863,13 +2863,13 @@ const MapScreen = () => {
                     </MapView>
                     {isScanning && <View
                         testID="map-discovery-loading"
-                        style={{ position: 'absolute', top: isDesktop ? 0 : mobileHeaderHeight, bottom: 0, left: 0, right: 0, zIndex: 80, backgroundColor: 'rgba(0,0,0,0.48)', alignItems: 'center', justifyContent: 'center' }}
+                        style={{ ...StyleSheet.absoluteFill, zIndex: 80, backgroundColor: 'rgba(0,0,0,0.48)', alignItems: 'center', justifyContent: 'center' }}
                     >
                         <View style={{ padding: 20, gap: 12, borderRadius: 12, backgroundColor: EDITORIAL.background, alignItems: 'center', maxWidth: 280 }}>
-                            <ActivityIndicator size="large" color={EDITORIAL.grana} accessibilityLabel="Buscant bars sense registrar" />
-                            <Text accessibilityRole="text" accessibilityLiveRegion="polite" style={{ color: EDITORIAL.grana, fontFamily: EDITORIAL.fontBold, textAlign: 'center' }}>Buscant bars sense registrar…</Text>
+                            <ActivityIndicator size="large" color={EDITORIAL.onBackground} />
+                            <Text accessibilityRole="text" accessibilityLiveRegion="polite" style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, textAlign: 'center' }}>Buscant bars sense registrar…</Text>
                             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel·lar la cerca" onPress={() => cancelManualScan()} style={{ minHeight: 48, paddingHorizontal: 20, justifyContent: 'center' }}>
-                                <Text style={{ color: EDITORIAL.grana, fontFamily: EDITORIAL.fontBold }}>Cancel·lar</Text>
+                                <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold }}>Cancel·lar</Text>
                             </TouchableOpacity>
                         </View>
                     </View>}

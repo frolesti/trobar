@@ -58,8 +58,9 @@ test('deck reserves its reveal in a non-animated front frame, separate from the 
             for (const [front, back] of [[men, women], [women, men]]) {
                 const tree = render(front, back);
                 assert.equal(tree.props.collapsable, false);
-                assert.equal(tree.props.style[0].paddingTop, undefined);
-                assert.equal(tree.props.style[0].flexShrink, 0);
+                assert.equal(tree.props.style.paddingTop, undefined);
+                assert.equal(tree.props.style.paddingRight, undefined);
+                assert.equal(tree.props.style.flexShrink, 0);
                 const [rear, frame] = tree.props.children;
                 const foreground = frame.props.children;
                 assert.equal(frame.props.style[1].paddingTop, 48);
@@ -74,7 +75,7 @@ test('deck reserves its reveal in a non-animated front frame, separate from the 
             }
         }
         assert.equal(render(men, null).props.children[1].props.style[1].paddingTop, 0);
-        assert.equal(render(men, women).props.children.filter(Boolean).length, 3, 'two cards and an independent switch control');
+        assert.equal(render(men, women).props.children.filter(Boolean).length, 2, 'both cards keep the full deck width without a side rail');
 });
 
 test('Supercopa keeps its own name and semifinal label instead of the Copa del Rey logo', () => {
@@ -235,7 +236,7 @@ test('compact card taps only toggle the match filter and have no separate action
     assert(!renderToStaticMarkup(React.createElement(Card, { compact: true, onToggleFilter() {}, match: { id: 'future', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10') } })).includes('Trobar bars'));
 });
 
-test('map stack drags immediately, exposes a separate switch button and keeps filter taps independent', () => {
+test('map stack drags immediately, keeps its switch icon inside the front card and filter taps independent', () => {
     const Stack = loadCard('MatchCardStack');
     const match = { id: 'men', category: 'masculino', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10'), status: 'scheduled' };
     const alternativeMatch = { ...match, id: 'women', category: 'femenino', awayTeam: 'Chelsea' };
@@ -275,7 +276,7 @@ test('map stack drags immediately, exposes a separate switch button and keeps fi
     gesture.onPanResponderMove(null, move(-65));
     gesture.onPanResponderRelease(null, move(-65));
     frontCard.props.onToggleFilter();
-    tree.props.children[2].props.onPress();
+    frontCard.props.switchControl.props.onPress();
     assert.equal(filters, 0, 'a swipe release must not activate the filter');
     assert.equal(switches, 1, 'a swipe release must not also activate the switch button');
     gesture.onPanResponderRelease(null, move(65));
@@ -295,8 +296,11 @@ test('map stack drags immediately, exposes a separate switch button and keeps fi
     gesture.onStartShouldSetPanResponderCapture();
     frontCard.props.onToggleFilter();
     assert.equal(filters, 1, 'the next deliberate tap must still work');
-    const switchButton = tree.props.children[2];
+    const switchButton = frontCard.props.switchControl;
     assert.equal(switchButton.props.accessibilityLabel, 'Canviar de partit');
+    assert.equal(switchButton.props.children.props.color, '#FFFFFF');
+    assert.equal(switchButton.props.style.backgroundColor, undefined);
+    assert.equal(backCard.props.children.props.switchControl, undefined, 'only the front card has the switch icon');
     switchButton.props.onPress();
     assert.equal(switches, 4);
     assert.equal(filters, 1, 'the visible control only switches the match');
@@ -312,8 +316,8 @@ test('map stack drags immediately, exposes a separate switch button and keeps fi
     switchButton.props.onPress();
     assert.equal(switches, 5, 'a new deliberate button press works after an interrupted gesture');
     const loneCard = SwipeStack({ match, alternativeMatch: null, onToggleFilter() {} });
-    assert.equal(loneCard.props.children[2], null);
-    assert.equal(loneCard.props.style[1].paddingRight, 0);
+    assert.equal(loneCard.props.children[1].props.children.props.children.props.switchControl, null);
+    assert.equal(loneCard.props.style.paddingRight, undefined);
     loneCard.props.onStartShouldSetPanResponderCapture();
     now += 300;
     assert.equal(loneCard.props.onMoveShouldSetPanResponderCapture(null, move(65)), false);

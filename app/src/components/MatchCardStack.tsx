@@ -1,8 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, PanResponder, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import Text from './AppText';
-import { EDITORIAL } from '../theme/editorialTheme';
 import MatchCard from './MatchCard';
 import { Match } from '../models/Match';
 
@@ -103,7 +101,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
     }, [offset, switchMatch]);
 
     return (
-        <View testID="match-card-deck" collapsable={false} {...swipe.panHandlers} style={[styles.deck, { paddingRight: alternativeMatch ? 64 : 0 }]}>
+        <View testID="match-card-deck" collapsable={false} {...swipe.panHandlers} style={styles.deck}>
             {alternativeMatch && (
                 <Animated.View testID="match-card-back" collapsable={false} style={[styles.backCard, {
                     transform: [{ scale: offset.interpolate({
@@ -136,28 +134,26 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                     onToggleFilter={() => { if (!suppressTap.current && !transitioning.current) props.onToggleFilter(); }}
                     match={match}
                     compact
+                    switchControl={alternativeMatch && <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel="Canviar de partit"
+                        accessibilityHint="Mostra l’altre partit disponible sense activar el filtre"
+                        onPressIn={() => { suppressTap.current = false; }}
+                        onPress={() => { if (!suppressTap.current) switchMatch(-1); }}
+                        style={styles.switchIcon}
+                    >
+                        <Feather name="chevrons-up" size={22} color="#FFFFFF" />
+                    </TouchableOpacity>}
                 />
             </Animated.View>
             </View>
-            {alternativeMatch && <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Canviar de partit"
-                accessibilityHint="Mostra l’altre partit disponible sense activar el filtre"
-                onPressIn={() => { suppressTap.current = false; }}
-                onPress={() => { if (!suppressTap.current) switchMatch(-1); }}
-                style={styles.switchButton}
-            >
-                <Feather name="chevrons-up" size={22} color={EDITORIAL.background} />
-                <Text style={styles.switchLabel}>Canviar{'\n'}partit</Text>
-            </TouchableOpacity>}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    deck: { overflow: 'hidden', flexShrink: 0, position: 'relative', isolation: 'isolate', paddingRight: 64 },
+    deck: { overflow: 'hidden', flexShrink: 0, position: 'relative', isolation: 'isolate' },
     frontFrame: { position: 'relative', zIndex: 2 },
-    backCard: { position: 'absolute', top: 0, left: 0, right: 64, zIndex: 1 },
-    switchButton: { position: 'absolute', right: 0, top: 52, bottom: 0, width: 60, minHeight: 48, zIndex: 3, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 8, backgroundColor: EDITORIAL.grana },
-    switchLabel: { fontFamily: EDITORIAL.fontBold, fontSize: 12, lineHeight: 16, color: EDITORIAL.background, textAlign: 'center' },
+    backCard: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 },
+    switchIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

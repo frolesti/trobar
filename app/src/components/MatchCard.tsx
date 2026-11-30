@@ -21,6 +21,7 @@ type MatchCardProps = {
     onDismissFilter?: () => void;
     onToggleFilter?: () => void;
     onLongPress?: () => void;
+    switchControl?: React.ReactNode;
     style?: StyleProp<ViewStyle>;
 };
 
@@ -78,7 +79,7 @@ function TeamCrest({ name, uri, localSource, size }: { name: string; uri?: strin
     );
 }
 
-function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcast = false, isFilter = false, showDismiss = false, onDismissFilter, onToggleFilter, onLongPress, style }: MatchCardProps) {
+function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcast = false, isFilter = false, showDismiss = false, onDismissFilter, onToggleFilter, onLongPress, switchControl, style }: MatchCardProps) {
     const home = teamData(match.homeTeam);
     const away = teamData(match.awayTeam);
     const date = match.date instanceof Date ? match.date : new Date(match.date);
@@ -122,7 +123,7 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
     );
     const content = (
         <>
-            <TouchableOpacity disabled={!compact || !onToggleFilter} onLongPress={onLongPress} delayLongPress={450} onPress={onToggleFilter} activeOpacity={0.8} accessibilityRole={compact ? 'button' : undefined} accessibilityState={compact ? { selected: isFilter } : undefined} aria-pressed={compact ? isFilter : undefined} accessibilityLabel={compact ? `${isFilter ? 'Treure' : 'Aplicar'} filtre: ${home.name} - ${away.name}` : `${home.name} - ${away.name}, ${women ? 'femení' : 'masculí'}`} style={[styles.dateBand, { backgroundColor: categoryColor }]}>
+            <TouchableOpacity disabled={!compact || !onToggleFilter} onLongPress={onLongPress} delayLongPress={450} onPress={onToggleFilter} activeOpacity={0.8} accessibilityRole={compact ? 'button' : undefined} accessibilityState={compact ? { selected: isFilter } : undefined} aria-pressed={compact ? isFilter : undefined} accessibilityLabel={compact ? `${isFilter ? 'Treure' : 'Aplicar'} filtre: ${home.name} - ${away.name}` : `${home.name} - ${away.name}, ${women ? 'femení' : 'masculí'}`} style={[styles.dateBand, { backgroundColor: categoryColor }, compact && switchControl ? styles.dateBandWithSwitch : undefined]}>
                 <Text style={[styles.date, { color: '#FFFFFF' }]}>{date.toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</Text>
                 {!compSource && <Text style={{ fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 15, color: mutedColor, textAlign: 'center' }}>{compLabel}</Text>}
                 {phase && <Text style={{ fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 15, color: mutedColor, textAlign: 'center' }}>{phase}</Text>}
@@ -145,6 +146,7 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
                     <Text style={[styles.actionText, { color: '#FFFFFF' }]}>Trobar bars</Text>
                 </TouchableOpacity>
             )}
+            {compact && switchControl && <View style={styles.switchControl}>{switchControl}</View>}
         </>
     );
     return compact ? (
@@ -157,6 +159,8 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
 const styles = StyleSheet.create({
     card: { backgroundColor: EDITORIAL.card, borderRadius: 8, borderWidth: 1, borderColor: EDITORIAL.hairline, marginBottom: 12, overflow: 'hidden' },
     dateBand: { minHeight: 30, paddingVertical: 6, paddingHorizontal: 12, backgroundColor: EDITORIAL.granaSoft, alignItems: 'center', justifyContent: 'center' },
+    dateBandWithSwitch: { minHeight: 48, paddingRight: 48 },
+    switchControl: { position: 'absolute', top: 0, right: 0, zIndex: 1 },
     compact: { marginHorizontal: 4, marginTop: 8, marginBottom: 0 },
     selected: { borderColor: '#FFFFFF', borderWidth: 2 },
     meta: { minHeight: 32, paddingHorizontal: 12, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8 },

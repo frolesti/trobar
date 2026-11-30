@@ -67,9 +67,11 @@ oberta; no substitueixen els crèdits propis del mapa base.
 
 Les targetes de partits es poden arrossegar verticalment sense mantenir premut.
 Un gest curt o interromput les retorna al lloc; tocar-les només canvia el
-filtre. El botó lateral «Canviar partit» ofereix la mateixa selecció sense
-gestos i només apareix quan hi ha un partit alternatiu.
-Durant una cerca manual s'enfosqueix i es bloqueja només el mapa, amb una
+filtre. Les fletxes blanques al marge dret de la targeta davantera permeten
+canviar de partit sense gestos i només apareixen quan hi ha una alternativa,
+sense una columna lateral ni una etiqueta addicional.
+Durant una cerca manual s'enfosqueix tot el mapa, també sota la capçalera,
+i es bloqueja només aquesta superfície, amb un únic panell de càrrega i una
 acció de cancel·lació. Als 20 segons s'allibera la interfície amb un avís.
 Cancel·lar o sortir de la pantalla invalida els resultats pendents sense
 esborrar locals ni donar la zona per cercada. Les peticions compartides dels

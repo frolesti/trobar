@@ -395,6 +395,73 @@ test('stale named searches cannot overwrite newer results or reopen a dismissed 
     assert.match(notices[0].message, /No hem trobat coincidències/);
 });
 
+test('discovery renders one readable loading panel over the entire map, not a second status popup', () => {
+    const source = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.tsx'), 'utf8');
+    const ast = ts.createSourceFile('MapScreen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    let loading, notice;
+    const visit = node => {
+        if (ts.isJsxExpression(node) && node.expression) {
+            const text = node.expression.getText(ast);
+            if (text.startsWith('isScanning && <View') && text.includes('testID="map-discovery-loading"')) loading = text;
+            if (text.includes('!mapLoadFailed') && text.includes('scanMessage || matchNotice!')) notice = text;
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(ast);
+    assert(loading && notice, 'exercise the actual loading and notice render branches');
+    const native = require('react-native-web');
+    const theme = { exports: {} };
+    vm.runInNewContext(compile(fs.readFileSync(require.resolve('../app/src/theme/editorialTheme.ts'), 'utf8')), {
+        exports: theme.exports,
+        require(name) {
+            if (name === 'react-native') return native;
+            if (name === './brandColors.json') return require('../app/src/theme/brandColors.json');
+            throw new Error(`Unexpected theme import: ${name}`);
+        },
+    });
+    let cancelled = 0;
+    const context = {
+        React, View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity',
+        UserNotice: 'UserNotice', ActivityIndicator: 'ActivityIndicator', Feather: 'Feather',
+        StyleSheet: native.StyleSheet, EDITORIAL: theme.exports.EDITORIAL,
+        isScanning: true, isDesktop: false, mobileHeaderHeight: 260,
+        mapLoadFailed: false, transientAlertVisible: false, selectedLocation: null,
+        canRepeatScan: true, scanMessage: 'Buscant bars sense registrar…', matchNotice: null,
+        mapNoticeBottom: 24, mapNoticeLeft: 16, mapNoticeRight: 16,
+        handleManualScan() {}, cancelManualScan: () => cancelled++,
+    };
+    vm.runInNewContext(compile(`globalThis.render = () => <>{${notice}}{${loading}}</>;`), context);
+    const textOf = node => React.isValidElement(node)
+        ? [node.props.message, ...React.Children.toArray(node.props.children).flatMap(textOf)].filter(Boolean)
+        : typeof node === 'string' ? [node] : [];
+    const luminance = hex => {
+        const channels = hex.match(/[a-f\d]{2}/gi).map(value => parseInt(value, 16) / 255)
+            .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+        return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+    };
+    for (const desktop of [false, true]) {
+        context.isDesktop = desktop;
+        const tree = context.render();
+        assert.equal(tree.props.children[0], false, 'the regular notice is hidden while the loading panel is shown');
+        assert.equal(textOf(tree).filter(text => text === 'Buscant bars sense registrar…').length, 1);
+        const overlay = tree.props.children[1];
+        for (const edge of ['top', 'bottom', 'left', 'right']) assert.equal(overlay.props.style[edge], 0);
+        const panel = overlay.props.children;
+        const [spinner, message, cancel] = panel.props.children;
+        for (const color of [spinner.props.color, message.props.style.color, cancel.props.children.props.style.color]) {
+            const values = [luminance(color), luminance(panel.props.style.backgroundColor)].sort((a, b) => b - a);
+            assert((values[0] + 0.05) / (values[1] + 0.05) >= 4.5, 'loading content must remain readable on its panel');
+        }
+        cancel.props.onPress();
+    }
+    assert.equal(cancelled, 2);
+    context.isScanning = false;
+    context.scanMessage = 'Cerca cancel·lada. Conservem els locals carregats.';
+    const idle = context.render();
+    assert.equal(idle.props.children[1], false);
+    assert.equal(textOf(idle).filter(text => text === context.scanMessage).length, 1, 'the ordinary notice returns after cancellation');
+});
+
 test('manual discovery shows the same results for partial coverage and retains actionable total-failure errors', async () => {
     const source = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.tsx'), 'utf8');
     const ast = ts.createSourceFile('MapScreen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -451,6 +518,7 @@ test('manual discovery shows the same results for partial coverage and retains a
     context.setScannedBars = update => { retained = update(retained); };
     const requested = context.scanRegion;
     const first = context.scan();
+    assert.equal(messages.at(-1), null, 'starting discovery clears the ordinary notice instead of duplicating the loading panel');
     context.scanRegion = { ...requested, latitude: 42 };
     await context.scan();
     assert.equal(requests, 1, 'a synchronous busy guard prevents duplicate taps');
