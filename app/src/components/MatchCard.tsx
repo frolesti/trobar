@@ -62,7 +62,15 @@ function phaseLabel(match: Match): string | undefined {
         QUARTER_FINALS: 'Quarts de final', SEMI_FINALS: 'Semifinals', FINAL: 'Final',
         PLAYOFFS: 'Play-off', PLAY_OFF_ROUND: 'Play-off', QUALIFICATION: 'Fase prèvia',
     };
-    return labels[(match.stage || match.round || '').toUpperCase().replace(/[ -]/g, '_')];
+    const stage = (match.stage || '').toUpperCase().replace(/[ -]/g, '_');
+    const round = (match.round || '').toUpperCase().replace(/[ -]/g, '_');
+    const knockout = [stage, round].find(value =>
+        labels[value] && !['GROUP_STAGE', 'LEAGUE_STAGE', 'LEAGUE_PHASE'].includes(value));
+    if (knockout) return labels[knockout];
+    const roundNumber = match.round?.match(/^(?:(?:jornada|matchday|round|regular season)\s*[-:]?\s*)?(\d{1,2})$/i)?.[1];
+    const matchday = match.matchday ?? (roundNumber ? Number(roundNumber) : undefined);
+    if (typeof matchday === 'number' && Number.isInteger(matchday) && matchday > 0) return `Jornada ${matchday}`;
+    return labels[stage] || labels[round];
 }
 
 function TeamCrest({ name, uri, localSource, size }: { name: string; uri?: string; localSource?: number; size: number }) {
@@ -79,7 +87,7 @@ function TeamCrest({ name, uri, localSource, size }: { name: string; uri?: strin
     );
 }
 
-function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcast = false, isFilter = false, showDismiss = false, onDismissFilter, onToggleFilter, onLongPress, switchControl, style }: MatchCardProps) {
+function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcast = false, isFilter = false, isNextMatch = false, showDismiss = false, onDismissFilter, onToggleFilter, onLongPress, switchControl, style }: MatchCardProps) {
     const home = teamData(match.homeTeam);
     const away = teamData(match.awayTeam);
     const date = match.date instanceof Date ? match.date : new Date(match.date);
@@ -104,7 +112,7 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
                 <TeamCrest name={home.name} uri={home.badge} localSource={women ? getWomenTeamCrest(home.name) : undefined} size={compact ? 30 : 38} />
                 <Text numberOfLines={2} style={[styles.teamName, compact && styles.teamNameCompact, { color: textColor }]}>{formatTeamNameForDisplay(home.name)}</Text>
             </View>
-            <View style={styles.result}>
+            <View style={[styles.result, hasScore && { width: 96 }]}>
                 <View style={styles.scoreRow}>
                     {hasScore && <Text style={[styles.score, compact && styles.scoreCompact, { color: textColor }]}>{match.homeScore}</Text>}
                     <View style={styles.logoBase}>
@@ -124,9 +132,10 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
     const content = (
         <>
             <TouchableOpacity disabled={!compact || !onToggleFilter} onLongPress={onLongPress} delayLongPress={450} onPress={onToggleFilter} activeOpacity={0.8} accessibilityRole={compact ? 'button' : undefined} accessibilityState={compact ? { selected: isFilter } : undefined} aria-pressed={compact ? isFilter : undefined} accessibilityLabel={compact ? `${isFilter ? 'Treure' : 'Aplicar'} filtre: ${home.name} - ${away.name}` : `${home.name} - ${away.name}, ${women ? 'femení' : 'masculí'}`} style={[styles.dateBand, { backgroundColor: categoryColor }, compact && switchControl ? styles.dateBandWithSwitch : undefined]}>
+                {isNextMatch && <Text style={[styles.context, { color: mutedColor }]}>Proper partit</Text>}
                 <Text style={[styles.date, { color: '#FFFFFF' }]}>{date.toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</Text>
                 {!compSource && <Text style={{ fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 15, color: mutedColor, textAlign: 'center' }}>{compLabel}</Text>}
-                {phase && <Text style={{ fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 15, color: mutedColor, textAlign: 'center' }}>{phase}</Text>}
+                {phase && <Text style={[styles.context, { color: mutedColor }]}>{phase}</Text>}
             </TouchableOpacity>
             {compact && showDismiss && onDismissFilter && <View style={styles.meta}>
                 <View style={styles.competition} />
@@ -170,13 +179,14 @@ const styles = StyleSheet.create({
     kickoff: { fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 20, color: EDITORIAL.ink, fontVariant: ['tabular-nums'] },
     competition: { flex: 1, minWidth: 0 },
     category: { fontFamily: EDITORIAL.fontRegular, fontSize: 12, color: EDITORIAL.inkMuted, marginTop: 2 },
-    date: { fontFamily: EDITORIAL.fontBold, fontSize: 12, lineHeight: 17, color: EDITORIAL.granaDeep, textAlign: 'center' },
+    date: { fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 17, color: EDITORIAL.granaDeep, textAlign: 'center' },
+    context: { fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16, textAlign: 'center' },
     teams: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 2, paddingBottom: 10, gap: 6, minHeight: 96 },
     teamsCompact: { paddingTop: 0, paddingBottom: 8, minHeight: 84 },
     team: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
     teamName: { fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 21, color: EDITORIAL.ink, textAlign: 'center', minHeight: 42 },
     teamNameCompact: { fontSize: 14, lineHeight: 18, minHeight: 36 },
-    result: { width: 96, alignItems: 'center', justifyContent: 'center' },
+    result: { width: 72, alignItems: 'center', justifyContent: 'center' },
     score: { fontFamily: EDITORIAL.fontBold, fontSize: 28, lineHeight: 36, color: EDITORIAL.ink, fontVariant: ['tabular-nums'] },
     scoreCompact: { fontSize: 26, lineHeight: 32 },
     status: { fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 14, color: EDITORIAL.inkMuted, textAlign: 'center', marginTop: 3 },

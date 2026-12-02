@@ -139,6 +139,8 @@ const searchOSM = async (gridKey: string, selector: string): Promise<OSMBar[]> =
 
 const VENUE_AMENITIES = 'bar|pub|cafe|restaurant|nightclub|club|biergarten|fast_food|food_court';
 const venueAmenity = new RegExp(`^(${VENUE_AMENITIES})$`);
+const eligibleVenueTags = (tags: Record<string, string>) =>
+    venueAmenity.test(tags.amenity) && (!tags.shop || tags.shop === 'no');
 
 const requestOSM = async (selector: string): Promise<OSMBar[]> => {
     const query = `[out:json][timeout:3];nwr["amenity"~"^(${VENUE_AMENITIES})$"]${selector};out center tags qt;`;
@@ -168,7 +170,7 @@ const requestOSM = async (selector: string): Promise<OSMBar[]> => {
 
             const bars: OSMBar[] = elements
                 .filter((el: any) => {
-                    return el.tags && (el.tags.name || el.tags['name:ca'] || el.tags['name:es']);
+                    return el.tags && eligibleVenueTags(el.tags) && (el.tags.name || el.tags['name:ca'] || el.tags['name:es']);
                 })
                 .map((el: any) => {
                     const osmTags = el.tags || {};
@@ -231,6 +233,7 @@ export interface DiscoveredBars {
     bars: OSMBar[];
     provider: 'openstreetmap';
     limitedArea?: boolean;
+    searchedBounds?: { south: number; west: number; north: number; east: number };
 }
 
 export const discoverUnregisteredBars = async (
@@ -278,9 +281,9 @@ const discoverFromMap = async (
         ? area.south > bounds.south || area.west > bounds.west || area.north < bounds.north || area.east < bounds.east
         : radiusKm * 1000 > Math.min(halfLat * 111_320, halfLon * 111_320 * Math.cos(centerLat * Math.PI / 180));
     const cached = cache[key];
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL) return { bars: cached.data, provider: 'openstreetmap', limitedArea };
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL) return { bars: cached.data, provider: 'openstreetmap', limitedArea, searchedBounds: area };
     const existing = pending.get(key);
-    if (existing) return { bars: await existing, provider: 'openstreetmap', limitedArea };
+    if (existing) return { bars: await existing, provider: 'openstreetmap', limitedArea, searchedBounds: area };
     const request = (async () => {
         const response = await fetchWithTimeout(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${area.west},${area.south},${area.east},${area.north}`, {
             headers: { 'User-Agent': 'Trobar/1.0 (bar discovery application)' },
@@ -293,7 +296,7 @@ const discoverFromMap = async (
         for (const element of data.elements) {
             const tags = element.tags || {};
             const name = tags.name || tags['name:ca'] || tags['name:es'];
-            if (!name || !venueAmenity.test(tags.amenity)) continue;
+            if (!name || !eligibleVenueTags(tags)) continue;
             const points = element.type === 'node' ? [element] : (element.nodes || []).map((id: number) => nodes.get(id)).filter(Boolean);
             if (!points.length) continue;
             const latitude = points.reduce((sum: number, point: any) => sum + point.lat, 0) / points.length;
@@ -307,5 +310,5 @@ const discoverFromMap = async (
         return result;
     })().finally(() => pending.delete(key));
     pending.set(key, request);
-    return { bars: await request, provider: 'openstreetmap', limitedArea };
+    return { bars: await request, provider: 'openstreetmap', limitedArea, searchedBounds: area };
 };

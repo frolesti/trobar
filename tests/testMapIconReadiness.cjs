@@ -65,6 +65,6 @@ test('startup blocks navigation on pending icons, surfaces failures and exposes 
     const splash = fs.readFileSync(require.resolve('../app/src/components/GlobalSplash.tsx'), 'utf8');
     assert.match(splash, /const visible = !fontReady \|\| !assetsReady/);
     const map = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.tsx'), 'utf8');
-    assert.match(map, /rotateEnabled\s+pitchEnabled/);
+    assert.match(map, /rotateEnabled=\{!isScanning\}\s+pitchEnabled=\{!isScanning\}/);
     assert(!map.includes('rotateEnabled={false}'));
 });

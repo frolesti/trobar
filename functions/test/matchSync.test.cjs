@@ -16,6 +16,15 @@ test('ICS timezone, stable legacy ID and zero scores', () => {
     assert.deepEqual(resultUpdate(fixture), { status: 'finished', homeScore: 0, awayScore: 0, scorePending: false });
 });
 
+test('calendar matchdays come from explicit provider text rather than fixture order', () => {
+    for (const [label, expected] of [['Jornada 2', 2], ['Matchday: 10', 10], ['Round 18', 18]]) {
+        const [fixture] = parseCalendar(calendar('FC Barcelona Women - Real Madrid Women', `DESCRIPTION:${label}\r\n`), 'femenino');
+        assert.equal(fixture.matchday, expected);
+    }
+    const [unknown] = parseCalendar(calendar('FC Barcelona Women - Real Madrid Women'), 'femenino');
+    assert.equal(unknown.matchday, undefined);
+});
+
 test('past calendar without scores is not falsely marked finished', () => {
     const [fixture] = parseCalendar(calendar('FC Barcelona - Opponent', 'DTSTAMP:20000101T000000Z\r\n').replace('20261010T183000', '20001010T183000'), 'femenino');
     assert.equal(fixture.status, 'SCHEDULED');
@@ -89,7 +98,7 @@ test('scheduled sync is idempotent and preserves ordinal IDs and confirmed resul
             return result;
         },
     };
-    const fixture = { id: 564700, utcDate: '2026-10-10T16:30:00Z', status: 'FINISHED', competition: { id: 2014, name: 'Primera Division' }, homeTeam: { id: 81, name: 'FC Barcelona' }, awayTeam: { id: 82, name: 'Getafe' }, score: { fullTime: { home: 3, away: 0 } } };
+    const fixture = { id: 564700, matchday: 18, utcDate: '2026-10-10T16:30:00Z', status: 'FINISHED', competition: { id: 2014, name: 'Primera Division' }, homeTeam: { id: 81, name: 'FC Barcelona' }, awayTeam: { id: 82, name: 'Getafe' }, score: { fullTime: { home: 3, away: 0 } } };
     let calendarUid = 'first-import';
     let cupRequests = 0;
     const cupEvent = { id: 'verified-cup', date: fixture.utcDate, season: { slug: 'final' }, status: { type: { completed: true } }, competitions: [{ competitors: [
@@ -115,6 +124,7 @@ test('scheduled sync is idempotent and preserves ordinal IDs and confirmed resul
         assert.equal(first.homeScore, 3);
         assert.equal(first.awayScore, 0);
         assert.equal(first.status, 'finished');
+        assert.equal(first.matchday, 18);
         assert.equal(first.homeTeam.id, '1');
         assert.equal(records.get('system/id_mappings').matches['999999'], undefined, 'unrelated provider games never enter the catalogue');
         const women = [...records.values()].find(record => record.competition?.name === 'Copa de la Reina');

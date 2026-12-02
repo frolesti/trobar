@@ -403,7 +403,7 @@ test('discovery renders one readable loading panel over the entire map, not a se
         if (ts.isJsxExpression(node) && node.expression) {
             const text = node.expression.getText(ast);
             if (text.startsWith('isScanning && <View') && text.includes('testID="map-discovery-loading"')) loading = text;
-            if (text.includes('!mapLoadFailed') && text.includes('scanMessage || matchNotice!')) notice = text;
+            if (text.startsWith('!mapLoadFailed && !selectedLocation') && text.includes('onPress={handleScanToggle}')) notice = text;
         }
         ts.forEachChild(node, visit);
     };
@@ -426,40 +426,39 @@ test('discovery renders one readable loading panel over the entire map, not a se
         StyleSheet: native.StyleSheet, EDITORIAL: theme.exports.EDITORIAL,
         isScanning: true, isDesktop: false, mobileHeaderHeight: 260,
         mapLoadFailed: false, transientAlertVisible: false, selectedLocation: null,
-        canRepeatScan: true, scanMessage: 'Buscant bars sense registrar…', matchNotice: null,
-        mapNoticeBottom: 24, mapNoticeLeft: 16, mapNoticeRight: 16,
-        handleManualScan() {}, cancelManualScan: () => cancelled++,
+        canRepeatScan: true, searchedRegions: [], scanFailed: false,
+        mapNoticeBottom: 88, mapControlsBottom: 24, mapNoticeLeft: 16, mapNoticeRight: 80,
+        matchIdFromNav: null, tutorialKind: null, tutorialDiscoveredBar: null,
+        discoveryTarget() {}, reportTarget() {}, handleScanToggle: () => cancelled++,
     };
     vm.runInNewContext(compile(`globalThis.render = () => <>{${notice}}{${loading}}</>;`), context);
     const textOf = node => React.isValidElement(node)
         ? [node.props.message, ...React.Children.toArray(node.props.children).flatMap(textOf)].filter(Boolean)
         : typeof node === 'string' ? [node] : [];
-    const luminance = hex => {
-        const channels = hex.match(/[a-f\d]{2}/gi).map(value => parseInt(value, 16) / 255)
-            .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
-        return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-    };
     for (const desktop of [false, true]) {
         context.isDesktop = desktop;
         const tree = context.render();
-        assert.equal(tree.props.children[0], false, 'the regular notice is hidden while the loading panel is shown');
-        assert.equal(textOf(tree).filter(text => text === 'Buscant bars sense registrar…').length, 1);
+        assert.equal(textOf(tree).filter(text => text === 'Buscant bars sense registrar…').length, 0, 'loading text belongs only to the systemic toast');
         const overlay = tree.props.children[1];
         for (const edge of ['top', 'bottom', 'left', 'right']) assert.equal(overlay.props.style[edge], 0);
-        const panel = overlay.props.children;
-        const [spinner, message, cancel] = panel.props.children;
-        for (const color of [spinner.props.color, message.props.style.color, cancel.props.children.props.style.color]) {
-            const values = [luminance(color), luminance(panel.props.style.backgroundColor)].sort((a, b) => b - a);
-            assert((values[0] + 0.05) / (values[1] + 0.05) >= 4.5, 'loading content must remain readable on its panel');
-        }
-        cancel.props.onPress();
+        assert.equal(overlay.props.children, undefined, 'no loading popup or separate modal content');
+        const action = tree.props.children[0].props.children.props.children;
+        assert.equal(action.props.accessibilityLabel, 'Cancel·lar la cerca');
+        assert(action.props.style.minHeight >= 48);
+        action.props.onPress();
     }
     assert.equal(cancelled, 2);
     context.isScanning = false;
-    context.scanMessage = 'Cerca cancel·lada. Conservem els locals carregats.';
     const idle = context.render();
     assert.equal(idle.props.children[1], false);
-    assert.equal(textOf(idle).filter(text => text === context.scanMessage).length, 1, 'the ordinary notice returns after cancellation');
+    assert.equal(textOf(idle).includes('Tornar a cercar en aquesta zona'), true);
+    context.canRepeatScan = false;
+    for (const [searchedRegions, expected] of [[[], 'Cercar bars'], [[{}], 'Amagar bars no registrats']]) {
+        context.searchedRegions = searchedRegions;
+        assert.equal(context.render().props.children[0].props.children.props.children.props.accessibilityLabel, expected);
+    }
+    context.scanFailed = true;
+    assert.equal(context.render().props.children[0].props.children.props.children.props.accessibilityLabel, 'Tornar a cercar en aquesta zona');
 });
 
 test('manual discovery shows the same results for partial coverage and retains actionable total-failure errors', async () => {
@@ -490,6 +489,7 @@ test('manual discovery shows the same results for partial coverage and retains a
         clearTimeout: id => timers.delete(id),
         visibleBounds: null, bars: [], OSMSearchError,
         setIsScanning: value => busy.push(value), setScanMessage: value => messages.push(value),
+        setScanFailed() {}, showAlert() {}, dismissAlert() {},
         discoverMapBars: async () => { if (failure) throw failure; return discovery; },
         isSameVenue: () => false, mergeDiscoveredBars: (previous, next) => [...previous, ...next],
         setScannedBars: update => rendered.push(update([])),

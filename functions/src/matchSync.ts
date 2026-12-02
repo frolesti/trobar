@@ -29,6 +29,7 @@ export interface Fixture {
     stageSourceEventId?: string;
     group?: string | null;
     round?: string;
+    matchday?: number;
     timeConfirmed?: boolean;
     scoreSource?: 'espn-cup';
     sourceUrl?: string;
@@ -96,6 +97,9 @@ export function parseCalendar(text: string, category: Category): Fixture[] {
             score: { fullTime: { home: score ? Number(score[1]) : null, away: score ? Number(score[2]) : null } },
             category,
             stage: calendarStage(details),
+            ...(/\b(?:jornada|matchday|round)\s*[:.]?\s*(\d{1,2})\b/i.test(details) ? {
+                matchday: Number(details.match(/\b(?:jornada|matchday|round)\s*[:.]?\s*(\d{1,2})\b/i)![1]),
+            } : {}),
             timeConfirmed: !(event.start as Date & { dateOnly?: boolean }).dateOnly,
         });
     }
@@ -404,6 +408,7 @@ async function persistFixtures(db: admin.firestore.Firestore, fixtures: Fixture[
                 ...(fixture.stageSource ? { stageSource: fixture.stageSource, stageSourceEventId: fixture.stageSourceEventId } : {}),
                 ...(fixture.group ? { group: fixture.group } : {}),
                 ...(fixture.round ? { round: fixture.round } : {}),
+                ...(Number.isInteger(fixture.matchday) && fixture.matchday! > 0 ? { matchday: fixture.matchday } : {}),
                 ...(fixture.timeConfirmed !== undefined ? { timeConfirmed: fixture.timeConfirmed } : {}),
                 ...(fixture.sourceUrl ? { sourceUrl: fixture.sourceUrl } : {}),
                 apiId: fixture.id,

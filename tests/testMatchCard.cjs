@@ -71,7 +71,6 @@ test('deck reserves its reveal in a non-animated front frame, separate from the 
                 assert.equal(rear.props.style[0].position, 'absolute');
                 assert.equal(rear.props.collapsable, false);
                 assert.equal(foreground.props.style.marginTop, undefined);
-                foreground.props.onLayout({ nativeEvent: { layout: { height } } });
             }
         }
         assert.equal(render(men, null).props.children[1].props.style[1].paddingTop, 0);
@@ -201,12 +200,37 @@ test('unknown kickoffs show only the confirmation message and explicit phases ar
     assert(!unknown.includes('Fase de grups'));
 });
 
-test('compact upcoming card does not repeat the next match label', () => {
+test('compact upcoming card displays the next match label once when requested', () => {
     const Card = loadCard();
     const html = renderToStaticMarkup(React.createElement(Card, { compact: true, isNextMatch: true, onToggleFilter: () => {}, match: {
         id: 'future', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10'), status: 'scheduled',
     } }));
-    assert(!html.includes('Proper partit'));
+    assert.equal((html.match(/Proper partit/g) || []).length, 1);
+});
+
+test('both compact and list cards display matchdays and give knockout phases priority over a round number', () => {
+    const Card = loadCard();
+    const match = { id: 'phase', homeTeam: 'Barcelona', awayTeam: 'Opponent', date: new Date('2030-10-10') };
+    for (const compact of [false, true]) {
+        for (const day of [2, 10, 18]) {
+            const html = renderToStaticMarkup(React.createElement(Card, { compact, match: { ...match, stage: 'REGULAR_SEASON', matchday: day } }));
+            assert(html.includes(`Jornada ${day}`));
+        }
+        for (const round of ['Jornada 18', 'Regular Season - 18', '18']) {
+            const html = renderToStaticMarkup(React.createElement(Card, { compact, match: { ...match, round } }));
+            assert(html.includes('Jornada 18'));
+        }
+        const knockout = renderToStaticMarkup(React.createElement(Card, { compact, match: { ...match, stage: 'QUARTER_FINALS', matchday: 4 } }));
+        assert(knockout.includes('Quarts de final'));
+        assert(!knockout.includes('Jornada 4'));
+        const explicitRound = renderToStaticMarkup(React.createElement(Card, { compact, match: {
+            ...match, stage: 'LEAGUE_STAGE', round: 'QUARTER_FINALS', matchday: 4,
+        } }));
+        assert(explicitRound.includes('Quarts de final'));
+        assert(!explicitRound.includes('Jornada 4'));
+        const unknown = renderToStaticMarkup(React.createElement(Card, { compact, match }));
+        assert(!unknown.includes('Jornada'));
+    }
 });
 
 test('early cup rounds and preliminary rounds always have visible phase labels', () => {
@@ -272,9 +296,11 @@ test('map stack drags immediately, keeps its switch icon inside the front card a
     assert.equal(gesture.onMoveShouldSetPanResponderCapture(null, move(6)), false);
     assert.equal(gesture.onMoveShouldSetPanResponderCapture(null, move(10, 65)), false);
     assert.equal(gesture.onMoveShouldSetPanResponderCapture(null, move(65, 0, 2)), false);
+    gesture.onStartShouldSetPanResponderCapture();
+    assert.equal(gesture.onMoveShouldSetPanResponderCapture(null, move(-10)), true);
     gesture.onPanResponderGrant();
-    gesture.onPanResponderMove(null, move(-65));
-    gesture.onPanResponderRelease(null, move(-65));
+    gesture.onPanResponderMove(null, move(-55));
+    gesture.onPanResponderRelease(null, move(-55));
     frontCard.props.onToggleFilter();
     frontCard.props.switchControl.props.onPress();
     assert.equal(filters, 0, 'a swipe release must not activate the filter');
@@ -284,7 +310,7 @@ test('map stack drags immediately, keeps its switch icon inside the front card a
     gesture.onPanResponderRelease(null, move(10));
     assert.equal(switches, 2);
     gesture.onPanResponderRelease(null, { ...move(20), vy: 0.8 });
-    assert.equal(switches, 3, 'a vertical flick completes the exchange');
+    assert.equal(switches, 2, 'velocity alone cannot commit a card that has not crossed the position threshold');
     gesture.onStartShouldSetPanResponderCapture();
     frontCard.props.onLongPress();
     frontCard.props.onToggleFilter();
@@ -302,19 +328,19 @@ test('map stack drags immediately, keeps its switch icon inside the front card a
     assert.equal(switchButton.props.style.backgroundColor, undefined);
     assert.equal(backCard.props.children.props.switchControl, undefined, 'only the front card has the switch icon');
     switchButton.props.onPress();
-    assert.equal(switches, 4);
+    assert.equal(switches, 3);
     assert.equal(filters, 1, 'the visible control only switches the match');
     gesture.onPanResponderGrant();
     gesture.onPanResponderMove(null, move(80, 0, 2));
     gesture.onPanResponderRelease(null, move(80));
-    assert.equal(switches, 4, 'a second finger cancels the exchange');
+    assert.equal(switches, 3, 'a second finger cancels the exchange');
     gesture.onPanResponderGrant();
     gesture.onPanResponderMove(null, move(30));
     gesture.onPanResponderTerminate();
-    assert.equal(switches, 4, 'an interrupted gesture never switches');
+    assert.equal(switches, 3, 'an interrupted gesture never switches');
     switchButton.props.onPressIn();
     switchButton.props.onPress();
-    assert.equal(switches, 5, 'a new deliberate button press works after an interrupted gesture');
+    assert.equal(switches, 4, 'a new deliberate button press works after an interrupted gesture');
     const loneCard = SwipeStack({ match, alternativeMatch: null, onToggleFilter() {} });
     assert.equal(loneCard.props.children[1].props.children.props.children.props.switchControl, null);
     assert.equal(loneCard.props.style.paddingRight, undefined);
@@ -388,6 +414,96 @@ test('animated exchanges keep exactly two distinct cards and reset before the ne
         render();
         assert.equal(offset.value, 0, 'incoming card must be settled in the layout phase, not a later passive effect');
     }
+});
+
+test('held drags change layer order at the threshold, reverse before release and settle within the two slots', () => {
+    let refIndex = 0, stateIndex = 0, switches = 0, filters = 0;
+    const refs = [], states = [], animations = [];
+    const hooks = {
+        ...React, useEffect() {}, useLayoutEffect() {}, useMemo: create => create(),
+        useRef(value) { const i = refIndex++; return refs[i] ||= { current: value }; },
+        useState(value) {
+            const i = stateIndex++;
+            if (!(i in states)) states[i] = value;
+            return [states[i], next => { states[i] = next; }];
+        },
+    };
+    const animated = {
+        View: 'AnimatedView',
+        Value: class {
+            constructor(value) { this.value = value; }
+            setValue(value) { this.value = value; }
+            stopAnimation() {}
+        },
+        timing: (value, config) => ({
+            start: callback => {
+                animations.push({ value, ...config });
+                value.setValue(config.toValue);
+                callback?.({ finished: true });
+            },
+        }),
+    };
+    const Stack = loadCard('MatchCardStack', hooks, Date, { Animated: animated });
+    const match = { id: 'men' }, alternativeMatch = { id: 'women' };
+    const render = () => {
+        refIndex = stateIndex = 0;
+        return Stack({ match, alternativeMatch, onSwitchMatch: () => switches++, onToggleFilter: () => filters++ });
+    };
+    const inspect = tree => {
+        const [back, frame] = tree.props.children;
+        return {
+            offset: frame.props.children.props.style.transform[0].translateY.value,
+            reveal: back.props.style[1].transform[0].translateY.value,
+            frontZ: frame.props.style[1].zIndex, backZ: back.props.style[1].zIndex,
+            card: frame.props.children.props.children,
+        };
+    };
+    for (const direction of [-1, 1]) {
+        let tree = render();
+        tree.props.onPanResponderGrant();
+        for (const distance of [10, 47, 48, 90, 300, 49, 47, 0]) {
+            tree.props.onPanResponderMove(null, { dy: direction * distance, numberActiveTouches: 1 });
+            tree = render();
+            const current = inspect(tree);
+            assert.equal(current.offset, distance ? direction * distance : 0, 'the held card tracks the finger without a clamp or disappearance animation');
+            assert.equal(current.reveal, Math.min(48, distance));
+            assert.equal(current.backZ > current.frontZ, distance >= 48, 'order changes during the gesture and reverses when crossing back');
+            assert.equal(tree.props.style.overflow, 'visible');
+            assert.equal(switches, direction === -1 ? 0 : 1, 'data stays stable until release');
+        }
+        tree.props.onPanResponderRelease(null, { dy: 0, vy: 5 });
+        assert.equal(inspect(render()).offset, 0);
+        tree.props.onPanResponderGrant();
+        tree.props.onPanResponderMove(null, { dy: direction * 80, numberActiveTouches: 1 });
+        tree.props.onPanResponderRelease(null, { dy: direction * 80 });
+        assert.equal(animations.at(-1).toValue, -48, 'the old front settles in the rear slot, not outside the deck');
+        inspect(render()).card.props.onToggleFilter();
+        assert.equal(filters, 0);
+    }
+    assert.equal(switches, 2);
+    const tree = render();
+    tree.props.onPanResponderGrant();
+    tree.props.onPanResponderMove(null, { dy: -80, numberActiveTouches: 1 });
+    tree.props.onPanResponderTerminate();
+    assert.equal(inspect(render()).backZ, 1);
+    assert.equal(inspect(render()).offset, 0);
+    assert.equal(switches, 2);
+    tree.props.onPanResponderGrant();
+    tree.props.onPanResponderMove(null, { dy: -80, numberActiveTouches: 1 });
+    tree.props.onPanResponderStart(null, { numberActiveTouches: 2 });
+    tree.props.onPanResponderRelease(null, { dy: -80, numberActiveTouches: 0 });
+    assert.equal(switches, 2, 'a second finger cancels even when neither finger moves afterwards');
+    tree.props.onStartShouldSetPanResponderCapture();
+    assert(tree.props.onMoveShouldSetPanResponderCapture(null, { dx: 0, dy: -12, numberActiveTouches: 1 }));
+    tree.props.onPanResponderGrant();
+    assert.equal(inspect(render()).offset, -12, 'capturing the gesture must not lose the initial finger displacement');
+    tree.props.onPanResponderMove(null, { dy: -36, numberActiveTouches: 1 });
+    assert.equal(inspect(render()).offset, -48);
+    assert.equal(tree.props.onMoveShouldSetPanResponderCapture(null, { dx: 0, dy: -36, numberActiveTouches: 1 }), false, 'responder renegotiation cannot count the same displacement twice');
+    assert.equal(inspect(render()).backZ, 2);
+    tree.props.onPanResponderRelease(null, { dy: -36 });
+    assert.equal(switches, 3, 'the threshold uses the full displacement, including movement before capture');
+    assert(animations.every(animation => animation.duration === 0), 'reduced motion retains finger tracking without settling animations');
 });
 
 test('iOS exchanges ignore late completions after data changes or unmount and never mix animation drivers', () => {

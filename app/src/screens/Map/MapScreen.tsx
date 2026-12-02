@@ -42,8 +42,7 @@ import styles from './MapScreen.styles';
 
 import MatchCardStack from '../../components/MatchCardStack';
 import VerifiedBarBadge, { isVerifiedBar } from '../../components/VerifiedBarBadge';
-import { showAlert, AlertBannerHost } from '../../components/AlertBanner';
-import UserNotice from '../../components/UserNotice';
+import { showAlert, dismissAlert, AlertBannerHost } from '../../components/AlertBanner';
 import MapDataAttribution from '../../components/MapDataAttribution';
 import { EDITORIAL } from '../../theme/editorialTheme';
 import { useClusters, ClusterablePoint } from '../../hooks/useClusters';
@@ -156,6 +155,8 @@ const decodePolyline = (encoded: string) => {
 const CAMP_NOU_FALLBACK = { latitude: 41.3809, longitude: 2.1228 };
 const EMULATOR_DEFAULT_LOC = { latitude: 37.4219983, longitude: -122.084 };
 const MAP_MAX_ZOOM = 18;
+// Apple Maps constrains the pinch itself, rather than resetting its region afterwards.
+const APPLE_CAMERA_ZOOM_RANGE = { minCenterCoordinateDistance: 100, animated: false };
 
 const ConfirmedBarMarker: React.FC<{
     bar: Bar;
@@ -373,12 +374,10 @@ const MapScreen = () => {
     const [visibleBounds, setVisibleBounds] = useState<{ minLat: number, maxLat: number, minLng: number, maxLng: number } | null>(null);
 
     const [currentZoom, setCurrentZoom] = useState(14);
-    const [scanMessage, setScanMessage] = useState<string | null>(null);
-    useEffect(() => {
-        if (!scanMessage) return;
-        const timer = setTimeout(() => setScanMessage(null), 3500);
-        return () => clearTimeout(timer);
-    }, [scanMessage]);
+    const [scanFailed, setScanFailed] = useState(false);
+    const setScanMessage = (message: string | null) => {
+        if (message) showAlert({ message, position: 'bottom' });
+    };
     const lastRegionRef = useRef<{ latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number } | null>(null);
 
 
@@ -393,6 +392,9 @@ const MapScreen = () => {
     const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
 
     const [matchNotice, setMatchNotice] = useState<string | null>(null);
+    useEffect(() => {
+        if (matchNotice) showAlert({ message: matchNotice, position: 'bottom' });
+    }, [matchNotice]);
 
     const [routeInfo, setRouteInfo] = useState<{distance: string, duration: string} | null>(null);
     const [routeCoords, setRouteCoords] = useState<{ latitude: number; longitude: number }[] | null>(null);
@@ -450,7 +452,17 @@ const MapScreen = () => {
         return () => clearTimeout(timeout);
     }, [mapReady, nativeMapRevision]);
 
-    const [filteredBars, setFilteredBars] = useState<Bar[]>([]);
+    const filteredBars = useMemo(() => {
+        if (!centerLocation) return [];
+        return bars.filter(bar => {
+            if (selectedMatch && !barShowsMatch(bar, selectedMatch.id, nextBroadcastMatchId(upcomingMatches))) return false;
+            if (!matchesBarFilters(bar, activeFilters, (selectedMatch || nextMatch)?.id)) return false;
+            return visibleBounds
+                ? bar.latitude >= visibleBounds.minLat && bar.latitude <= visibleBounds.maxLat
+                    && bar.longitude >= visibleBounds.minLng && bar.longitude <= visibleBounds.maxLng
+                : getDistanceFromLatLonInKm(centerLocation.latitude, centerLocation.longitude, bar.latitude, bar.longitude) <= 20;
+        });
+    }, [centerLocation, visibleBounds, bars, selectedMatch, nextMatch, upcomingMatches, activeFilters]);
 
     // El mapa ha de romandre muntat per rebre els bounds i l'estat de renderitzat.
     // Per això aquesta càrrega es gestiona localment i no bloqueja l'splash global.
@@ -618,15 +630,21 @@ const MapScreen = () => {
         height - mapAttributionBottom - 48,
     );
     const mapControlsBottom = isDesktop ? 20 : mobileFabBottom;
-    const mapControlsInline = !isDesktop && !!(selectedBar || selectedDiscoveredBar);
-    const mapSearchBottom = mapControlsBottom + (mapControlsInline ? 0 : 56);
-    const mapSearchRight = mapControlsInline ? 76 : 20;
-    const mapNoticeBottom = mapControlsBottom;
-    // Reserve the entire control column, including when notice text wraps.
+    const mapNoticeBottom = mapControlsBottom + 64;
     const mapNoticeRight = 20 + 48 + 12;
-    const mapNoticeLeft = mapNoticeRight;
-    const [transientAlertVisible, setTransientAlertVisible] = useState(false);
+    const mapNoticeLeft = 16;
     const isFocused = useIsFocused();
+    useEffect(() => {
+        if (!isFocused || !mapLoadFailed) return;
+        showAlert({
+            tone: 'error', position: 'bottom', message: "No s'ha pogut carregar el mapa. Torna-ho a provar.",
+            action: { label: 'Tornar-ho a provar', onPress: () => {
+                setMapReady(false);
+                setMapLoadFailed(false);
+                setNativeMapRevision(previous => previous + 1);
+            } },
+        });
+    }, [isFocused, mapLoadFailed]);
     useEffect(() => {
         if (!isFocused) cancelManualScan(false);
     }, [isFocused]);
@@ -1024,56 +1042,6 @@ const MapScreen = () => {
 
 
 
-    // 4. Lògica de filtratge (només viewport)
-
-     useEffect(() => {
-
-        if (!centerLocation) return; // Esperant ubicació
-
-        const applyFilters = (list: Bar[]) => list.filter(bar => matchesBarFilters(bar, activeFilters, (selectedMatch || nextMatch)?.id));
-
-        // Si hi ha un partit seleccionat (filtre overlay), pre-filtrar per bars que l'emeten
-        const activeMatchId = selectedMatch?.id ?? null;
-        const barsPool = activeMatchId
-            ? bars.filter(bar => barShowsMatch(bar, activeMatchId, nextBroadcastMatchId(upcomingMatches)))
-            : bars;
-
-
-
-        // Filtrar per bounds visibles si disponibles, si no, mostrar tots dins un rang raonable
-
-        if (visibleBounds) {
-
-             const inView = barsPool.filter(bar => 
-
-                bar.latitude >= visibleBounds.minLat && bar.latitude <= visibleBounds.maxLat &&
-
-                bar.longitude >= visibleBounds.minLng && bar.longitude <= visibleBounds.maxLng
-
-             );
-
-             // Tots els bars al cluster — el clustering ja agrupa visualment
-             // i el comptador del clúster es manté consistent entre zooms.
-             setFilteredBars(applyFilters(inView));
-
-        } else {
-
-             // Alternativa: 20 km al voltant del centre si no hi ha bounds
-
-             const nearbyBars = barsPool.filter(bar => 
-
-                getDistanceFromLatLonInKm(centerLocation.latitude, centerLocation.longitude, bar.latitude, bar.longitude) <= 20
-
-             );
-
-             setFilteredBars(applyFilters(nearbyBars));
-
-        }
-
-
-
-    }, [centerLocation, visibleBounds, bars, selectedMatch, nextMatch, upcomingMatches, currentZoom, activeFilters]);
-
     useEffect(() => {
         if (!selectedMatch?.id || !initialBarsLoaded || !mapReady || tutorialKind) {
             setMatchNotice(null);
@@ -1239,6 +1207,7 @@ const MapScreen = () => {
         scanTimeoutRef.current = null;
         const pending = scanPendingRef.current;
         scanPendingRef.current = false;
+        if (pending) dismissAlert();
         if (updateState && pending) {
             setIsScanning(false);
             setScanMessage(notify ? 'Cerca cancel·lada. Conservem els locals carregats.' : null);
@@ -1252,11 +1221,17 @@ const MapScreen = () => {
         const requestId = ++scanRequestRef.current;
         scanPendingRef.current = true;
         setIsScanning(true);
+        setScanFailed(false);
         setScanMessage(null);
+        showAlert({
+            message: 'Buscant bars sense registrar…', position: 'bottom', duration: 0,
+            action: { label: 'Cancel·lar', onPress: () => cancelManualScan() },
+        });
         scanTimeoutRef.current = setTimeout(() => {
             if (requestId !== scanRequestRef.current) return;
             console.info('[MapScreen] Discovery wait limit exceeded');
             cancelManualScan();
+            setScanFailed(true);
             setScanMessage('La cerca està trigant massa. Conservem els locals carregats. Torna-ho a provar.');
         }, 20000);
 
@@ -1277,12 +1252,20 @@ const MapScreen = () => {
                 ? `${newScanned.length} ${newScanned.length === 1 ? 'local sense registrar' : 'locals sense registrar'}. Toca un pin per veure el local.`
                 : 'No hem trobat locals nous en aquesta zona. Prova de moure el mapa.');
             setScannedBars(prev => mergeDiscoveredBars(prev, newScanned));
-            setSearchedRegions(previous => [...previous, requestedRegion]);
+            const coverage = discovery.searchedBounds;
+            const searched = coverage ? {
+                latitude: (coverage.south + coverage.north) / 2,
+                longitude: (coverage.west + coverage.east) / 2,
+                latitudeDelta: coverage.north - coverage.south,
+                longitudeDelta: coverage.east - coverage.west,
+            } : requestedRegion;
+            setSearchedRegions(previous => [...previous, searched]);
 
 
         } catch (e) {
             if (requestId !== scanRequestRef.current) return;
             console.info('[MapScreen] Discovery failed', e);
+            setScanFailed(true);
             setScanMessage(e instanceof OSMSearchError && e.code === 'OSM_AREA_TOO_LARGE'
                     ? 'Apropa el mapa per cercar bars en una zona de menys de 10 km.'
                     : 'Cerca no disponible. Conservem els locals carregats. Torna-ho a provar.');
@@ -1305,15 +1288,16 @@ const MapScreen = () => {
 
     const handleScanToggle = () => {
 
-        if (scannedBars.length > 0) {
+        if (isScanning) {
+            cancelManualScan();
+        } else if (scanFailed || canRepeatScan || searchedRegions.length === 0) {
+            void handleManualScan();
+        } else {
 
             setScannedBars([]); // Amagar/Netejar
             setScanMessage(null);
             setSearchedRegions([]);
-
-        } else {
-
-            handleManualScan(); // Cercar
+            setScanFailed(false);
 
         }
 
@@ -2004,7 +1988,7 @@ const MapScreen = () => {
                 }).catch(error => {
                     if (request !== tutorialDiscoveryRequest.current) return;
                     console.info('[Tutorial] Discovery unavailable', error);
-                    showAlert({ tone: 'info', message: 'No hem pogut carregar locals sense confirmar. Pots tornar a cercar-los amb la lupa.' });
+                    showAlert({ tone: 'info', message: 'No hem pogut carregar locals sense confirmar. Pots tornar a cercar-los amb el botó «Cercar bars».' });
                 }).finally(() => {
                     if (request === tutorialDiscoveryRequest.current) setTutorialDiscovery('ready');
                 });
@@ -2668,40 +2652,20 @@ const MapScreen = () => {
                     {!mapReady && !mapLoadFailed && (
                         <ActivityIndicator accessibilityLabel="Carregant el mapa" color={EDITORIAL.grana} style={{ position: 'absolute', top: mobileHeaderHeight + 20, alignSelf: 'center', zIndex: 2 }} />
                     )}
-                    {mapLoadFailed && !transientAlertVisible && (
-                        <View style={{ position: 'absolute', bottom: mapNoticeBottom, left: mapNoticeLeft, right: mapNoticeRight, alignItems: 'center', zIndex: 51 }}>
-                            <View style={{ width: '100%', maxWidth: 480 }}>
-                            <UserNotice
-                                compact
-                                message="No s'ha pogut carregar el mapa. Torna-ho a provar."
-                                tone="error"
-                                action={{ label: 'Tornar-ho a provar', onPress: () => {
-                                    setMapReady(false);
-                                    setMapLoadFailed(false);
-                                    setNativeMapRevision(previous => previous + 1);
-                                } }}
-                            />
-                            </View>
-                        </View>
-                    )}
-                    {!isScanning && !mapLoadFailed && !transientAlertVisible && !selectedLocation && (canRepeatScan || scanMessage || matchNotice) && (
-                        <View pointerEvents="box-none" style={{ position: 'absolute', bottom: mapNoticeBottom, left: mapNoticeLeft, right: mapNoticeRight, zIndex: 50, alignItems: 'center' }}>
+                    {!mapLoadFailed && !selectedLocation && (!matchIdFromNav || tutorialKind) && (
+                        <View pointerEvents="box-none" style={{ position: 'absolute', bottom: mapControlsBottom, left: mapNoticeLeft, right: mapNoticeRight, zIndex: 90, alignItems: 'center' }}>
                             <View style={{ width: '100%', maxWidth: 480, gap: 8 }}>
-                                {canRepeatScan && !isScanning && scanMessage && <UserNotice compact message={scanMessage} />}
-                                {canRepeatScan ? <TouchableOpacity
+                                <TouchableOpacity
+                                    ref={node => { discoveryTarget(node); if (!tutorialDiscoveredBar) reportTarget(node); }}
                                     accessibilityRole="button"
-                                    accessibilityLabel="Tornar a cercar en aquesta zona"
-                                    accessibilityState={{ busy: isScanning, disabled: isScanning }}
-                                    disabled={isScanning}
-                                    onPress={handleManualScan}
+                                    accessibilityLabel={isScanning ? 'Cancel·lar la cerca' : scanFailed || canRepeatScan ? 'Tornar a cercar en aquesta zona' : searchedRegions.length ? 'Amagar bars no registrats' : 'Cercar bars'}
+                                    accessibilityState={{ busy: isScanning }}
+                                    onPress={handleScanToggle}
                                     style={{ minHeight: 48, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 24, backgroundColor: EDITORIAL.matchday, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}
                                 >
-                                    {isScanning ? <ActivityIndicator size="small" color={EDITORIAL.background} /> : <Feather name="search" size={18} color={EDITORIAL.background} />}
-                                    <Text style={{ color: EDITORIAL.background, fontFamily: EDITORIAL.fontBold, fontSize: 14, flexShrink: 1, textAlign: 'center' }}>{isScanning ? 'Cercant…' : 'Tornar a cercar en aquesta zona'}</Text>
-                                </TouchableOpacity> : <UserNotice
-                                    compact
-                                    message={scanMessage || matchNotice!}
-                                />}
+                                    {isScanning ? <ActivityIndicator size="small" color={EDITORIAL.background} /> : <Feather name={searchedRegions.length && !canRepeatScan && !scanFailed ? 'eye-off' : 'search'} size={18} color={EDITORIAL.background} />}
+                                    <Text style={{ color: EDITORIAL.background, fontFamily: EDITORIAL.fontBold, fontSize: 14, flexShrink: 1, textAlign: 'center' }}>{isScanning ? 'Cancel·lar la cerca' : scanFailed || canRepeatScan ? 'Tornar a cercar en aquesta zona' : searchedRegions.length ? 'Amagar bars no registrats' : 'Cercar bars'}</Text>
+                                </TouchableOpacity>
                             </View>
                         </View>
                     )}
@@ -2725,7 +2689,8 @@ const MapScreen = () => {
                         zoomEnabled={!isScanning}
                         rotateEnabled={!isScanning}
                         pitchEnabled={!isScanning}
-                        maxZoomLevel={MAP_MAX_ZOOM}
+                        maxZoomLevel={Platform.OS === 'ios' ? undefined : MAP_MAX_ZOOM}
+                        cameraZoomRange={Platform.OS === 'ios' ? APPLE_CAMERA_ZOOM_RANGE : undefined}
                         toolbarEnabled={false}
                         onMapReady={() => {
                             if (nativeMapRevision !== nativeMapRevisionRef.current) return;
@@ -2746,7 +2711,29 @@ const MapScreen = () => {
                                 return;
                             }
                             if (details?.isGesture) handleMapGesture();
+                            const map = mapRefNative.current;
+                            if (Platform.OS === 'ios' && map) {
+                                void map.getMapBoundaries().then(({ northEast, southWest }) => {
+                                    if (map !== mapRefNative.current || lastRegionRef.current !== region) return;
+                                    const measured = {
+                                        latitude: (northEast.latitude + southWest.latitude) / 2,
+                                        longitude: (northEast.longitude + southWest.longitude) / 2,
+                                        latitudeDelta: northEast.latitude - southWest.latitude,
+                                        longitudeDelta: northEast.longitude - southWest.longitude,
+                                    };
+                                    if (!isValidMapRegion(measured)) throw new Error('Invalid map boundaries');
+                                    setVisibleBounds({
+                                        minLat: southWest.latitude, maxLat: northEast.latitude,
+                                        minLng: southWest.longitude, maxLng: northEast.longitude,
+                                    });
+                                }).catch(error => {
+                                    if (map !== mapRefNative.current || lastRegionRef.current !== region) return;
+                                    console.info('[MapScreen] Cannot measure visible map boundaries', error);
+                                    showAlert({ tone: 'error', message: 'No hem pogut actualitzar la zona visible. Torna a moure el mapa.' });
+                                });
+                            }
                             const previous = lastRegionRef.current;
+                            lastRegionRef.current = region;
                             const changeThreshold = 0.000001;
                             if (
                                 previous &&
@@ -2757,7 +2744,6 @@ const MapScreen = () => {
                             ) {
                                 return;
                             }
-                            lastRegionRef.current = region;
                             setCenterLocation({ latitude: region.latitude, longitude: region.longitude });
                             setVisibleBounds({
                                 minLat: region.latitude - region.latitudeDelta / 2,
@@ -2838,7 +2824,7 @@ const MapScreen = () => {
                              const isSelected = selectedBar?.id === bar.id;
                              return (
                                 <ConfirmedBarMarker
-                                    key={`bar-${bar.id}-${Math.round(currentZoom * 2)}`}
+                                    key={`bar-${bar.id}`}
                                     bar={bar}
                                     zoom={currentZoom}
                                     isPremium={isPremium}
@@ -2863,21 +2849,12 @@ const MapScreen = () => {
                     </MapView>
                     {isScanning && <View
                         testID="map-discovery-loading"
-                        style={{ ...StyleSheet.absoluteFill, zIndex: 80, backgroundColor: 'rgba(0,0,0,0.48)', alignItems: 'center', justifyContent: 'center' }}
-                    >
-                        <View style={{ padding: 20, gap: 12, borderRadius: 12, backgroundColor: EDITORIAL.background, alignItems: 'center', maxWidth: 280 }}>
-                            <ActivityIndicator size="large" color={EDITORIAL.onBackground} />
-                            <Text accessibilityRole="text" accessibilityLiveRegion="polite" style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, textAlign: 'center' }}>Buscant bars sense registrar…</Text>
-                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel·lar la cerca" onPress={() => cancelManualScan()} style={{ minHeight: 48, paddingHorizontal: 20, justifyContent: 'center' }}>
-                                <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold }}>Cancel·lar</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>}
+                        style={{ ...StyleSheet.absoluteFill, zIndex: 80, backgroundColor: 'rgba(0,0,0,0.28)' }}
+                    />}
                     <AlertBannerHost
                        active={isFocused}
                        bottomOffset={mapNoticeBottom}
                        horizontalInsets={{ left: mapNoticeLeft, right: mapNoticeRight }}
-                       onVisibilityChange={setTransientAlertVisible}
                     />
 
              </View>
@@ -2931,33 +2908,6 @@ const MapScreen = () => {
                         <MapImage source={getMapIcon('target')} style={{ width: 26, height: 26 }} contentFit="contain" transition={0} />
                     </TouchableOpacity>
 
-                    {(() => {
-                        if (matchIdFromNav && !tutorialKind) return null;
-                        const visibleWidthKm = visibleBounds
-                            ? getDistanceFromLatLonInKm(visibleBounds.minLat, visibleBounds.minLng, visibleBounds.minLat, visibleBounds.maxLng)
-                            : 0;
-                        if (visibleBounds && visibleWidthKm > 2) return null;
-                        return (
-                            <TouchableOpacity
-                                ref={node => { discoveryTarget(node); if (!tutorialDiscoveredBar) reportTarget(node); }}
-                                style={[
-                                    styles.fabGps,
-                                    { bottom: mapSearchBottom, right: mapSearchRight },
-                                ]}
-                                onPress={handleScanToggle}
-                                disabled={isScanning}
-                                accessibilityLabel={scannedBars.length > 0 ? 'Amagar bars sense confirmar' : 'Cercar bars a la zona visible'}
-                            >
-                                {isScanning ? (
-                                    <ActivityIndicator size="small" color={EDITORIAL.grana} />
-                                ) : scannedBars.length > 0 ? (
-                                    <MapImage source={getMapIcon('hide')} style={{ width: 30, height: 30 }} contentFit="contain" transition={0} />
-                                ) : (
-                                    <MapImage source={getMapIcon('search')} style={{ width: 26, height: 26 }} contentFit="contain" transition={0} />
-                                )}
-                            </TouchableOpacity>
-                        );
-                    })()}
 
 
 
@@ -3115,30 +3065,6 @@ const MapScreen = () => {
                         <MapImage source={getMapIcon('target')} style={{ width: 26, height: 26 }} contentFit="contain" transition={0} />
                     </TouchableOpacity>
 
-                    {(() => {
-                        if (matchIdFromNav && !tutorialKind) return null;
-                        const visibleWidthKm = visibleBounds
-                            ? getDistanceFromLatLonInKm(visibleBounds.minLat, visibleBounds.minLng, visibleBounds.minLat, visibleBounds.maxLng)
-                            : 0;
-                        if (visibleBounds && visibleWidthKm > 2) return null;
-                        return (
-                            <TouchableOpacity
-                                ref={node => { discoveryTarget(node); if (!tutorialDiscoveredBar) reportTarget(node); }}
-                                style={[styles.fabGps, { right: mapSearchRight, bottom: mapSearchBottom }]}
-                                onPress={handleScanToggle}
-                                disabled={isScanning}
-                                accessibilityLabel={scannedBars.length > 0 ? 'Amagar bars sense confirmar' : 'Cercar bars a la zona visible'}
-                            >
-                                {isScanning ? (
-                                    <ActivityIndicator size="small" color={EDITORIAL.grana} />
-                                ) : scannedBars.length > 0 ? (
-                                    <MapImage source={getMapIcon('hide')} style={{ width: 30, height: 30 }} contentFit="contain" transition={0} />
-                                ) : (
-                                    <MapImage source={getMapIcon('search')} style={{ width: 26, height: 26 }} contentFit="contain" transition={0} />
-                                )}
-                            </TouchableOpacity>
-                        );
-                    })()}
                 </>
              )}
 

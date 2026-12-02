@@ -16,14 +16,17 @@ type Props = {
 
 export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch, ...props }: Props) {
     const offset = useRef(new Animated.Value(0)).current;
-    const [cardHeight, setCardHeight] = useState(180);
+    const reveal = useRef(new Animated.Value(0)).current;
+    const [exchanged, setExchanged] = useState(false);
     const transitioning = useRef(false);
     const animationVersion = useRef(0);
     const suppressTap = useRef(false);
     const dragCancelled = useRef(false);
+    const dragging = useRef(false);
+    const captureDistance = useRef(0);
     const [reduceMotion, setReduceMotion] = useState(true);
-    const latest = useRef({ alternativeMatch, onSwitchMatch, reduceMotion, cardHeight });
-    latest.current = { alternativeMatch, onSwitchMatch, reduceMotion, cardHeight };
+    const latest = useRef({ alternativeMatch, onSwitchMatch, reduceMotion });
+    latest.current = { alternativeMatch, onSwitchMatch, reduceMotion };
 
     useEffect(() => {
         let active = true;
@@ -37,48 +40,84 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
     useLayoutEffect(() => {
         animationVersion.current += 1;
         offset.stopAnimation();
+        reveal.stopAnimation();
         offset.setValue(0);
+        reveal.setValue(0);
+        setExchanged(false);
         transitioning.current = false;
-        suppressTap.current = false;
+        dragCancelled.current = true;
         return () => {
             animationVersion.current += 1;
             offset.stopAnimation();
+            reveal.stopAnimation();
         };
-    }, [match.id, alternativeMatch?.id, reduceMotion, offset]);
+    }, [match.id, alternativeMatch?.id, reduceMotion, offset, reveal]);
 
-    const switchMatch = useRef((towards: number) => {
+    const switchMatch = useRef(() => {
         if (!latest.current.alternativeMatch || transitioning.current) return;
-        if (latest.current.reduceMotion) { offset.setValue(0); latest.current.onSwitchMatch(); return; }
         transitioning.current = true;
+        setExchanged(true);
         const version = ++animationVersion.current;
-        Animated.timing(offset, { toValue: towards * (latest.current.cardHeight + 64), duration: 200, useNativeDriver: false }).start(({ finished }) => {
+        Animated.timing(reveal, { toValue: 48, duration: latest.current.reduceMotion ? 0 : 160, useNativeDriver: false }).start();
+        Animated.timing(offset, { toValue: -48, duration: latest.current.reduceMotion ? 0 : 160, useNativeDriver: false }).start(({ finished }) => {
             if (version !== animationVersion.current) return;
             offset.setValue(0);
+            reveal.stopAnimation();
+            reveal.setValue(0);
+            setExchanged(false);
             transitioning.current = false;
             if (finished) latest.current.onSwitchMatch();
         });
     }).current;
     const swipe = useMemo(() => {
-        const reset = () => Animated.timing(offset, {
-            toValue: 0,
-            duration: latest.current.reduceMotion ? 0 : 160,
-            useNativeDriver: false,
-        }).start();
+        const track = (distance: number) => {
+            offset.setValue(distance);
+            reveal.setValue(Math.min(48, Math.abs(distance)));
+            setExchanged(Math.abs(distance) >= 48);
+        };
+        const reset = () => {
+            animationVersion.current += 1;
+            offset.stopAnimation();
+            reveal.stopAnimation();
+            transitioning.current = false;
+            setExchanged(false);
+            for (const value of [offset, reveal]) Animated.timing(value, {
+                toValue: 0,
+                duration: latest.current.reduceMotion ? 0 : 160,
+                useNativeDriver: false,
+            }).start();
+        };
         return PanResponder.create({
             onStartShouldSetPanResponderCapture: () => {
-                suppressTap.current = false;
+                if (!dragging.current) {
+                    suppressTap.current = false;
+                    captureDistance.current = 0;
+                }
                 return false;
             },
             onMoveShouldSetPanResponderCapture: (_, gesture) => {
                 if (Math.abs(gesture.dx) > 8 || Math.abs(gesture.dy) > 8) suppressTap.current = true;
-                return !!latest.current.alternativeMatch && !transitioning.current &&
+                if (dragging.current) return false;
+                const capture = !!latest.current.alternativeMatch && !transitioning.current &&
                     gesture.numberActiveTouches === 1 &&
                     Math.abs(gesture.dy) > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.2;
+                // PanResponder resets dy on grant; retain the movement that claimed the gesture.
+                if (capture) captureDistance.current = gesture.dy;
+                return capture;
             },
             onPanResponderGrant: () => {
                 suppressTap.current = true;
+                dragging.current = true;
                 dragCancelled.current = false;
                 offset.stopAnimation();
+                reveal.stopAnimation();
+                track(captureDistance.current);
+            },
+            onPanResponderStart: (_, gesture) => {
+                if (gesture.numberActiveTouches > 1) {
+                    dragCancelled.current = true;
+                    reset();
+                }
             },
             onPanResponderMove: (_, gesture) => {
                 if (gesture.numberActiveTouches !== 1) {
@@ -87,45 +126,41 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                     return;
                 }
                 if (dragCancelled.current) return;
-                offset.setValue(Math.max(-latest.current.cardHeight, Math.min(latest.current.cardHeight, gesture.dy)));
+                track(captureDistance.current + gesture.dy);
             },
             onPanResponderRelease: (_, gesture) => {
+                const distance = captureDistance.current + gesture.dy;
+                captureDistance.current = 0;
+                dragging.current = false;
                 if (dragCancelled.current || gesture.numberActiveTouches > 1) { reset(); return; }
-                if (Math.abs(gesture.dy) > 48 || (Math.abs(gesture.dy) > 12 && Math.abs(gesture.vy) > 0.5)) {
-                    switchMatch(gesture.dy < 0 ? -1 : 1);
+                if (Math.abs(distance) >= 48) {
+                    switchMatch();
                 } else reset();
             },
             onPanResponderTerminationRequest: () => false,
-            onPanResponderTerminate: reset,
+            onPanResponderTerminate: () => { dragging.current = false; dragCancelled.current = true; captureDistance.current = 0; reset(); },
         });
-    }, [offset, switchMatch]);
+    }, [offset, reveal, switchMatch]);
 
     return (
         <View testID="match-card-deck" collapsable={false} {...swipe.panHandlers} style={styles.deck}>
             {alternativeMatch && (
                 <Animated.View testID="match-card-back" collapsable={false} style={[styles.backCard, {
-                    transform: [{ scale: offset.interpolate({
-                        inputRange: [-cardHeight, 0, cardHeight],
-                        outputRange: [1, 0.94, 1], extrapolate: 'clamp',
-                    }) }],
+                    zIndex: exchanged ? 2 : 1,
+                    transform: [{ translateY: reveal }],
                 }]} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                     <MatchCard match={alternativeMatch} compact isFilter={false} />
                 </Animated.View>
             )}
-            <View collapsable={false} style={[styles.frontFrame, { paddingTop: alternativeMatch ? 48 : 0 }]}>
+            <View collapsable={false} style={[styles.frontFrame, { paddingTop: alternativeMatch ? 48 : 0, zIndex: exchanged ? 1 : 2 }]}>
             <Animated.View
                 testID="match-card-front"
                 collapsable={false}
-                onLayout={event => { const measured = Math.round(event.nativeEvent.layout.height); if (measured > 0) setCardHeight(measured); }}
-                style={{ transform: [{ translateY: offset }, { rotate: reduceMotion ? '0deg' : offset.interpolate({
-                    inputRange: [-cardHeight, 0, cardHeight],
-                    outputRange: ['-3deg', '0deg', '3deg'], extrapolate: 'clamp',
-                }) }] }}
+                style={{ transform: [{ translateY: offset }] }}
                 accessibilityHint={alternativeMatch ? 'Arrossega amunt o avall per canviar de partit' : undefined}
                 accessibilityActions={alternativeMatch ? [{ name: 'increment', label: 'Partit següent' }, { name: 'decrement', label: 'Partit anterior' }] : undefined}
                 onAccessibilityAction={event => {
-                    if (event.nativeEvent.actionName === 'increment') switchMatch(-1);
-                    if (event.nativeEvent.actionName === 'decrement') switchMatch(1);
+                    if (event.nativeEvent.actionName === 'increment' || event.nativeEvent.actionName === 'decrement') switchMatch();
                 }}
             >
                 <MatchCard
@@ -134,12 +169,13 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                     onToggleFilter={() => { if (!suppressTap.current && !transitioning.current) props.onToggleFilter(); }}
                     match={match}
                     compact
+                    isNextMatch
                     switchControl={alternativeMatch && <TouchableOpacity
                         accessibilityRole="button"
                         accessibilityLabel="Canviar de partit"
                         accessibilityHint="Mostra l’altre partit disponible sense activar el filtre"
                         onPressIn={() => { suppressTap.current = false; }}
-                        onPress={() => { if (!suppressTap.current) switchMatch(-1); }}
+                        onPress={() => { if (!suppressTap.current) switchMatch(); }}
                         style={styles.switchIcon}
                     >
                         <Feather name="chevrons-up" size={22} color="#FFFFFF" />
@@ -152,7 +188,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
 }
 
 const styles = StyleSheet.create({
-    deck: { overflow: 'hidden', flexShrink: 0, position: 'relative', isolation: 'isolate' },
+    deck: { overflow: 'visible', flexShrink: 0, position: 'relative', isolation: 'isolate' },
     frontFrame: { position: 'relative', zIndex: 2 },
     backCard: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 },
     switchIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },

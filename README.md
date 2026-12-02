@@ -51,13 +51,17 @@ migracions. Aquestes ordres consulten la base configurada a l'entorn i
 
 ### Mapa i guies de l'app
 
-El mapa permet girar i inclinar la vista. El botó d'ubicació torna a situar
-la persona i orienta el mapa al nord sense canviar el nivell de zoom.
+El mapa permet girar i inclinar la vista. A Apple Maps el límit d'apropament
+s'aplica amb `cameraZoomRange` (distància mínima de càmera de 100 m), no amb
+la correcció antiga de regió després del gest que podia restablir el nord.
+Android i web conserven el límit de zoom 18; les unitats no són equivalents.
+El botó d'ubicació torna a situar la persona sense canviar el zoom.
 Arrossegar el mapa cancel·la els moviments automàtics pendents i el retorn
 a la vista anterior d'una fitxa. Esborrar una cerca no recentra el mapa.
-Després d'una cerca de locals sense confirmar, una vista sense bars carregats
-que inclogui una zona encara no cercada ofereix «Tornar a cercar en aquesta
-zona». Fer zoom o moure's dins d'una zona ja cercada no mostra l'avís, tampoc
+Una única acció groga inferior ofereix «Cercar bars», «Tornar a cercar en aquesta
+zona» o «Amagar bars no registrats». L'existència de pins no oculta les zones
+pendents de cercar; la cobertura considera la unió de les cerques anteriors.
+Fer zoom o moure's dins d'una zona ja cercada no ofereix repetir, tampoc
 si aquella cerca no va trobar locals. Es conserven les zones cercades fins
 que s'amaguen els resultats, sense consultar els proveïdors
 automàticament ni descartar els resultats anteriors. El mapa mostra un avís
@@ -66,13 +70,26 @@ Els crèdits dels proveïdors de cerca són al desplegable mentre la cerca és
 oberta; no substitueixen els crèdits propis del mapa base.
 
 Les targetes de partits es poden arrossegar verticalment sense mantenir premut.
+Segueixen el dit i intercanvien l'ordre en superar 48 punts; tornar enrere
+abans de deixar-les anar desfà l'intercanvi. No surten animades del contenidor.
 Un gest curt o interromput les retorna al lloc; tocar-les només canvia el
 filtre. Les fletxes blanques al marge dret de la targeta davantera permeten
 canviar de partit sense gestos i només apareixen quan hi ha una alternativa,
-sense una columna lateral ni una etiqueta addicional.
-Durant una cerca manual s'enfosqueix tot el mapa, també sota la capçalera,
-i es bloqueja només aquesta superfície, amb un únic panell de càrrega i una
-acció de cancel·lació. Als 20 segons s'allibera la interfície amb un avís.
+sense una columna lateral ni una etiqueta addicional. La targeta davantera
+indica «Proper partit». Les targetes compartides del mapa i de Partits mostren
+la jornada rebuda del proveïdor o la fase eliminatòria, sense inferir-les per
+data o ordre. La sincronització conserva `matchday`; desplegar-la i recuperar
+metadades absents requereix una actuació independent, no es modifica producció
+amb la compilació local.
+
+La descoberta exclou comerços com les fleques encara que tinguin una categoria
+secundària de cafeteria. Els resultats són candidats, no locals amb el partit
+confirmat. Els noms amb un sufix entre parèntesis es poden unificar amb el nom
+base a menys de 35 metres, mai amb números de porta o identificadors Google
+diferents. Durant una cerca manual s'enfosqueix lleument tot el mapa i es
+bloqueja només aquesta superfície. El progrés i els resultats utilitzen el
+toaster sistèmic inferior, sense popup central. La mateixa acció groga permet
+cancel·lar. Als 20 segons s'allibera la interfície amb un avís.
 Cancel·lar o sortir de la pantalla invalida els resultats pendents sense
 esborrar locals ni donar la zona per cercada. Les peticions compartides dels
 proveïdors poden acabar en segon pla per conservar-ne la reutilització;
@@ -239,20 +256,15 @@ firebase emulators:exec --only firestore --project demo-trobar-legal "node --tes
 - **Detalls del Bar**: Informació sobre partits, horaris i rutes a peu.
 - **Autenticació**: Registre d'usuaris amb Firebase.
 
-Al mapa, mantén premuda la targeta del partit un quart de segon i arrossega-la
-verticalment (amunt o avall) per passar-la al darrere i mostrar l'altra categoria. Un toc curt
+Al mapa, arrossega la targeta del partit verticalment, sense mantenir-la
+premuda, per passar-la al darrere i mostrar l'altra categoria. Un toc curt
 continua activant o desactivant el filtre; un arrossegament curt torna al lloc.
 Només la targeta del davant mostra el filtre actiu; en seleccionar un partit,
 un avís de 2,4 segons confirma que es mostren els locals que l'han confirmat.
 Els avisos del mapa queden a baix, al costat dels controls i sense tapar-los.
-La bombolla sencera queda centrada a la pantalla, amb la mateixa reserva
-d'espai a esquerra i dreta. Els avisos de cerca i resultats desapareixen al
-cap de 3,5 segons; l'estat de càrrega continua indicat a la icona.
-La regla admet la privacitat del 24/11/2026 i la del 10/11/2026 per mantenir
-compatibles les versions ja distribuïdes. La prova de regles obté les versions
-actuals del contingut canònic i comprova també l'acceptació de la versió anterior.
-La lupa i el posicionament conserven les icones 3D; en mostrar resultats,
-la lupa es converteix en un símbol de prohibició 3D per amagar-los.
+El toaster mostra el progrés fins que acaba o es cancel·la la cerca.
+L'acció groga inferior permet cercar, repetir o amagar els resultats;
+el posicionament conserva la icona 3D.
 Els pins registrats utilitzen la imatge 3D grana. El pin premium incorpora
 l'escut a dalt a la dreta, en un únic PNG compost, sense transformacions de perspectiva natives.
 Els locals descoberts fan servir el mateix pin 3D que els registrats, en blanc

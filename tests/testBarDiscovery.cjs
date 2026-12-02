@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-function harness({ googleStatus = 200, osmFailure = false, googlePlaces, osmBars = [] } = {}) {
+function harness({ googleStatus = 200, osmFailure = false, googlePlaces, osmBars = [], osmBounds } = {}) {
     const calls = [];
     class OSMSearchError extends Error { constructor(code) { super(code); this.code = code; } }
     const module = { exports: {} };
@@ -22,7 +22,7 @@ function harness({ googleStatus = 200, osmFailure = false, googlePlaces, osmBars
             if (name.endsWith('/googlePlaceAmenities')) return amenities.exports;
             if (name.endsWith('/osmService')) return { OSMSearchError, discoverUnregisteredBars: async () => {
                 if (osmFailure) throw new Error('provider unavailable');
-                return { bars: osmBars };
+                return { bars: osmBars, searchedBounds: osmBounds };
             } };
             if (name.endsWith('/core')) return { fetchWithTimeout: async (url, options) => {
                 calls.push({ url, options });
@@ -64,6 +64,27 @@ test('manual discovery caps results and geographic reach; retains honest partial
     await assert.rejects(broken.discoverMapBars(41.56, 2.01, 2), /PLACES_HTTP_403/);
     await assert.rejects(service.discoverMapBars(41, 2, 2, { south: 40, north: 42, west: 1, east: 3 }), /OSM_AREA_TOO_LARGE/);
     assert.equal(service.calls.length, 3);
+});
+
+test('fallback coverage never marks an unsearched viewport as searched', async () => {
+    const requested = { south: 41.55, north: 41.57, west: 2, east: 2.02 };
+    const fallback = { south: 41.555, north: 41.565, west: 2.005, east: 2.015 };
+    const offline = await harness({ googleStatus: 403, osmBounds: fallback })
+        .discoverMapBars(41.56, 2.01, 1, requested);
+    assert.deepEqual(offline.searchedBounds, fallback);
+    assert.equal(offline.partial, true);
+
+    const available = await harness({ osmBounds: fallback, googlePlaces: [] })
+        .discoverMapBars(41.56, 2.01, 1, requested);
+    assert.deepEqual(available.searchedBounds, requested);
+
+    const partial = await harness({
+        osmBounds: fallback,
+        googlePlaces: [],
+        googleStatus: body => body.includedTypes.includes('bar') ? 200 : 403,
+    }).discoverMapBars(41.56, 2.01, 1, requested);
+    assert.deepEqual(partial.searchedBounds, requested);
+    assert.equal(partial.partial, true);
 });
 
 test('bars and cafes have independent result caps, broad categories and deduplicated provider identities', async () => {
@@ -196,4 +217,46 @@ test('does not turn a locality or an invalid location into a bar', async () => {
         { id: 'invalid', displayName: { text: 'Invalid' }, types: ['bar'], location: { latitude: 91, longitude: 2 } },
     ] });
     assert.equal((await service.searchGoogleVenues('Terrassa', 41, 2)).length, 0);
+});
+
+test('location qualifiers unify nearby cross-provider pins without merging branches or conflicting addresses', () => {
+    const { mergeDiscoveredBars } = harness();
+    const osm = { id: 'osm_faktoria', name: "Faktoria d’Arts", lat: 41.56, lon: 2.01, tags: {}, source: 'openstreetmap' };
+    const google = { id: 'google_faktoria', googlePlaceId: 'faktoria', name: "Faktoria d’Arts (la Rasa)",
+        lat: 41.5601, lon: 2.01, formattedAddress: 'La Rasa, 64', source: 'google' };
+    const merged = mergeDiscoveredBars([osm], [google]);
+    assert.equal(merged.length, 1);
+    assert.equal(merged[0].id, osm.id);
+    assert.equal(merged[0].googlePlaceId, google.googlePlaceId);
+    assert.equal(merged[0].formattedAddress, google.formattedAddress);
+    assert.equal(mergeDiscoveredBars(merged, [osm, google]).length, 1);
+    for (const other of [
+        { ...osm, lat: 41.561 },
+        { ...osm, tags: { 'addr:housenumber': '66' } },
+        { ...osm, name: "Faktoria d’Arts (Centre)" },
+        { ...osm, googlePlaceId: 'different-branch' },
+        { ...osm, name: "Faktoria d’Arts Teatre" },
+    ]) assert.equal(mergeDiscoveredBars([other], [google]).length, 2);
+});
+
+test('primary business category excludes bakeries and shops even with secondary cafe types, retaining real venue types', async () => {
+    const make = (id, primaryType, types) => ({
+        id, primaryType, types, displayName: { text: id }, location: { latitude: 41.56, longitude: 2.01 },
+    });
+    const service = harness({ googlePlaces: [
+        make('Turris Terrassa', 'bakery', ['bakery', 'cafe', 'restaurant']),
+        make('Shop with cafe', 'book_store', ['book_store', 'cafe']),
+        make('Legacy bakery', undefined, ['bakery', 'cafe']),
+        make('Legacy shop', undefined, ['cafe', 'grocery_store']),
+        make('Cafe', 'cafe', ['cafe']),
+        make('Pizzeria', 'pizza_restaurant', ['restaurant']),
+        make('Legacy pub', undefined, ['pub']),
+    ] });
+    const result = await service.discoverMapBars(41.56, 2.01, 1);
+    assert.deepEqual(Array.from(result.bars, bar => [bar.name, bar.type]), [
+        ['Cafe', 'cafe'], ['Pizzeria', 'pizza_restaurant'], ['Legacy pub', 'pub'],
+    ]);
+    assert(service.calls.every(call => call.options.headers['X-Goog-FieldMask'].includes('places.primaryType')));
+    const named = await service.searchGoogleVenues('Turris Terrassa', 41.56, 2.01);
+    assert(!named.some(bar => bar.name.includes('Turris')));
 });

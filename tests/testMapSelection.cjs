@@ -24,6 +24,46 @@ function implementation(name, declaration = false) {
     return result;
 }
 
+test('Apple Maps uses native distance constraints without a delayed region reset; gestures remain available', () => {
+    let map;
+    const find = node => {
+        if (ts.isJsxOpeningElement(node) && node.tagName.getText(parsed) === 'MapView') map = node;
+        ts.forEachChild(node, find);
+    };
+    find(parsed);
+    const property = name => map.attributes.properties.find(node => node.name?.text === name).initializer.expression.getText(parsed);
+    for (const isScanning of [false, true]) {
+        const context = { isScanning, MAP_MAX_ZOOM: 18 };
+        assert.equal(vm.runInNewContext(property('rotateEnabled'), context), !isScanning);
+        assert.equal(vm.runInNewContext(property('pitchEnabled'), context), !isScanning);
+        assert.equal(vm.runInNewContext(property('scrollEnabled'), context), !isScanning);
+        assert.equal(vm.runInNewContext(property('zoomEnabled'), context), !isScanning);
+    }
+    const zoomRange = vm.runInNewContext(`(${implementation('APPLE_CAMERA_ZOOM_RANGE')})`);
+    for (const OS of ['ios', 'android', 'web']) {
+        const context = { Platform: { OS }, MAP_MAX_ZOOM: 18, APPLE_CAMERA_ZOOM_RANGE: zoomRange };
+        assert.equal(vm.runInNewContext(property('maxZoomLevel'), context), OS === 'ios' ? undefined : 18);
+        assert.equal(vm.runInNewContext(property('cameraZoomRange'), context), OS === 'ios' ? zoomRange : undefined);
+    }
+    assert(zoomRange.minCenterCoordinateDistance > 0);
+    assert.equal(zoomRange.animated, false);
+    const regions = [], zooms = [], cameraCalls = [];
+    const context = {
+        isValidMapRegion, lastRegionRef: { current: null }, selectedLocation: null,
+        setCenterLocation: region => regions.push(region), setVisibleBounds() {},
+        setCurrentZoom: zoom => zooms.push(zoom), handleMapGesture() {},
+        mapRefNative: { current: { animateCamera: value => cameraCalls.push(value) } },
+        Platform: { OS: 'web' },
+    };
+    const onRegionChange = vm.runInNewContext(property('onRegionChangeComplete'), context);
+    for (const zoom of [17, 18, 17]) {
+        onRegionChange({ latitude: 41, longitude: 2, latitudeDelta: 360 / 2 ** zoom, longitudeDelta: 360 / 2 ** zoom });
+    }
+    assert.deepEqual(zooms, [17, 18, 17], 'zooming out after reaching the cap still updates the viewport');
+    assert.equal(regions.length, 3);
+    assert.equal(cameraCalls.length, 0);
+});
+
 test('repeat discovery only offers empty new areas, never zooming or panning inside a searched area', () => {
     const previous = { latitude: 41, longitude: 2, latitudeDelta: 0.008, longitudeDelta: 0.012 };
     const zoomed = { ...previous, latitude: 41.002, longitude: 2.003, latitudeDelta: 0.002, longitudeDelta: 0.003 };
@@ -37,7 +77,7 @@ test('repeat discovery only offers empty new areas, never zooming or panning ins
     const newArea = { ...zoomed, latitude: 42 };
     assert(shouldRepeatMapSearch([previous], newArea, []));
     assert(!shouldRepeatMapSearch([previous, newArea], zoomed, []), 'remember earlier searches, not only the latest');
-    assert(!shouldRepeatMapSearch([previous], newArea, [{ latitude: 42, longitude: 2.003 }]));
+    assert(shouldRepeatMapSearch([previous], newArea, [{ latitude: 42, longitude: 2.003 }]), 'a visible pin cannot prove the whole area was searched');
     assert(shouldRepeatMapSearch([previous], newArea, [{ latitude: 41, longitude: 2 }]), 'old offscreen pins do not suppress the offer');
     assert(shouldRepeatMapSearch([previous], { ...previous, longitudeDelta: 0.024 }, []), 'zooming out into empty unsearched space may offer a search');
 });
@@ -52,17 +92,56 @@ test('map repeat-search visibility uses both saved and discovered coordinates, i
     const evaluate = () => vm.runInNewContext(implementation('canRepeatScan'), context);
     assert(evaluate());
     context.scannedBars = [{ lat: 42, lon: 2 }];
-    assert(!evaluate(), 'OSM/Google pins use lat/lon, not saved-bar coordinate names');
+    assert(evaluate(), 'discovered pins cannot hide the action for unsearched space');
     context.scannedBars = [{ lat: 41, lon: 2 }];
     assert(evaluate(), 'retained offscreen discoveries do not hide the offer');
     context.bars = [{ latitude: 42, longitude: 2 }];
-    assert(!evaluate(), 'a known saved bar prevents an empty-area offer even if filters hide it');
+    assert(evaluate(), 'saved pins cannot hide the action for unsearched space');
     context.bars = [];
     context.tutorialKind = 'basic';
     assert(!evaluate());
     context.tutorialKind = null;
     context.matchIdFromNav = 'match';
     assert(!evaluate());
+});
+
+test('adjacent searches cover their union, while uncovered strips and gaps still offer another search', () => {
+    const left = { latitude: 41, longitude: 2, latitudeDelta: 0.01, longitudeDelta: 0.01 };
+    const right = { ...left, longitude: 2.01 };
+    const union = { ...left, longitude: 2.005, longitudeDelta: 0.02 };
+    assert(!shouldRepeatMapSearch([left, right], union));
+    assert(shouldRepeatMapSearch([left, { ...right, longitude: 2.013 }], { ...union, longitudeDelta: 0.023 }));
+    assert(shouldRepeatMapSearch([left, right], { ...union, latitudeDelta: 0.02 }));
+});
+
+test('native viewport measurement updates pins for rotated bounds and ignores obsolete measurements', async () => {
+    let map;
+    const find = node => {
+        if (ts.isJsxOpeningElement(node) && node.tagName.getText(parsed) === 'MapView') map = node;
+        ts.forEachChild(node, find);
+    };
+    find(parsed);
+    const callback = map.attributes.properties.find(node => node.name?.text === 'onRegionChangeComplete').initializer.expression.getText(parsed);
+    const pending = [], bounds = [], notices = [];
+    const context = {
+        Platform: { OS: 'ios' }, isValidMapRegion, lastRegionRef: { current: null }, selectedLocation: null,
+        setCenterLocation() {}, setVisibleBounds: value => bounds.push(value), setCurrentZoom() {},
+        handleMapGesture() {}, showAlert: value => notices.push(value), console: { info() {} },
+        mapRefNative: { current: { getMapBoundaries: () => new Promise(resolve => pending.push(resolve)) } },
+    };
+    const update = vm.runInNewContext(callback, context);
+    const region = { latitude: 41, longitude: 2, latitudeDelta: 0.01, longitudeDelta: 0.01 };
+    update(region);
+    update({ ...region, latitude: 42 });
+    const measured = { northEast: { latitude: 42.02, longitude: 2.03 }, southWest: { latitude: 41.98, longitude: 1.97 } };
+    pending[1](measured);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual({ ...bounds.at(-1) }, { minLat: 41.98, maxLat: 42.02, minLng: 1.97, maxLng: 2.03 });
+    const count = bounds.length;
+    pending[0]({ northEast: { latitude: 41.1, longitude: 2.1 }, southWest: { latitude: 40.9, longitude: 1.9 } });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(bounds.length, count, 'a previous camera measurement cannot remove current pins');
+    assert.equal(notices.length, 0);
 });
 
 test('selecting either venue pans to the popup anchor without zooming at any viewport or existing zoom', () => {

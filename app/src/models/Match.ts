@@ -13,5 +13,6 @@ export interface Match {
     stage?: string;
     group?: string | null;
     round?: string;
+    matchday?: number;
     timeConfirmed?: boolean;
 }

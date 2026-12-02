@@ -11,7 +11,7 @@
  *      ? <ClusterMarker count={c.properties.point_count} ... />
  *      : <BarMarker bar={c.properties.bar} ... />);
  */
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import Supercluster from 'supercluster';
 
 export interface ClusterablePoint<T> {
@@ -53,10 +53,7 @@ export function useClusters<T>({
     map,
     reduce,
 }: UseClustersArgs<T>): ClusterFeature<T>[] {
-    const indexRef = useRef<Supercluster | null>(null);
-
-    // Rebuild index when point set changes
-    useMemo(() => {
+    const index = useMemo(() => {
         const index = new Supercluster({
             radius, maxZoom, minPoints,
             ...(map ? { map: map as any } : {}),
@@ -68,22 +65,18 @@ export function useClusters<T>({
             properties: { pointId: p.id, data: p.data },
         }));
         index.load(features as any);
-        indexRef.current = index;
+        return index;
     }, [points, radius, maxZoom, minPoints, map, reduce]);
 
     return useMemo(() => {
-        const index = indexRef.current;
-        if (!index || !bounds) return [];
+        if (!bounds) return [];
         const bbox: [number, number, number, number] = Array.isArray(bounds)
             ? bounds
             : [bounds.minLng, bounds.minLat, bounds.maxLng, bounds.maxLat];
         const z = Math.max(0, Math.min(maxZoom + 4, Math.round(zoom)));
         return index.getClusters(bbox, z) as ClusterFeature<T>[];
-        // IMPORTANT: cal incloure `points` per recomputar quan canvia el
-        // dataset (filtres, escaneig, amagat, refresc). Sense `points` el
-        // hook torna sempre la mateixa llista cachejada fins que canvia
-        // el zoom o els bounds — i això fa que res s'actualitzi al mapa.
-    }, [bounds, zoom, maxZoom, points]);
+        // A new index must invalidate the query even when the viewport stays still.
+    }, [bounds, zoom, maxZoom, index]);
 }
 
 export default useClusters;

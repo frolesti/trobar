@@ -12,6 +12,7 @@ type GooglePlace = {
     location?: { latitude: number; longitude: number };
     formattedAddress?: string;
     types?: string[];
+    primaryType?: string;
     attributions?: { provider: string; providerUri: string }[];
 };
 
@@ -22,7 +23,13 @@ const NEARBY_TYPE_GROUPS = [
     ['restaurant', 'bar_and_grill', 'bistro', 'fast_food_restaurant', 'food_court', 'night_club'],
 ];
 const VENUE_TYPES = new Set(NEARBY_TYPE_GROUPS.flat());
-const fields = 'places.id,places.displayName,places.location,places.formattedAddress,places.types,places.attributions';
+const fields = 'places.id,places.displayName,places.location,places.formattedAddress,places.types,places.primaryType,places.attributions';
+const isVenueType = (type: string) => VENUE_TYPES.has(type) || type.endsWith('_restaurant');
+const isShopType = (type: string) => type === 'bakery' || type === 'supermarket' ||
+    type === 'shopping_mall' || type === 'store' || type.endsWith('_store');
+const eligiblePlace = (place: GooglePlace) => place.primaryType
+    ? isVenueType(place.primaryType)
+    : !!place.types?.some(isVenueType) && !place.types.some(isShopType);
 const cache = new Map<string, { expires: number; bars: OSMBar[] }>();
 const pending = new Map<string, Promise<OSMBar[]>>();
 let windowStart = 0;
@@ -57,7 +64,13 @@ export const isSameVenue = (candidate: OSMBar, existing: VenueIdentity, exactNam
     const name = normalize(candidate.name);
     if (name && name === normalize(existing.name)) return true;
     const core = nameCore(candidate.name);
-    return distance < 35 && core.length >= 4 && core === nameCore(existing.name);
+    if (distance >= 35 || core.length < 4) return false;
+    if (core === nameCore(existing.name)) return true;
+    const withoutQualifier = (value: string) => value.replace(/\s*\([^()]+\)\s*$/, '').trim();
+    const candidateBase = withoutQualifier(candidate.name), existingBase = withoutQualifier(existing.name);
+    // A provider may append a location; never collapse two explicitly different branches.
+    if ((candidateBase === candidate.name) === (existingBase === existing.name)) return false;
+    return nameCore(candidateBase).length >= 4 && nameCore(candidateBase) === nameCore(existingBase);
 };
 
 export const mergeDiscoveredBars = (existing: OSMBar[], incoming: OSMBar[]) => {
@@ -113,11 +126,11 @@ async function requestGoogle(kind: 'searchNearby' | 'searchText', body: object):
         const bars: OSMBar[] = (data.places || []).filter(place =>
             place.id && place.displayName?.text && place.location &&
             validPoint(place.location.latitude, place.location.longitude) &&
-            place.types?.some(type => VENUE_TYPES.has(type))
+            eligiblePlace(place)
         ).map(place => ({
             id: `google_${place.id}`, googlePlaceId: place.id, source: 'google',
             name: place.displayName!.text, lat: place.location!.latitude, lon: place.location!.longitude,
-            formattedAddress: place.formattedAddress, type: 'bar', tags: {},
+            formattedAddress: place.formattedAddress, type: place.primaryType || place.types!.find(isVenueType)!, tags: {},
             amenities: mapGooglePlaceTypesToAmenities(place.types || []),
             attributions: place.attributions?.map(item => ({ name: item.provider, uri: item.providerUri })),
         }));
@@ -174,6 +187,8 @@ export async function discoverMapBars(lat: number, lon: number, radiusKm: number
         (bar.lat >= bounds.south && bar.lat <= bounds.north && bar.lon >= bounds.west && bar.lon <= bounds.east));
     return {
         bars: mergeDiscoveredBars(osm.status === 'fulfilled' ? osm.value.bars : [], googleBars),
+        searchedBounds: google.every(result => result.status === 'rejected') && osm.status === 'fulfilled' && osm.value.searchedBounds
+            ? osm.value.searchedBounds : bounds,
         partial: osm.status === 'rejected' || google.some(result => result.status === 'rejected' || result.value.length >= 20) ||
             (osm.status === 'fulfilled' && !!osm.value.limitedArea),
     };

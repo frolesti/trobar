@@ -87,7 +87,7 @@ test('history continues across duplicates and other categories to return ten val
 test('upcoming list and realtime updates exclude the other semifinal, including legacy production records', async () => {
     const timestamp = { toDate: () => new Date('2027-02-02T19:00:00Z') };
     const documents = [
-        { id: '559', data: () => ({ homeTeam: { name: 'FC Barcelona' }, awayTeam: { name: 'Atlético' }, timestamp }) },
+        { id: '559', data: () => ({ homeTeam: { name: 'FC Barcelona' }, awayTeam: { name: 'Atlético' }, matchday: 18, timestamp }) },
         { id: '560', data: () => ({ homeTeam: { name: 'Real Sociedad' }, awayTeam: { name: 'Real Madrid' }, timestamp }) },
         { id: 'women', data: () => ({ homeTeam: { name: 'Benfica' }, awayTeam: { name: 'Barcelona Women' }, category: 'femenino', timestamp }) },
         { id: 'duplicate', data: () => ({ homeTeam: 'Barcelona', awayTeam: 'Atlético', timestamp, duplicateOf: '559' }) },
@@ -103,6 +103,7 @@ test('upcoming list and realtime updates exclude the other semifinal, including 
     });
     const upcoming = await service.fetchAllMatches();
     assert.deepEqual(Array.from(upcoming.matches, match => match.id), ['559', 'women']);
+    assert.equal(upcoming.matches[0].matchday, 18);
     let realtime;
     const unsubscribe = service.subscribeToMatchUpdates(['559', '560', 'women', 'duplicate'], matches => { realtime = matches; });
     assert.deepEqual(Array.from(realtime, match => match.id), ['559', 'women']);

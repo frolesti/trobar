@@ -37,9 +37,9 @@ test('shares concurrent requests, caches results and drops invalid coordinates',
         assert.equal(url, 'https://overpass.kumi.systems/api/interpreter');
         calls++;
         return response([
-            { id: 1, type: 'node', lat: 0, lon: 0, tags: { name: 'Zero' } },
-            { id: 2, type: 'way', center: { lat: 1, lon: 1 }, tags: { name: 'Way' } },
-            { id: 3, type: 'node', tags: { name: 'Invalid' } },
+            { id: 1, type: 'node', lat: 0, lon: 0, tags: { name: 'Zero', amenity: 'bar' } },
+            { id: 2, type: 'way', center: { lat: 1, lon: 1 }, tags: { name: 'Way', amenity: 'pub' } },
+            { id: 3, type: 'node', tags: { name: 'Invalid', amenity: 'bar' } },
         ]);
     });
     const [first, second] = await Promise.all([service.fetchBarsFromOSM(0, 0, 1), service.fetchBarsFromOSM(0, 0, 1)]);
@@ -56,7 +56,7 @@ test('timeout on first mirror tries the next mirror instead of returning false e
     let calls = 0;
     const service = loadService(async () => {
         if (++calls === 1) { const error = new Error('timeout'); error.name = 'AbortError'; throw error; }
-        return response([{ id: 1, lat: 41, lon: 2, tags: { name: 'Bar' } }]);
+        return response([{ id: 1, lat: 41, lon: 2, tags: { name: 'Bar', amenity: 'bar' } }]);
     });
     assert.equal((await service.fetchBarsFromOSM(41, 2, 1)).length, 1);
     assert.equal(calls, 2);
@@ -64,7 +64,7 @@ test('timeout on first mirror tries the next mirror instead of returning false e
 
 test('partial HTTP 200 response is retried and never cached as empty success', async () => {
     let calls = 0;
-    const service = loadService(async () => ++calls === 1 ? response([], { remark: 'runtime error: timeout' }) : response([{ id: 1, lat: 41, lon: 2, tags: { name: 'Bar' } }]));
+    const service = loadService(async () => ++calls === 1 ? response([], { remark: 'runtime error: timeout' }) : response([{ id: 1, lat: 41, lon: 2, tags: { name: 'Bar', amenity: 'bar' } }]));
     assert.equal((await service.fetchBarsFromOSM(41, 2, 1)).length, 1);
     assert.equal(calls, 2);
 });
@@ -99,7 +99,10 @@ test('OSM map fallback produces map markers after Overpass fails and caches its 
     assert.equal(result.bars[0].id, 'osm_node_1');
     assert.equal(result.bars[1].id, 'osm_way_4');
     assert.equal(result.limitedArea, true);
-    await service.discoverUnregisteredBars(41, 2, 1);
+    assert(result.searchedBounds.north - result.searchedBounds.south <= 0.01001);
+    assert(result.searchedBounds.east - result.searchedBounds.west <= 0.01001);
+    const cached = await service.discoverUnregisteredBars(41, 2, 1);
+    assert.deepEqual(cached.searchedBounds, result.searchedBounds);
     assert.equal(calls.length, 3);
 });
 
@@ -165,7 +168,23 @@ test('recoverable mirror timeouts use warning severity and bounded waits before 
         }
         return response([]);
     });
+
     const result = await service.discoverUnregisteredBars(41, 2, 1);
     assert.equal(result.provider, 'openstreetmap');
     assert.equal(calls.length, 3);
+});
+
+test('both OSM paths reject shops with secondary cafe amenities and unrelated businesses', async () => {
+    const elements = [
+        { id: 1, type: 'node', lat: 41, lon: 2, tags: { name: 'Bakery', amenity: 'cafe', shop: 'bakery' } },
+        { id: 2, type: 'node', lat: 41, lon: 2, tags: { name: 'Shop', amenity: 'cafe', shop: 'books' } },
+        { id: 3, type: 'node', lat: 41, lon: 2, tags: { name: 'Hospital', amenity: 'hospital' } },
+        { id: 4, type: 'node', lat: 41, lon: 2, tags: { name: 'Cafe', amenity: 'cafe' } },
+        { id: 5, type: 'node', lat: 41, lon: 2, tags: { name: 'Pub', amenity: 'pub', shop: 'no' } },
+    ];
+    for (const radius of [0.1, 1]) {
+        const service = loadService(async () => response(elements));
+        const result = await service.discoverUnregisteredBars(41, 2, radius);
+        assert.deepEqual(Array.from(result.bars, bar => bar.name), ['Cafe', 'Pub']);
+    }
 });

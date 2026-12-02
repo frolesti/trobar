@@ -62,7 +62,7 @@ const BarCard: React.FC<BarCardProps> = ({
             {isPremium && onProfileOpen && !profileHandleHidden && (
                 <PremiumProfileSlider name={displayName} onOpen={onProfileOpen} />
             )}
-            <View ref={tutorialNameRef} collapsable={false} testID="venue-card-header" style={{ minHeight: 32, justifyContent: 'center', marginBottom: dense ? 4 : 6, paddingRight: 36 }}>
+            <View ref={tutorialNameRef} collapsable={false} testID="venue-card-header" style={{ minHeight: 44, justifyContent: 'center', marginBottom: dense ? 4 : 6, paddingRight: 48 }}>
                 <Text numberOfLines={2} style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: dense ? 17 : 20, lineHeight: dense ? 20 : 24 }}>
                     {displayName}
                 </Text>
@@ -79,7 +79,7 @@ const BarCard: React.FC<BarCardProps> = ({
                     </TouchableOpacity>
                 )}
             </View>
-                <View testID="venue-card-status" style={{ height: 24, flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: dense ? 6 : 8 }}>
+                <View testID="venue-card-status" style={{ minHeight: 24, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: dense ? 6 : 8 }}>
                     {isPremium && (
                         <Text style={{ color: EDITORIAL.background, backgroundColor: EDITORIAL.matchday, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, fontFamily: EDITORIAL.fontBold, fontSize: 10, lineHeight: 14 }}>PREMIUM</Text>
                     )}
@@ -105,9 +105,9 @@ const BarCard: React.FC<BarCardProps> = ({
             </View>
             <View testID="venue-card-details" style={{ marginBottom: dense ? 6 : 10 }}>
                 <View style={{ minWidth: 0, gap: 4 }}>
-                    <View style={{ height: 32, flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                    <View style={{ minHeight: 32, flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
                         <Feather name="map-pin" size={14} color={EDITORIAL.onBackground} style={{ marginTop: 1 }} />
-                        <Text numberOfLines={2} accessibilityLabel={displayAddress} style={{ flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16 }}>{displayAddress}</Text>
+                        <Text numberOfLines={2} accessibilityLabel={displayAddress} style={{ flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 13, lineHeight: 18 }}>{displayAddress}</Text>
                     </View>
                     {distanceText && (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

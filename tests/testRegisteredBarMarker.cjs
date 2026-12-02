@@ -120,8 +120,8 @@ test('the full photo and metadata layout is reserved before details and images a
     const loading = renderBarCard('premium', { gallery: [], placeDetails: null, loadingPlaceDetails: true });
     assert.equal(loading.nodes.find(node => node.type === 'VenuePhotoGallery').props.height, gallery.props.height);
     for (const card of [single, empty, loading]) {
-        assert.equal(card.nodes.find(node => node.props?.testID === 'venue-card-status').props.style.height, 24);
-        assert.equal(card.nodes.find(node => node.props?.testID === 'venue-card-details').props.children.props.children[0].props.style.height, 32);
+        assert.equal(card.nodes.find(node => node.props?.testID === 'venue-card-status').props.style.minHeight, 24);
+        assert.equal(card.nodes.find(node => node.props?.testID === 'venue-card-details').props.children.props.children[0].props.style.minHeight, 32);
     }
     assert(empty.text.includes('Com arribar-hi'));
 });
@@ -171,7 +171,7 @@ test('both marker types use decoded 3D pins with bottom anchors', () => {
     assert.equal(owned.props.accessibilityLabel, 'El teu bar: El local');
     assert.equal(owned.props.centerOffset.y, -(64 + 26) / 2);
     assert.equal(owned.props.children.props.children[0].props.children.props.children, 'El teu bar');
-    assert.match(source, /key=\{`bar-\$\{bar\.id\}-\$\{Math\.round\(currentZoom \* 2\)\}`\}/);
+    assert.match(source, /key=\{`bar-\$\{bar\.id\}`\}/, 'zoom and opening a card must not remount the native pin');
     let presses = 0, stopped = 0;
     const scanned = moduleStub.exports.ScannedBarMarker({ osmBar: { lat: 41, lon: 2, name: 'Zurito' }, onPress() { presses++; } });
     assert.equal(scanned.props.anchor.y, 1);

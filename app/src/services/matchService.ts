@@ -108,6 +108,7 @@ async function fetchMatchesFromFirestore(): Promise<Match[]> {
                 stage: data.stage,
                 group: data.group,
                 round: data.round,
+                matchday: data.matchday,
                 timeConfirmed: data.timeConfirmed,
             });
         });

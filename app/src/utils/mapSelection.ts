@@ -16,20 +16,30 @@ export function isValidMapRegion(region: MapRegion): boolean {
 export function shouldRepeatMapSearch(
     searchedRegions: readonly MapRegion[],
     current: MapRegion | null,
-    knownLocations: readonly { latitude: number; longitude: number }[],
+    _knownLocations: readonly { latitude: number; longitude: number }[] = [],
 ): boolean {
     if (!current || !isValidMapRegion(current)) return false;
     const searched = searchedRegions.filter(isValidMapRegion);
     if (!searched.length) return false;
-    if (knownLocations.some(point =>
-        Math.abs(point.latitude - current.latitude) <= current.latitudeDelta / 2
-        && Math.abs(point.longitude - current.longitude) <= current.longitudeDelta / 2
-    )) return false;
-    // Allow 1% boundary jitter without treating a covered viewport as a new area.
-    return !searched.some(previous =>
-        Math.abs(current.latitude - previous.latitude) + current.latitudeDelta / 2 <= previous.latitudeDelta * 0.51
-        && Math.abs(current.longitude - previous.longitude) + current.longitudeDelta / 2 <= previous.longitudeDelta * 0.51
-    );
+    const rectangle = (region: MapRegion, margin = 0.5) => ({
+        south: region.latitude - region.latitudeDelta * margin, north: region.latitude + region.latitudeDelta * margin,
+        west: region.longitude - region.longitudeDelta * margin, east: region.longitude + region.longitudeDelta * margin,
+    });
+    let remaining = [rectangle(current)];
+    for (const previous of searched) {
+        const covered = rectangle(previous, 0.51);
+        remaining = remaining.flatMap(area => {
+            const south = Math.max(area.south, covered.south), north = Math.min(area.north, covered.north);
+            const west = Math.max(area.west, covered.west), east = Math.min(area.east, covered.east);
+            if (south >= north || west >= east) return [area];
+            return [
+                { ...area, north: south }, { ...area, south: north },
+                { south, north, west: area.west, east: west }, { south, north, west: east, east: area.east },
+            ].filter(part => part.north > part.south && part.east > part.west);
+        });
+        if (!remaining.length) return false;
+    }
+    return remaining.length > 0;
 }
 
 export function cameraForRegion(camera: Camera, previous: MapRegion, next: MapRegion): Camera {
