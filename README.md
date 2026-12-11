@@ -87,9 +87,10 @@ secundària de cafeteria. Els resultats són candidats, no locals amb el partit
 confirmat. Els noms amb un sufix entre parèntesis es poden unificar amb el nom
 base a menys de 35 metres, mai amb números de porta o identificadors Google
 diferents. Durant una cerca manual s'enfosqueix lleument tot el mapa i es
-bloqueja només aquesta superfície. El progrés i els resultats utilitzen el
-toaster sistèmic inferior, sense popup central. La mateixa acció groga permet
-cancel·lar. Als 20 segons s'allibera la interfície amb un avís.
+bloqueja només aquesta superfície. El progrés i la cancel·lació es mostren
+només a l'acció groga inferior, sense avís de càrrega al toaster ni popup central.
+Els resultats i els errors utilitzen el toaster sistèmic inferior.
+Als 20 segons s'allibera la interfície amb un avís.
 Cancel·lar o sortir de la pantalla invalida els resultats pendents sense
 esborrar locals ni donar la zona per cercada. Les peticions compartides dels
 proveïdors poden acabar en segon pla per conservar-ne la reutilització;
@@ -262,7 +263,7 @@ continua activant o desactivant el filtre; un arrossegament curt torna al lloc.
 Només la targeta del davant mostra el filtre actiu; en seleccionar un partit,
 un avís de 2,4 segons confirma que es mostren els locals que l'han confirmat.
 Els avisos del mapa queden a baix, al costat dels controls i sense tapar-los.
-El toaster mostra el progrés fins que acaba o es cancel·la la cerca.
+El progrés de la descoberta només es mostra a l'acció groga inferior.
 L'acció groga inferior permet cercar, repetir o amagar els resultats;
 el posicionament conserva la icona 3D.
 Els pins registrats utilitzen la imatge 3D grana. El pin premium incorpora
@@ -382,6 +383,8 @@ mapa. Els desplegables es posicionen segons l'alçada real de la barra de cerca,
 també quan els crèdits ocupen més d'una línia. L'atribució nativa del mapa es conserva i, quan ja
 identifica Google Maps, no es duplica. No es traslladen tots els crèdits als
 textos legals: cal respectar les
+Els dos primers grups cerquen per categoria principal: hotels i restaurants
+amb una categoria secundària de bar no poden esgotar-ne la quota.
 [condicions de Google Places](https://developers.google.com/maps/documentation/places/web-service/policies)
 i les [directrius d'OSM](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines).
 
@@ -390,6 +393,14 @@ Si una competició no té partits futurs, ho indica i, en les eliminatòries,
 explica que els nous encreuaments apareixeran quan estiguin confirmats.
 L'absència de partits no es tracta com una prova d'eliminació: les dades
 actuals no proporcionen un estat de participació que permeti afirmar-ho.
+El cercador de llocs i locals accepta poblacions i adreces de Google sense
+convertir-les en bars. Nominatim no es restringeix a Espanya. Les poblacions
+coincidents entre proveïdors s'unifiquen i els locals d'OSM conserven la seva
+identitat per obrir la fitxa i afegir el pin, igual que els de Google.
+El desplegable diferencia càrrega, absència de coincidències i error amb
+reintent; una font fallida no es presenta com una cerca completa sense resultats.
+Es mantenen els crèdits de cada font i la invalidació de respostes obsoletes.
+
 
 El perfil agrupa els enllaços legals en un peu compacte; els crèdits d'icones
 es poden consultar a l'apartat «Crèdits» dels termes del servei.

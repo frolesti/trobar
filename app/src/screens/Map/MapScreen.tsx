@@ -366,6 +366,7 @@ const MapScreen = () => {
 
     // Suggeriments de geocodificació (Nominatim)
     const [geoSuggestions, setGeoSuggestions] = useState<MapSuggestion[]>([]);
+    const [locationSearchState, setLocationSearchState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
     const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const searchRequestRef = useRef(0);
 
@@ -1207,7 +1208,6 @@ const MapScreen = () => {
         scanTimeoutRef.current = null;
         const pending = scanPendingRef.current;
         scanPendingRef.current = false;
-        if (pending) dismissAlert();
         if (updateState && pending) {
             setIsScanning(false);
             setScanMessage(notify ? 'Cerca cancel·lada. Conservem els locals carregats.' : null);
@@ -1223,10 +1223,7 @@ const MapScreen = () => {
         setIsScanning(true);
         setScanFailed(false);
         setScanMessage(null);
-        showAlert({
-            message: 'Buscant bars sense registrar…', position: 'bottom', duration: 0,
-            action: { label: 'Cancel·lar', onPress: () => cancelManualScan() },
-        });
+        dismissAlert();
         scanTimeoutRef.current = setTimeout(() => {
             if (requestId !== scanRequestRef.current) return;
             console.info('[MapScreen] Discovery wait limit exceeded');
@@ -1672,17 +1669,19 @@ const MapScreen = () => {
 
     const searchNominatim = useCallback(async (query: string) => {
         const request = ++searchRequestRef.current;
-        if (query.length < 3) { setGeoSuggestions([]); return; }
+        const text = query.trim();
+        if (text.length < 3) { setGeoSuggestions([]); setLocationSearchState('idle'); return; }
+        setLocationSearchState('loading');
         try {
-            const result = await searchMapLocations(query, centerLocation?.latitude ?? 41.3851, centerLocation?.longitude ?? 2.1734);
+            const result = await searchMapLocations(text, centerLocation?.latitude ?? 41.3851, centerLocation?.longitude ?? 2.1734);
             if (request !== searchRequestRef.current) return;
             setGeoSuggestions(result.suggestions);
-            if (!result.suggestions.length) showAlert({ tone: 'info', message: 'No hem trobat coincidències. Prova el nom del local i el municipi.' });
+            setLocationSearchState(result.suggestions.length ? 'ready' : result.partial ? 'error' : 'empty');
         } catch (e) {
             console.info('[MapScreen] Search failed', e);
             if (request !== searchRequestRef.current) return;
             setGeoSuggestions([]);
-            showAlert({ tone: 'error', message: 'Ara no podem cercar locals. Torna-ho a provar.' });
+            setLocationSearchState('error');
         }
     }, [centerLocation?.latitude, centerLocation?.longitude]);
 
@@ -1695,9 +1694,10 @@ const MapScreen = () => {
         setSearchQuery(text);
         searchRequestRef.current++;
         setGeoSuggestions([]);
+        setLocationSearchState(text.trim().length >= 3 ? 'loading' : 'idle');
         setShowFiltersPanel(false); // Tancar filtres quan es busca
         if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-        searchTimerRef.current = setTimeout(() => searchNominatim(text), 1000);
+        if (text.trim().length >= 3) searchTimerRef.current = setTimeout(() => searchNominatim(text), 1000);
     }, [searchNominatim]);
 
     const selectGeoSuggestion = useCallback((s: MapSuggestion) => {
@@ -1717,8 +1717,12 @@ const MapScreen = () => {
                 handleSelectBar(registered);
                 return;
             } else {
+                const existing = scannedBars.find(venue => isSameVenue(s.venue!, {
+                    ...venue, latitude: venue.lat, longitude: venue.lon,
+                }));
+                const selected = existing ? mergeDiscoveredBars([existing], [s.venue])[0] : s.venue;
                 setScannedBars(previous => mergeDiscoveredBars(previous, [s.venue!]));
-                navigateToReportBar(s.venue);
+                navigateToReportBar(selected);
                 return;
             }
         }
@@ -1730,7 +1734,7 @@ const MapScreen = () => {
                 longitudeDelta: 0.01,
             }, 500);
         }
-    }, [bars, navigateToReportBar, handleSelectBar, handleMapGesture, moveMapToRegion]);
+    }, [bars, scannedBars, navigateToReportBar, handleSelectBar, handleMapGesture, moveMapToRegion]);
 
 
 
@@ -2408,7 +2412,7 @@ const MapScreen = () => {
                     onSubmitEditing={() => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current); void searchNominatim(searchQuery); }}
                 />
                 {searchQuery !== '' && (
-                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Esborrar la cerca" onPress={() => { searchRequestRef.current++; if (searchTimerRef.current) clearTimeout(searchTimerRef.current); setSearchQuery(''); setGeoSuggestions([]); searchInputRef.current?.focus(); }} style={{ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Esborrar la cerca" onPress={() => { searchRequestRef.current++; if (searchTimerRef.current) clearTimeout(searchTimerRef.current); setSearchQuery(''); setGeoSuggestions([]); setLocationSearchState('idle'); searchInputRef.current?.focus(); }} style={{ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
                         <Feather name="x" size={16} color={EDITORIAL.onBackground} />
                     </TouchableOpacity>
                 )}
@@ -2450,7 +2454,16 @@ const MapScreen = () => {
                         }),
                     }}>
                         <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: Math.max(100, height * 0.3) }}>
-                        {geoSuggestions.length === 0 && <Text style={{ color: EDITORIAL.onBackgroundMuted, padding: 14 }}>Cerca un local o una adreça.</Text>}
+                        {geoSuggestions.length === 0 && <Text accessibilityLiveRegion="polite" style={{ color: EDITORIAL.onBackgroundMuted, padding: 14 }}>
+                            {locationSearchState === 'loading' ? 'Cercant llocs i locals…'
+                                : locationSearchState === 'empty' ? 'No hem trobat coincidències. Prova el nom del local i el municipi.'
+                                : locationSearchState === 'error' ? 'Ara no podem cercar locals. Torna-ho a provar.'
+                                : 'Cerca un local o una adreça.'}
+                        </Text>}
+                        {locationSearchState === 'error' && <TouchableOpacity accessibilityRole="button"
+                            onPress={() => { void searchNominatim(searchQuery); }} style={{ minHeight: 44, padding: 14, justifyContent: 'center' }}>
+                            <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold }}>Tornar-ho a provar</Text>
+                        </TouchableOpacity>}
                         {geoSuggestions.map((s, i) => (
                             <TouchableOpacity
                                 key={`${s.lat}-${s.lon}-${i}`}
@@ -2465,14 +2478,14 @@ const MapScreen = () => {
                                 <Text numberOfLines={2} style={{ fontSize: 14, fontFamily: EDITORIAL.fontRegular, color: EDITORIAL.onBackground }}>
                                     {s.display_name}
                                 </Text>
-                                <Text style={{ fontSize: 11, color: EDITORIAL.onBackgroundMuted }}>{s.venue ? 'Google Maps' : 'OpenStreetMap'}</Text>
+                                <Text style={{ fontSize: 11, color: EDITORIAL.onBackgroundMuted }}>{s.source === 'google' || s.venue?.googlePlaceId ? 'Google Maps' : 'OpenStreetMap'}</Text>
                             </TouchableOpacity>
                         ))}
                         </ScrollView>
                         <MapDataAttribution
                             venues={[...scannedBars, ...geoSuggestions.flatMap(suggestion => suggestion.venue ? [suggestion.venue] : [])]}
-                            googleDetails={!!placeDetails || discoveredGoogleDetails}
-                            osmGeocoding={geoSuggestions.some(suggestion => !suggestion.venue)}
+                            googleDetails={!!placeDetails || discoveredGoogleDetails || geoSuggestions.some(suggestion => suggestion.source === 'google')}
+                            osmGeocoding={geoSuggestions.some(suggestion => suggestion.source !== 'google' && !suggestion.venue?.googlePlaceId)}
                             googleMapAttributed={Platform.OS === 'android' || Platform.OS === 'web'}
                             style={{ paddingHorizontal: 14, paddingVertical: 8 }}
                         />

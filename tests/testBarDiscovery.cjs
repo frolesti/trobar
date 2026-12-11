@@ -4,11 +4,15 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-function harness({ googleStatus = 200, osmFailure = false, googlePlaces, osmBars = [], osmBounds } = {}) {
+function harness({ googleStatus = 200, osmFailure = false, googlePlaces, osmBars = [], osmBounds, locations = [], locationStatus = 200 } = {}) {
     const calls = [];
     class OSMSearchError extends Error { constructor(code) { super(code); this.code = code; } }
     const module = { exports: {} };
     const amenities = { exports: {} };
+    const osmHelpers = { exports: {} };
+    vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../app/src/services/osmService.ts'), 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS },
+    }).outputText, { exports: osmHelpers.exports, require: () => ({}), setTimeout, console });
     vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../app/src/utils/googlePlaceAmenities.ts'), 'utf8'), {
         compilerOptions: { module: ts.ModuleKind.CommonJS },
     }).outputText, { exports: amenities.exports });
@@ -20,13 +24,14 @@ function harness({ googleStatus = 200, osmFailure = false, googlePlaces, osmBars
         console: { info() {} },
         require(name) {
             if (name.endsWith('/googlePlaceAmenities')) return amenities.exports;
-            if (name.endsWith('/osmService')) return { OSMSearchError, discoverUnregisteredBars: async () => {
+            if (name.endsWith('/osmService')) return {
+                ...osmHelpers.exports, OSMSearchError, discoverUnregisteredBars: async () => {
                 if (osmFailure) throw new Error('provider unavailable');
                 return { bars: osmBars, searchedBounds: osmBounds };
             } };
             if (name.endsWith('/core')) return { fetchWithTimeout: async (url, options) => {
                 calls.push({ url, options });
-                if (url.includes('nominatim')) return { ok: true, json: async () => [] };
+                if (url.includes('nominatim')) return { ok: locationStatus === 200, status: locationStatus, json: async () => locations };
                 const body = JSON.parse(options.body);
                 const status = typeof googleStatus === 'function' ? googleStatus(body) : googleStatus;
                 return { ok: status === 200, status, json: async () => ({
@@ -50,6 +55,77 @@ test('named search finds selectable venues when the geographic catalogue is empt
     assert.equal(result.suggestions[0].venue.amenities[0], 'food_served');
     assert.equal(JSON.parse(service.calls[0].options.body).maxResultCount, 5);
     assert(!service.calls[0].options.headers['X-Goog-FieldMask'].includes('reviews'));
+});
+
+test('Tignes remains selectable as a town from either provider, without the Spain-only restriction or a fake venue', async () => {
+    const town = { id: 'tignes', displayName: { text: 'Tignes' }, types: ['locality', 'political'],
+        location: { latitude: 45.470698, longitude: 6.9081303 }, formattedAddress: '73320 Tignes, France' };
+    const osm = { display_name: 'Tignes, Savoie, France', lat: '45.4697293', lon: '6.9075940', category: 'boundary', type: 'administrative' };
+    const service = harness({ googlePlaces: [town], locations: [osm] });
+    const combined = await service.searchMapLocations('Tignes', 41.56, 2.01);
+    assert.equal(combined.suggestions.length, 1, 'deduplicate the same town across providers');
+    assert.equal(combined.suggestions[0].source, 'google');
+    assert.equal(combined.suggestions[0].venue, undefined);
+    const query = new URL(service.calls.find(call => call.url.includes('nominatim')).url);
+    assert.equal(query.searchParams.has('countrycodes'), false);
+    const fallback = await harness({ googleStatus: 503, locations: [osm] }).searchMapLocations('Tignes', 41.56, 2.01);
+    assert.equal(fallback.suggestions[0].source, 'openstreetmap');
+    assert.equal(fallback.suggestions[0].venue, undefined);
+    assert.equal(fallback.partial, true);
+    const googleOnly = await harness({ googlePlaces: [town], locationStatus: 503 }).searchMapLocations('Tignes', 41.56, 2.01);
+    assert.equal(googleOnly.suggestions[0].display_name, 'Tignes, 73320 Tignes, France');
+    assert.equal(googleOnly.partial, true);
+    assert.equal((await service.searchGoogleVenues('Tignes', 41.56, 2.01)).length, 0, 'towns never enter venue discovery');
+});
+
+test('named OSM bars retain selectable venue identity instead of becoming anonymous map coordinates', async () => {
+    const service = harness({ googlePlaces: [], locations: [{
+        display_name: "Ranga's Bar, Tignes, France", name: "Ranga's Bar", lat: '45.4567543', lon: '6.9011446',
+        category: 'amenity', type: 'bar', osm_type: 'node', osm_id: 123,
+    }] });
+    const result = await service.searchMapLocations('Tignes Rangas', 41.56, 2.01);
+    assert.equal(result.suggestions[0].venue.id, 'osm_node_123');
+    assert.equal(result.suggestions[0].venue.name, "Ranga's Bar");
+    assert.equal(result.suggestions[0].venue.lat, 45.4567543);
+    assert.equal(result.suggestions[0].source, 'openstreetmap');
+});
+
+test('selecting a named venue preserves its existing pin identity across Google and OSM; towns only move the map', async () => {
+    const service = harness();
+    const screen = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.tsx'), 'utf8');
+    const ast = ts.createSourceFile('MapScreen.tsx', screen, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    let callback;
+    const visit = node => {
+        if (ts.isVariableDeclaration(node) && node.name.getText(ast) === 'selectGeoSuggestion') callback = node.initializer.getText(ast);
+        ts.forEachChild(node, visit);
+    };
+    visit(ast);
+    const existing = { id: 'google_rangas', googlePlaceId: 'rangas', name: "Ranga's Bar", lat: 45.4567543, lon: 6.9011446, type: 'bar', tags: {}, amenities: [], source: 'google' };
+    const incoming = { ...existing, id: 'osm_node_123', googlePlaceId: undefined, source: 'openstreetmap' };
+    const selected = [], movements = [];
+    let scanned = [existing];
+    const state = {
+        useCallback: fn => fn, bars: [], scannedBars: scanned, handleMapGesture() {},
+        setSearchFocused() {}, searchInputRef: { current: null }, Keyboard: { dismiss() {} },
+        searchRequestRef: { current: 0 }, searchTimerRef: { current: null },
+        setCenterLocation() {}, setSearchQuery() {}, setGeoSuggestions() {},
+        isSameVenue: service.isSameVenue, mergeDiscoveredBars: service.mergeDiscoveredBars,
+        setScannedBars: update => { scanned = update(scanned); },
+        navigateToReportBar: bar => selected.push(bar), handleSelectBar() {},
+        mapRefNative: { current: {} }, moveMapToRegion: region => movements.push(region),
+    };
+    vm.createContext(state);
+    vm.runInContext(ts.transpileModule(`globalThis.select = ${callback};`, {
+        compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    }).outputText, state);
+    state.select({ display_name: "Ranga's Bar, Tignes", lat: String(incoming.lat), lon: String(incoming.lon), venue: incoming });
+    assert.equal(scanned.length, 1, 'named selection must not duplicate an existing candidate');
+    assert.equal(selected[0].id, existing.id, 'selected card and rendered marker must use the same canonical ID');
+    assert.equal(selected[0].googlePlaceId, 'rangas');
+    assert.equal(movements.length, 0, 'venue selection opens the card rather than a generic geographic destination');
+    state.select({ display_name: 'Tignes, France', lat: '45.47', lon: '6.90' });
+    assert.equal(selected.length, 1, 'a town never opens a bar card');
+    assert.equal(movements[0].latitude, 45.47);
 });
 
 test('manual discovery caps results and geographic reach; retains honest partial results on outages', async () => {
@@ -81,7 +157,7 @@ test('fallback coverage never marks an unsearched viewport as searched', async (
     const partial = await harness({
         osmBounds: fallback,
         googlePlaces: [],
-        googleStatus: body => body.includedTypes.includes('bar') ? 200 : 403,
+        googleStatus: body => body.includedPrimaryTypes?.includes('bar') ? 200 : 403,
     }).discoverMapBars(41.56, 2.01, 1, requested);
     assert.deepEqual(partial.searchedBounds, requested);
     assert.equal(partial.partial, true);
@@ -99,20 +175,21 @@ test('bars and cafes have independent result caps, broad categories and deduplic
     const groups = service.calls.map(call => JSON.parse(call.options.body));
     assert.equal(groups.length, 3);
     assert(groups.every(group => group.maxResultCount === 20));
-    const bars = groups.find(group => group.includedTypes.includes('bar'));
-    assert(bars.includedTypes.includes('pub'));
-    assert(bars.includedTypes.includes('sports_bar'));
-    assert(!bars.includedTypes.includes('restaurant'), 'restaurants cannot exhaust the bar quota');
-    assert(groups.some(group => group.includedTypes.includes('cafeteria') && !group.includedTypes.includes('restaurant')));
+    const bars = groups.find(group => group.includedPrimaryTypes?.includes('bar'));
+    assert(bars.includedPrimaryTypes.includes('pub'));
+    assert(bars.includedPrimaryTypes.includes('sports_bar'));
+    assert(!bars.includedPrimaryTypes.includes('restaurant'), 'secondary bar categories cannot exhaust the primary bar quota');
+    assert(groups.some(group => group.includedPrimaryTypes?.includes('cafeteria')));
+    assert(groups.some(group => group.includedTypes?.includes('restaurant')), 'keep restaurant subtype coverage');
 });
 
 test('twenty restaurants cannot hide bars and cafes; saturation and individual group failures stay explicit', async () => {
     const make = (id, type) => ({
         id, displayName: { text: id }, types: [type], location: { latitude: 41.56, longitude: 2.01 },
     });
-    const places = body => body.includedTypes.includes('restaurant')
+    const places = body => body.includedTypes?.includes('restaurant')
         ? Array.from({ length: 20 }, (_, i) => make(`Restaurant ${i}`, 'restaurant'))
-        : body.includedTypes.includes('bar') ? [make('Pub del barri', 'pub')] : [make('Cafeteria del barri', 'cafeteria')];
+        : body.includedPrimaryTypes?.includes('bar') ? [make('Pub del barri', 'pub')] : [make('Cafeteria del barri', 'cafeteria')];
     const result = await harness({ googlePlaces: places }).discoverMapBars(41.56, 2.01, 1);
     assert.equal(result.bars.length, 22);
     assert(result.bars.some(bar => bar.name === 'Pub del barri'));
@@ -120,10 +197,22 @@ test('twenty restaurants cannot hide bars and cafes; saturation and individual g
     assert.equal(result.partial, true);
     const partial = await harness({
         googlePlaces: places,
-        googleStatus: body => body.includedTypes.includes('bar') ? 503 : 200,
+        googleStatus: body => body.includedPrimaryTypes?.includes('bar') ? 503 : 200,
     }).discoverMapBars(41.56, 2.01, 1);
     assert.equal(partial.bars.length, 21);
     assert.equal(partial.partial, true);
+});
+test("primary bar quota retains Ranga's in dense areas and raw saturation remains partial after filtering", async () => {
+    const rangas = { id: 'rangas', displayName: { text: "Ranga's Bar" }, primaryType: 'bar',
+        types: ['bar'], location: { latitude: 45.4567543, longitude: 6.9011446 } };
+    const shops = Array.from({ length: 20 }, (_, i) => ({
+        ...rangas, id: `shop-${i}`, primaryType: 'bakery', types: ['bakery', 'cafe'],
+    }));
+    const service = harness({ googlePlaces: body => body.includedPrimaryTypes?.includes('bar') ? [rangas] : shops });
+    const result = await service.discoverMapBars(45.4697293, 6.9075940, 2.5);
+    assert.equal(result.bars.length, 1);
+    assert.equal(result.bars[0].googlePlaceId, 'rangas');
+    assert.equal(result.partial, true, 'filtered responses of 20 still signal a capped provider response');
 });
 test('reuses concurrent and recent requests; bounds the session Google request budget', async () => {
     const service = harness();

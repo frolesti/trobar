@@ -362,12 +362,14 @@ test('stale named searches cannot overwrite newer results or reopen a dismissed 
     const requests = [];
     const rendered = [];
     const notices = [];
+    const states = [];
     const searchRequestRef = { current: 0 };
     const module = { exports: {} };
     vm.runInNewContext(compile(`export const ${declaration.getText(ast)};`), {
         exports: module.exports, useCallback: callback => callback, searchRequestRef,
         centerLocation: { latitude: 41, longitude: 2 },
         setGeoSuggestions: value => rendered.push(value),
+        setLocationSearchState: value => states.push(value),
         searchMapLocations: () => new Promise(resolve => requests.push(resolve)),
         showAlert: notice => notices.push(notice), console: { info() {} },
     });
@@ -391,8 +393,17 @@ test('stale named searches cannot overwrite newer results or reopen a dismissed 
     const empty = module.exports.searchNominatim('Missing bar');
     requests[4]({ suggestions: [], partial: true });
     await empty;
-    assert.equal(notices.length, 1);
-    assert.match(notices[0].message, /No hem trobat coincidències/);
+    assert.equal(notices.length, 0, 'search status belongs in the dropdown, not a second toast');
+    assert.equal(states.at(-1), 'error', 'partial provider failure cannot claim no matches exist');
+    const missing = module.exports.searchNominatim('No matches');
+    requests[5]({ suggestions: [], partial: false });
+    await missing;
+    assert.equal(states.at(-1), 'empty');
+    const loading = module.exports.searchNominatim('Tignes');
+    assert.equal(states.at(-1), 'loading');
+    requests[6]({ suggestions: [{ display_name: 'Tignes' }], partial: false });
+    await loading;
+    assert.equal(states.at(-1), 'ready');
 });
 
 test('discovery renders one readable loading panel over the entire map, not a second status popup', () => {
@@ -471,7 +482,7 @@ test('manual discovery shows the same results for partial coverage and retains a
         ts.forEachChild(node, visit);
     };
     visit(ast);
-    const messages = [], rendered = [], errors = [], busy = [], searchedRegions = [];
+    const messages = [], rendered = [], errors = [], busy = [], searchedRegions = [], alerts = [];
     let discovery = { bars: [{ id: 'new-bar' }], partial: false };
     let failure;
     class OSMSearchError extends Error {}
@@ -489,7 +500,7 @@ test('manual discovery shows the same results for partial coverage and retains a
         clearTimeout: id => timers.delete(id),
         visibleBounds: null, bars: [], OSMSearchError,
         setIsScanning: value => busy.push(value), setScanMessage: value => messages.push(value),
-        setScanFailed() {}, showAlert() {}, dismissAlert() {},
+        setScanFailed() {}, showAlert: value => alerts.push(value), dismissAlert() {},
         discoverMapBars: async () => { if (failure) throw failure; return discovery; },
         isSameVenue: () => false, mergeDiscoveredBars: (previous, next) => [...previous, ...next],
         setScannedBars: update => rendered.push(update([])),
@@ -497,6 +508,7 @@ test('manual discovery shows the same results for partial coverage and retains a
     };
     vm.runInNewContext(compile(`${cancel}\n${scan}\nglobalThis.scan = handleManualScan; globalThis.cancel = cancelManualScan;`), context);
     await context.scan();
+    assert.equal(alerts.length, 0, 'discovery progress and cancellation belong only to the yellow action, with no red toast');
     const completeMessage = messages.at(-1);
     discovery.partial = true;
     await context.scan();

@@ -139,7 +139,7 @@ const searchOSM = async (gridKey: string, selector: string): Promise<OSMBar[]> =
 
 const VENUE_AMENITIES = 'bar|pub|cafe|restaurant|nightclub|club|biergarten|fast_food|food_court';
 const venueAmenity = new RegExp(`^(${VENUE_AMENITIES})$`);
-const eligibleVenueTags = (tags: Record<string, string>) =>
+export const eligibleVenueTags = (tags: Record<string, string>) =>
     venueAmenity.test(tags.amenity) && (!tags.shop || tags.shop === 'no');
 
 const requestOSM = async (selector: string): Promise<OSMBar[]> => {

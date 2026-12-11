@@ -1,11 +1,11 @@
 import { fetchWithTimeout } from '../api/core';
 import { Bar } from '../models/Bar';
 import { OSMBar } from '../models/OSMBar';
-import { discoverUnregisteredBars, OSMSearchError } from './osmService';
+import { discoverUnregisteredBars, eligibleVenueTags, mapOSMTagsToAmenities, OSMSearchError } from './osmService';
 import { mapGooglePlaceTypesToAmenities } from '../utils/googlePlaceAmenities';
 
 type Bounds = { south: number; west: number; north: number; east: number };
-export type MapSuggestion = { display_name: string; lat: string; lon: string; venue?: OSMBar };
+export type MapSuggestion = { display_name: string; lat: string; lon: string; venue?: OSMBar; source?: 'google' | 'openstreetmap' };
 type GooglePlace = {
     id: string;
     displayName?: { text: string };
@@ -30,8 +30,14 @@ const isShopType = (type: string) => type === 'bakery' || type === 'supermarket'
 const eligiblePlace = (place: GooglePlace) => place.primaryType
     ? isVenueType(place.primaryType)
     : !!place.types?.some(isVenueType) && !place.types.some(isShopType);
-const cache = new Map<string, { expires: number; bars: OSMBar[] }>();
-const pending = new Map<string, Promise<OSMBar[]>>();
+const geographicTypes = new Set([
+    'locality', 'postal_town', 'country', 'postal_code', 'street_address', 'route',
+    'intersection', 'neighborhood', 'sublocality', 'administrative_area_level_1',
+    'administrative_area_level_2', 'administrative_area_level_3', 'administrative_area_level_4',
+    'sublocality_level_1', 'sublocality_level_2',
+]);
+const cache = new Map<string, { expires: number; places: GooglePlace[] }>();
+const pending = new Map<string, Promise<GooglePlace[]>>();
 let windowStart = 0;
 let requestCount = 0;
 
@@ -104,11 +110,19 @@ export const mergeDiscoveredBars = (existing: OSMBar[], incoming: OSMBar[]) => {
 const validPoint = (lat: number, lon: number) =>
     Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 
-async function requestGoogle(kind: 'searchNearby' | 'searchText', body: object): Promise<OSMBar[]> {
+const googleVenue = (place: GooglePlace): OSMBar => ({
+    id: `google_${place.id}`, googlePlaceId: place.id, source: 'google',
+    name: place.displayName!.text, lat: place.location!.latitude, lon: place.location!.longitude,
+    formattedAddress: place.formattedAddress, type: place.primaryType || place.types!.find(isVenueType)!, tags: {},
+    amenities: mapGooglePlaceTypesToAmenities(place.types || []),
+    attributions: place.attributions?.map(item => ({ name: item.provider, uri: item.providerUri })),
+});
+
+async function requestGoogle(kind: 'searchNearby' | 'searchText', body: object): Promise<GooglePlace[]> {
     if (!API_KEY) throw new Error('PLACES_NOT_CONFIGURED');
     const key = `${kind}:${JSON.stringify(body)}`;
     const cached = cache.get(key);
-    if (cached && cached.expires > Date.now()) return cached.bars;
+    if (cached && cached.expires > Date.now()) return cached.places;
     const active = pending.get(key);
     if (active) return active;
     // Session-only request reuse; nothing is written to device storage.
@@ -123,26 +137,19 @@ async function requestGoogle(kind: 'searchNearby' | 'searchText', body: object):
         }, `places.${kind}`);
         if (!response.ok) throw new Error(`PLACES_HTTP_${response.status}`);
         const data: { places?: GooglePlace[] } = await response.json();
-        const bars: OSMBar[] = (data.places || []).filter(place =>
+        if (data.places !== undefined && !Array.isArray(data.places)) throw new Error('PLACES_INVALID_RESPONSE');
+        const places = (data.places || []).filter(place =>
             place.id && place.displayName?.text && place.location &&
-            validPoint(place.location.latitude, place.location.longitude) &&
-            eligiblePlace(place)
-        ).map(place => ({
-            id: `google_${place.id}`, googlePlaceId: place.id, source: 'google',
-            name: place.displayName!.text, lat: place.location!.latitude, lon: place.location!.longitude,
-            formattedAddress: place.formattedAddress, type: place.primaryType || place.types!.find(isVenueType)!, tags: {},
-            amenities: mapGooglePlaceTypesToAmenities(place.types || []),
-            attributions: place.attributions?.map(item => ({ name: item.provider, uri: item.providerUri })),
-        }));
+            validPoint(place.location.latitude, place.location.longitude));
         if (cache.size >= 60) cache.delete(cache.keys().next().value!);
-        cache.set(key, { expires: Date.now() + 300000, bars });
-        return bars;
+        cache.set(key, { expires: Date.now() + 300000, places });
+        return places;
     })().finally(() => pending.delete(key));
     pending.set(key, request);
     return request;
 }
 
-export async function searchGoogleVenues(query: string, lat: number, lon: number): Promise<OSMBar[]> {
+async function searchGooglePlaces(query: string, lat: number, lon: number): Promise<GooglePlace[]> {
     if (!validPoint(lat, lon)) throw new OSMSearchError('OSM_INVALID_COORDINATES');
     const textQuery = query.trim().slice(0, 160);
     if (textQuery.length < 3) return [];
@@ -150,6 +157,10 @@ export async function searchGoogleVenues(query: string, lat: number, lon: number
         textQuery, maxResultCount: 5, languageCode: 'ca',
         locationBias: { circle: { center: { latitude: lat, longitude: lon }, radius: 5000 } },
     });
+}
+
+export async function searchGoogleVenues(query: string, lat: number, lon: number): Promise<OSMBar[]> {
+    return (await searchGooglePlaces(query, lat, lon)).filter(eligiblePlace).map(googleVenue);
 }
 
 export async function discoverMapBars(lat: number, lon: number, radiusKm: number, bounds?: Bounds) {
@@ -170,8 +181,8 @@ export async function discoverMapBars(lat: number, lon: number, radiusKm: number
     // Separate caps prevent nearby restaurants from consuming every slot meant for bars.
     const [osm, ...google] = await Promise.allSettled([
         discoverUnregisteredBars(lat, lon, radiusKm, bounds),
-        ...NEARBY_TYPE_GROUPS.map(includedTypes => requestGoogle('searchNearby', {
-            includedTypes,
+        ...NEARBY_TYPE_GROUPS.map((types, index) => requestGoogle('searchNearby', {
+            ...(index < 2 ? { includedPrimaryTypes: types } : { includedTypes: types }),
             maxResultCount: 20, rankPreference: 'DISTANCE', languageCode: 'ca',
             locationRestriction: { circle: { center: { latitude, longitude }, radius } },
         })),
@@ -183,7 +194,8 @@ export async function discoverMapBars(lat: number, lon: number, radiusKm: number
     if (osm.status === 'rejected' && google.every(result => result.status === 'rejected')) {
         throw google[0].status === 'rejected' ? google[0].reason : osm.reason;
     }
-    const googleBars = google.flatMap(result => result.status === 'fulfilled' ? result.value : []).filter(bar => !bounds ||
+    const googleBars = google.flatMap(result => result.status === 'fulfilled' ? result.value : [])
+        .filter(eligiblePlace).map(googleVenue).filter(bar => !bounds ||
         (bar.lat >= bounds.south && bar.lat <= bounds.north && bar.lon >= bounds.west && bar.lon <= bounds.east));
     return {
         bars: mergeDiscoveredBars(osm.status === 'fulfilled' ? osm.value.bars : [], googleBars),
@@ -195,33 +207,58 @@ export async function discoverMapBars(lat: number, lon: number, radiusKm: number
 }
 
 export async function searchMapLocations(query: string, lat: number, lon: number): Promise<{ suggestions: MapSuggestion[]; partial: boolean }> {
+    const text = query.trim().slice(0, 160);
+    if (text.length < 3) return { suggestions: [], partial: false };
     const [google, osm] = await Promise.allSettled([
-        searchGoogleVenues(query, lat, lon),
+        searchGooglePlaces(text, lat, lon),
         (async (): Promise<MapSuggestion[]> => {
             const response = await fetchWithTimeout(
-                `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&addressdetails=1&limit=5&countrycodes=es&accept-language=ca`,
+                `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(text)}&format=jsonv2&addressdetails=1&extratags=1&limit=5&accept-language=ca`,
                 undefined, 'nominatim.search', 10000,
             );
             if (!response.ok) throw new Error(`NOMINATIM_HTTP_${response.status}`);
-            const data: MapSuggestion[] = await response.json();
+            const data: (MapSuggestion & {
+                name?: string; category?: string; type?: string; osm_type?: string; osm_id?: number;
+                extratags?: Record<string, string>;
+            })[] = await response.json();
             if (!Array.isArray(data)) throw new Error('NOMINATIM_INVALID_RESPONSE');
-            return data.filter(item => typeof item.display_name === 'string' &&
+            return data.filter(item => item && typeof item.display_name === 'string' &&
                 typeof item.lat === 'string' && item.lat.trim() !== '' &&
                 typeof item.lon === 'string' && item.lon.trim() !== '' &&
-                validPoint(Number(item.lat), Number(item.lon)));
+                validPoint(Number(item.lat), Number(item.lon))).map(item => {
+                    const tags = { ...item.extratags, amenity: item.category === 'amenity' ? item.type || '' : '' };
+                    const venue: OSMBar | undefined = item.osm_type && item.osm_id && eligibleVenueTags(tags) ? {
+                        id: `osm_${item.osm_type}_${item.osm_id}`, name: item.name || item.display_name.split(',')[0],
+                        lat: Number(item.lat), lon: Number(item.lon), type: tags.amenity,
+                        tags, amenities: mapOSMTagsToAmenities(tags), source: 'openstreetmap',
+                        formattedAddress: item.display_name,
+                    } : undefined;
+                    return { display_name: item.display_name, lat: item.lat, lon: item.lon,
+                        source: 'openstreetmap' as const, ...(venue ? { venue } : {}) };
+                });
         })(),
     ]);
     if (google.status === 'rejected') console.info('[Discovery] Venue search unavailable', google.reason);
     if (osm.status === 'rejected') console.info('[Discovery] Location search unavailable', osm.reason);
     if (google.status === 'rejected' && osm.status === 'rejected') throw google.reason;
-    return {
-        suggestions: [
-            ...(google.status === 'fulfilled' ? google.value.map(venue => ({
-                display_name: [venue.name, venue.formattedAddress].filter(Boolean).join(', '),
-                lat: String(venue.lat), lon: String(venue.lon), venue,
+    const suggestions: MapSuggestion[] = [
+            ...(google.status === 'fulfilled' ? google.value.filter(place =>
+                eligiblePlace(place) || place.types?.some(type => geographicTypes.has(type))).map(place => ({
+                display_name: [place.displayName!.text, place.formattedAddress].filter(Boolean).join(', '),
+                lat: String(place.location!.latitude), lon: String(place.location!.longitude), source: 'google' as const,
+                ...(eligiblePlace(place) ? { venue: googleVenue(place) } : {}),
             })) : []),
             ...(osm.status === 'fulfilled' ? osm.value : []),
-        ].slice(0, 8),
+        ];
+    return {
+        suggestions: suggestions.filter((item, index) => !suggestions.slice(0, index).some(previous => {
+            if (item.venue && previous.venue) return isSameVenue(item.venue, {
+                ...previous.venue, latitude: previous.venue.lat, longitude: previous.venue.lon,
+            });
+            return !item.venue && !previous.venue &&
+                normalize(item.display_name.split(',')[0]) === normalize(previous.display_name.split(',')[0]) &&
+                venueDistanceMeters(Number(item.lat), Number(item.lon), Number(previous.lat), Number(previous.lon)) < 500;
+        })).slice(0, 8),
         partial: google.status === 'rejected' || osm.status === 'rejected',
     };
 }
