@@ -156,6 +156,7 @@ export default function PremiumBarSheet({
                 <Animated.View
                     testID="static-premium-map-card"
                     pointerEvents={presenting ? 'none' : 'auto'}
+                    aria-hidden={presenting}
                     accessibilityElementsHidden={presenting}
                     importantForAccessibility={presenting ? 'no-hide-descendants' : 'auto'}
                     style={{
@@ -174,6 +175,9 @@ export default function PremiumBarSheet({
                     <Animated.View
                         testID="expanded-premium-content"
                         pointerEvents={expanded && !dragging.current ? 'auto' : 'none'}
+                        aria-hidden={!expanded}
+                        accessibilityElementsHidden={!expanded}
+                        importantForAccessibility={expanded ? 'auto' : 'no-hide-descendants'}
                         style={{
                             position: 'absolute', top: 28, bottom: 0, left: 0, right: 0,
                             opacity: progress.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 0, 1] }),

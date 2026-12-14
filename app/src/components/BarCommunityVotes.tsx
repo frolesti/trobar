@@ -60,11 +60,9 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, on
         }
     };
     return <View testID="bar-community-votes" style={styles.section}>
+        <View style={styles.feedbackRow}>
         <Text style={styles.question}>S’hi veu el Barça?</Text>
-        {loadError ? <View>
-            <UserNotice tone="error" message="No hem pogut carregar els vots." />
-            <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.linkButton}><Text style={styles.link}>Reintentar</Text></TouchableOpacity>
-        </View> : !state ? <ActivityIndicator accessibilityLabel="Carregant vots" color={EDITORIAL.onBackground} /> : <>
+        {!loadError && (!state ? <ActivityIndicator accessibilityLabel="Carregant vots" color={EDITORIAL.onBackground} /> :
             <View style={styles.votes}>
                 {(['up', 'down'] as const).map(choice => {
                     const selected = state.vote === choice;
@@ -75,17 +73,22 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, on
                             accessibilityState={{ selected, disabled: readOnly || !!saving || isOwner, busy: saving === choice }}
                             disabled={readOnly || !!saving || isOwner} onPress={() => { void vote(choice); }}
                             style={[styles.thumbButton, selected && styles.selected]}>
-                            {saving === choice ? <ActivityIndicator color={EDITORIAL.onBackground} /> : <Text allowFontScaling={false} accessible={false} style={styles.thumb}>{choice === 'up' ? '👍' : '👎'}</Text>}
+                            {saving === choice ? <ActivityIndicator color={EDITORIAL.onBackground} /> : <AppIcon name={choice === 'up' ? 'thumbs-up' : 'thumbs-down'} size={20} color={selected ? EDITORIAL.matchday : EDITORIAL.onBackgroundMuted} />}
                         </TouchableOpacity>
                         <Text accessibilityLabel={`${count} ${count === 1 ? 'vot' : 'vots'} ${choice === 'up' ? 'a favor' : 'en contra'}`} accessibilityLiveRegion="polite" style={styles.count}>{count}</Text>
                     </View>;
                 })}
             </View>
-            {state.summary.down > 0 && <View testID="bar-vote-warning" style={styles.warning}>
+        )}
+        </View>
+        {loadError && <View>
+            <UserNotice tone="error" message="No hem pogut carregar els vots." />
+            <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.linkButton}><Text style={styles.link}>Reintentar</Text></TouchableOpacity>
+        </View>}
+            {!loadError && state && state.summary.down > 0 && <View testID="bar-vote-warning" style={styles.warning}>
                 <AppIcon name="alert-circle" size={16} color={EDITORIAL.matchday} />
                 <Text style={styles.warningText}>{state.summary.down === 1 ? 'Una persona indica que aquí no ha pogut veure el Barça.' : `${state.summary.down} persones indiquen que aquí no han pogut veure el Barça.`}</Text>
             </View>}
-        </>}
         {!!saveError && <UserNotice tone="error" message={saveError} />}
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: readOnly || !!saving }} disabled={readOnly || !!saving} onPress={onReportProblem} style={styles.linkButton}>
             <Text style={styles.link}>Informar d’un problema</Text>
@@ -94,16 +97,16 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, on
 }
 
 const styles = StyleSheet.create({
-    section: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: EDITORIAL.borderOnBackground, gap: 8 },
-    question: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 14 },
-    votes: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
+    section: { marginTop: 16, paddingTop: 12, gap: 8 },
+    feedbackRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    question: { flex: 1, color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 },
+    votes: { flexDirection: 'row', gap: 8 },
     option: { alignItems: 'center', gap: 4 },
-    thumbButton: { width: 60, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: EDITORIAL.borderOnBackground, alignItems: 'center', justifyContent: 'center' },
-    selected: { borderWidth: 2, borderColor: EDITORIAL.matchday, backgroundColor: 'rgba(255,255,255,0.12)' },
-    thumb: { fontSize: 30, lineHeight: 40 },
-    count: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 13 },
-    warning: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-    warningText: { flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 17 },
+    thumbButton: { width: 44, minHeight: 44, borderRadius: 8, borderWidth: 1, borderColor: EDITORIAL.borderOnBackground, alignItems: 'center', justifyContent: 'center' },
+    selected: { borderColor: EDITORIAL.matchday, backgroundColor: 'rgba(255,255,255,0.08)' },
+    count: { color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, fontVariant: ['tabular-nums'] },
+    warning: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    warningText: { flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16 },
     linkButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     link: { color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 13, textDecorationLine: 'underline' },
 });

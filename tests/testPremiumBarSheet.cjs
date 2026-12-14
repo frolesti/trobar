@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
 
-function harness() {
+function harness({ reducedMotion = false } = {}) {
     const states = [], refs = [], dependencies = [], effects = [], animations = [];
     let stateIndex = 0, refIndex = 0, effectIndex = 0;
     const hooks = { ...React,
@@ -34,7 +34,7 @@ function harness() {
     const native = {
         View: 'View', TouchableOpacity: 'TouchableOpacity', KeyboardAvoidingView: 'KeyboardAvoidingView', ScrollView: 'ScrollView',
         Platform: { OS: 'web', select: options => options.web }, StyleSheet: { absoluteFill: {} },
-        AccessibilityInfo: { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }) },
+        AccessibilityInfo: { isReduceMotionEnabled: async () => reducedMotion, addEventListener: () => ({ remove() {} }) },
         BackHandler: { addEventListener: () => ({ remove() {} }) },
         Animated: { View: 'AnimatedView', Value, spring: (value, { toValue }) => ({
             start(callback) { animations.push(toValue); value.setValue(toValue); callback({ finished: true }); },
@@ -160,4 +160,43 @@ test('the same sheet expands, drags down, cancels and collapses without mounting
     assert.equal(sheet.props.expanded, false);
     assert.equal(sheet.frame().top.current(), 280);
     assert(!sheet.render().some(node => node.type === 'Modal'));
+});
+
+test('premium profiles settle immediately with reduced motion and stay operable without dragging', async () => {
+    const sheet = harness({ reducedMotion: true });
+    sheet.render();
+    await Promise.resolve();
+    sheet.handle().onOpen();
+    assert.equal(sheet.props.expanded, true);
+    assert.equal(sheet.animations.length, 0);
+    assert(Math.abs(sheet.frame().top.current() - 844 * 0.06) < 1e-8);
+    sheet.handle().onCollapse();
+    assert.equal(sheet.props.expanded, false);
+    assert.equal(sheet.animations.length, 0);
+});
+
+test('the directions tutorial highlights navigation, never the close action', () => {
+    const calls = [], directionsRef = React.createRef();
+    const allNodes = node => Array.isArray(node) ? node.flatMap(allNodes) : node?.props ? [node, ...allNodes(node.props.children)] : [];
+    function component(name) {
+        const module = { exports: {} };
+        vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve(`../app/src/components/${name}.tsx`), 'utf8'), {
+            compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true },
+        }).outputText, { module, exports: module.exports, require(dependency) {
+            if (dependency === 'react') return React;
+            if (dependency === 'react-native') return { View: 'View', Text: 'Text', TouchableOpacity: 'Button', StyleSheet: { create: value => value } };
+            if (dependency.includes('editorialTheme')) return { EDITORIAL: {} };
+            if (dependency.includes('vector-icons')) return { Feather: 'Icon', MaterialCommunityIcons: 'Icon' };
+            return { __esModule: true, default: dependency };
+        } });
+        return module.exports.default;
+    }
+    const Card = component('BarCard');
+    const shared = { name: 'Bar del barri', address: 'Carrer Major, 4', photos: ['one', 'two'], loading: false,
+        onOpen: () => calls.push('details'), onNavigate: () => calls.push('directions'), onClose: () => calls.push('close') };
+    const card = allNodes(Card({ ...shared, verified: true, latitude: 41, longitude: 2, placeDetails: null, loadingPlaceDetails: false, tutorialDirectionsRef: directionsRef }));
+    const directions = card.find(node => node.props.ref === directionsRef);
+    assert.equal(directions.props.accessibilityLabel, 'Com arribar a Bar del barri');
+    directions.props.onPress();
+    assert.deepEqual(calls, ['directions']);
 });

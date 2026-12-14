@@ -83,8 +83,8 @@ test('thumbs are accessible, show counts below and guests without an owner get t
     const option = options.at(-1);
     assert.equal(option.props.children[0].type, 'Button');
     assert.equal(option.props.children[1].props.children, 3);
-    assert(text(guest.render()).includes('👍'));
-    assert(text(guest.render()).includes('👎'));
+    assert(nodes(guest.render()).some(node => node.type === 'Icon' && node.props.name === 'thumbs-up'));
+    assert(nodes(guest.render()).some(node => node.type === 'Icon' && node.props.name === 'thumbs-down'));
 });
 
 test('votes block duplicate taps, retain old totals on failure and explicitly offer retry through the same buttons', async () => {

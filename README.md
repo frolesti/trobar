@@ -362,7 +362,9 @@ per no heretar una alçada retallada. No té scroll vertical: resumeix
 la valoració, l'estat, l'adreça, la distància i la promoció. Les fotos pròpies
 i públiques es dedupliquen en una galeria horitzontal de tota l'amplada,
 també als locals descoberts i gratuïts. Les dades extenses són a la fitxa
-premium desplegada. Al mòbil,
+premium desplegada. Els vots fan servir polzes vectorials de la mateixa família
+d'icones, amb els recomptes a sota i «Informar d’un problema» sempre visible,
+independent dels vots. Al mòbil,
 la pila de partits es plega mentre hi ha qualsevol local seleccionat per
 deixar espai a tota la targeta. A la pila de partits
 només es renderitza una targeta per partit, també durant l'intercanvi.

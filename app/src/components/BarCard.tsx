@@ -64,12 +64,11 @@ const BarCard: React.FC<BarCardProps> = ({
                 <PremiumProfileSlider name={displayName} onOpen={onProfileOpen} />
             )}
             <View ref={tutorialNameRef} collapsable={false} testID="venue-card-header" style={{ minHeight: 44, justifyContent: 'center', marginBottom: dense ? 4 : 6, paddingRight: 48 }}>
-                <Text numberOfLines={2} style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: dense ? 17 : 20, lineHeight: dense ? 20 : 24 }}>
+                <Text accessibilityRole="header" numberOfLines={2} style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: dense ? 17 : 20, lineHeight: dense ? 20 : 24 }}>
                     {displayName}
                 </Text>
                 {close && (
                     <TouchableOpacity
-                        ref={tutorialDirectionsRef}
                         accessibilityRole="button"
                         accessibilityLabel={`Tancar la fitxa de ${displayName}`}
                         disabled={isSubmitting}
@@ -127,6 +126,7 @@ const BarCard: React.FC<BarCardProps> = ({
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
                 {hasReservation && <View style={{ flex: 1 }}><BarReservationAction bar={{ tier, reservationUrl, fullMatchIds }} matchId={matchId} demo={demo} /></View>}
                 <TouchableOpacity
+                    ref={tutorialDirectionsRef}
                     accessibilityRole="button"
                     accessibilityLabel={`Com arribar a ${displayName}`}
                     onPress={onNavigate}
