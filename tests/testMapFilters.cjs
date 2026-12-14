@@ -150,30 +150,40 @@ test('filter panel renders every checkbox, active state, all groups and working 
     assert.equal((source.match(/matchesBarFilters\(bar, activeFilters, \(selectedMatch \|\| nextMatch\)\?\.id\)/g) || []).length, 2);
 });
 
-test('reservation filter updates stop on blur and failures clear only reservation filters with feedback', () => {
+test('live availability updates automatically without selected filters, stops on blur and fails closed with feedback', () => {
     const source = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.tsx'), 'utf8');
     const ast = ts.createSourceFile('MapScreen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     let effect;
     function visit(node) {
         if (ts.isCallExpression(node) && node.expression.getText(ast) === 'useEffect'
-            && node.arguments[0]?.getText(ast).includes('subscribeToBars(setBars')) effect = node.arguments[0].getText(ast);
+            && node.arguments[0]?.getText(ast).includes('Bar availability subscription failed')) effect = node.arguments[0].getText(ast);
         ts.forEachChild(node, visit);
     }
     visit(ast);
-    let subscribed = 0, stopped = 0, failure;
+    let subscribed = 0, stopped = 0, failure, update;
     const notices = [], logs = [];
     const context = {
         isFocused: true, needsLiveReservations: true, activeFilters: new Set(['wifi', 'reservations', 'online_reservations', 'hide_full']),
-        setBars() {}, console: { info: (...args) => logs.push(args) },
-        subscribeToBars: (_update, error) => { subscribed++; failure = error; return () => { stopped++; }; },
-        setActiveFilters: update => { context.activeFilters = update(context.activeFilters); },
+        setBars: bars => { context.bars = bars; },
+        setLiveBars: bars => { context.liveBars = bars; },
+        setBarAvailabilityReady: value => { context.ready = value; }, setInitialBarsLoaded() {},
+        console: { info: (...args) => logs.push(args) },
+        subscribeToBars: (onUpdate, error) => { subscribed++; update = onUpdate; failure = error; return () => { stopped++; }; },
+        setActiveFilters: value => { context.activeFilters = typeof value === 'function' ? value(context.activeFilters) : value; },
         showAlert: notice => notices.push(notice),
     };
     const run = vm.runInNewContext(compile(`(${effect})`), context);
     const cleanup = run();
     assert.equal(subscribed, 1);
+    const registered = [{ id: 'real', ownerId: 'owner', broadcastingMatches: ['confirmed'] }];
+    update(registered);
+    assert.equal(context.bars, registered);
+    assert.equal(context.liveBars, registered);
+    assert.equal(context.ready, true);
     failure(new Error('Offline'));
-    assert.deepEqual([...context.activeFilters], ['wifi']);
+    assert.deepEqual([...context.activeFilters], []);
+    assert.equal(context.liveBars.length, 0);
+    assert.equal(context.bars, registered, 'a listener failure preserves loaded pins');
     assert.equal(notices[0].tone, 'error');
     assert.equal(logs.length, 1);
     cleanup();
@@ -182,6 +192,6 @@ test('reservation filter updates stop on blur and failures clear only reservatio
     assert.equal(run(), undefined);
     context.isFocused = true;
     context.needsLiveReservations = false;
-    assert.equal(run(), undefined);
-    assert.equal(subscribed, 1);
+    run()();
+    assert.equal(subscribed, 2, 'availability must listen even without an active reservation filter');
 });

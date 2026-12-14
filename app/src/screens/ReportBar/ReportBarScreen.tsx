@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, TouchableOpacity, ScrollView, useWindowDimensions, Linking } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { ActivityIndicator, View, TouchableOpacity, ScrollView, useWindowDimensions, Linking } from 'react-native';
+import { Image } from 'expo-image';
 import Text from '../../components/AppText';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
@@ -31,6 +31,7 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
     const { height } = useWindowDimensions();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitSuccess, setSubmitSuccess] = useState(false);
+    const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
     const [placeDetails, setPlaceDetails] = useState<PlaceDetails | null>(null);
     const [loadingDetails, setLoadingDetails] = useState(false);
     const busy = useRef(false);
@@ -88,7 +89,7 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
     };
 
     const handleConfirm = async () => {
-        if (readOnly || busy.current || submitSuccess || closing.current) return;
+        if (readOnly || !awaitingConfirmation || busy.current || submitSuccess || closing.current) return;
         busy.current = true;
         onBusyChange?.(true);
         setIsSubmitting(true);
@@ -115,9 +116,30 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
         <View>
                         {submitSuccess ? (
                             <View testID="bar-registration-success" accessibilityLiveRegion="polite" style={{ alignItems: 'center', paddingVertical: 16, gap: 10 }}>
-                                <Feather name="check-circle" size={28} color={EDITORIAL.matchday} />
+                                <Image source={require('../../../../assets/app/img/logo/LOGO_blanc.png')} accessibilityLabel="troBar" contentFit="contain" style={{ width: 72, height: 72 }} />
                                 <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 18 }}>Bar registrat.</Text>
                                 <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, textAlign: 'center' }}>Gràcies per ajudar la comunitat!</Text>
+                            </View>
+                        ) : awaitingConfirmation ? (
+                            <View testID="bar-registration-confirmation" style={{ gap: 12 }}>
+                                <Text accessibilityRole="header" style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 18, lineHeight: 24 }}>
+                                    Confirmes que aquí s’hi veuen partits?
+                                </Text>
+                                <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 15 }}>{osmBar.name}</Text>
+                                <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 }}>
+                                    El local apareixerà al mapa amb el pin grana, confirmat per la comunitat. Això no verifica el propietari ni confirma l’emissió d’un partit concret.
+                                </Text>
+                                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Confirmar el local"
+                                    accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }} disabled={isSubmitting}
+                                    onPress={handleConfirm} style={{ minHeight: 48, borderRadius: 6, backgroundColor: EDITORIAL.onBackground, alignItems: 'center', justifyContent: 'center', padding: 10 }}>
+                                    {isSubmitting ? <ActivityIndicator accessibilityLabel="Desant el local" color={EDITORIAL.background} />
+                                        : <Text style={{ color: EDITORIAL.background, fontFamily: EDITORIAL.fontBold, fontSize: 14 }}>Confirmar el local</Text>}
+                                </TouchableOpacity>
+                                <TouchableOpacity accessibilityRole="button" disabled={isSubmitting}
+                                    onPress={() => { if (!busy.current) setAwaitingConfirmation(false); }}
+                                    style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                                    <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14 }}>Tornar enrere</Text>
+                                </TouchableOpacity>
                             </View>
                         ) : (
                         <BarCard
@@ -130,7 +152,9 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
                             verified={false}
                             dense={height < 700}
                             onClose={closeScreen}
-                            onConfirm={handleConfirm}
+                            onConfirm={() => {
+                                if (!readOnly && !busy.current && !closing.current) setAwaitingConfirmation(true);
+                            }}
                             onCancel={closeScreen}
                             isSubmitting={isSubmitting}
                             tutorialConfirmRef={tutorialConfirmRef}

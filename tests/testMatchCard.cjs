@@ -77,6 +77,21 @@ test('deck reserves its reveal in a non-animated front frame, separate from the 
         assert.equal(render(men, women).props.children.filter(Boolean).length, 2, 'both cards keep the full deck width without a side rail');
 });
 
+test('a calendar-only stack omits filter actions while retaining the visible match switch', () => {
+    const hooks = { ...React, useEffect() {}, useLayoutEffect() {}, useMemo: create => create(),
+        useRef: current => ({ current }), useState: current => [current, () => {}] };
+    const Stack = loadCard('MatchCardStack', hooks);
+    const match = { id: 'men', homeTeam: 'Barcelona', awayTeam: 'Opponent', date: new Date('2030-10-10') };
+    const tree = Stack({ match, alternativeMatch: { ...match, id: 'women' }, onSwitchMatch() {} });
+    const card = tree.props.children[1].props.children.props.children;
+    assert.equal(card.props.onToggleFilter, undefined);
+    assert.equal(card.props.switchControl.props.accessibilityLabel, 'Canviar de partit');
+    const Card = loadCard('MatchCard', { ...React, memo: component => component });
+    const content = Card(card.props);
+    function descendants(node) { return Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : []; }
+    assert(!descendants(content).some(node => /Aplicar filtre|Treure filtre/.test(node.props.accessibilityLabel || '')));
+});
+
 test('Supercopa keeps its own name and semifinal label instead of the Copa del Rey logo', () => {
     const Card = loadCard();
     const html = renderToStaticMarkup(React.createElement(Card, { match: {

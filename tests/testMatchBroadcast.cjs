@@ -5,13 +5,13 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const moduleStub = { exports: {} };
 vm.runInNewContext(ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, '../app/src/utils/matchBroadcast.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { module: moduleStub, exports: moduleStub.exports, Date });
-const { barShowsMatch, nextBroadcastMatchId } = moduleStub.exports;
+const { barShowsMatch, nextBroadcastMatchId, confirmedBroadcastMatchIds, isRegisteredBar } = moduleStub.exports;
 
-test('only the global next fixture is implicit, regardless of category or usual broadcasting', () => {
-    const bar = { id: 'registered', usuallyShowsBarca: true, broadcastingMatches: ['confirmed'] };
-    assert.equal(barShowsMatch(bar, 'next', 'next'), true);
-    assert.equal(barShowsMatch(bar, 'confirmed', 'next'), true);
-    assert.equal(barShowsMatch(bar, 'other', 'next'), false);
+test('every fixture requires its own explicit broadcast, including the next match', () => {
+    const bar = { id: 'registered', ownerId: 'owner', usuallyShowsBarca: true, broadcastingMatches: ['confirmed'] };
+    assert.equal(barShowsMatch(bar, 'next'), false);
+    assert.equal(barShowsMatch(bar, 'confirmed'), true);
+    assert.equal(barShowsMatch(bar, 'other'), false);
     assert.equal(nextBroadcastMatchId([
         { id: 'women', date: new Date('2030-01-02'), category: 'femenino' },
         { id: 'men', date: new Date('2030-01-03'), category: 'masculino' },
@@ -19,16 +19,29 @@ test('only the global next fixture is implicit, regardless of category or usual 
     ], new Date('2029-12-31').getTime()), 'women');
 });
 
-test('unregistered discovery and user reports do not imply broadcasts; free registered bars are included', () => {
-    assert.equal(barShowsMatch({ id: 'osm_123', source: 'user_reported', broadcastingMatches: ['next'] }, 'next', 'next'), false);
-    assert.equal(barShowsMatch({ id: 'osm_123', ownerId: 'owner', source: 'verified', tier: 'free' }, 'next', 'next'), true);
-    assert.equal(barShowsMatch({ id: 'free', tier: 'free', broadcastingMatches: ['confirmed'] }, 'confirmed', null), true);
+test('only real owner profiles enable filters and broadcasts, independently of subscription tier', () => {
+    for (const bar of [
+        { id: 'legacy' }, { id: 'osm_123', source: 'user_reported' },
+        { id: 'seed', source: 'verified', verifiedAt: new Date() },
+        { id: 'test', ownerId: 'review', isTestData: true },
+        { id: 'pending', ownerId: 'owner', status: 'pending_checkout' }, { id: 'blank', ownerId: ' ' },
+    ]) {
+        assert.equal(isRegisteredBar(bar), false);
+        assert.equal(barShowsMatch({ ...bar, broadcastingMatches: ['confirmed'] }, 'confirmed'), false);
+    }
+    assert.equal(isRegisteredBar({ id: 'free', ownerId: 'owner', tier: 'free' }), true);
+    assert.equal(barShowsMatch({ id: 'free', ownerId: 'owner', tier: 'free', broadcastingMatches: ['confirmed'] }, 'confirmed'), true);
+    const real = { id: 'real', ownerId: 'owner', broadcastingMatches: ['confirmed'] };
+    assert.deepEqual([...confirmedBroadcastMatchIds([])], []);
+    assert.deepEqual([...confirmedBroadcastMatchIds([{ ...real, broadcastingMatches: [] }])], []);
+    assert.deepEqual([...confirmedBroadcastMatchIds([real])], ['confirmed']);
+    assert.deepEqual([...confirmedBroadcastMatchIds([{ ...real, broadcastingMatches: [] }])], [], 'withdrawal disables the action again');
 });
 
-test('Firestore service and map eligibility agree on implicit and explicit broadcasts', async () => {
+test('Firestore service and map eligibility agree on explicit real-owner broadcasts', async () => {
     const serviceModule = { exports: {} };
     const bars = [
-        { id: 'free', tier: 'free', latitude: 41.4, longitude: 2.1, usuallyShowsBarca: true, broadcastingMatches: ['confirmed'] },
+        { id: 'free', ownerId: 'owner', tier: 'free', latitude: 41.4, longitude: 2.1, usuallyShowsBarca: true, broadcastingMatches: ['confirmed'] },
         { id: 'osm_123', source: 'user_reported', latitude: 41.4, longitude: 2.1, broadcastingMatches: ['unconfirmed'] },
     ];
     const source = fs.readFileSync(require('node:path').join(__dirname, '../app/src/services/barService.ts'), 'utf8');
@@ -42,9 +55,9 @@ test('Firestore service and map eligibility agree on implicit and explicit broad
             return {};
         },
     });
-    const ids = await serviceModule.exports.fetchBroadcastMatchIds(['next', 'confirmed', 'unconfirmed', 'other'], 'next');
-    assert.deepEqual([...ids].sort(), ['confirmed', 'next']);
-    assert.deepEqual(Array.from(await serviceModule.exports.fetchBarsForMatch('next', 'next'), bar => bar.id), ['free']);
-    assert.deepEqual(Array.from(await serviceModule.exports.fetchBarsForMatch('confirmed', 'next'), bar => bar.id), ['free']);
-    assert.equal((await serviceModule.exports.fetchBarsForMatch('other', 'next')).length, 0);
+    const ids = await serviceModule.exports.fetchBroadcastMatchIds(['next', 'confirmed', 'unconfirmed', 'other']);
+    assert.deepEqual([...ids].sort(), ['confirmed']);
+    assert.deepEqual(Array.from(await serviceModule.exports.fetchBarsForMatch('next'), bar => bar.id), []);
+    assert.deepEqual(Array.from(await serviceModule.exports.fetchBarsForMatch('confirmed'), bar => bar.id), ['free']);
+    assert.equal((await serviceModule.exports.fetchBarsForMatch('other')).length, 0);
 });

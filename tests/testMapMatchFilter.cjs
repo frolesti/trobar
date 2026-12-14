@@ -9,26 +9,27 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../app/sr
 }).outputText, { module: helpersModule, exports: helpersModule.exports });
 const helpers = helpersModule.exports;
 
-function load({ preference = 'all', selected = null, navId } = {}) {
+function load({ preference = 'all', selected = null, navId, broadcasts = ['men', 'women'] } = {}) {
     const source = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.tsx'), 'utf8');
     const parsed = ts.createSourceFile('MapScreen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-    let toggle, alternative, effect;
+    let toggle, alternative, effect, navEffect;
     const visit = node => {
         if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'toggleMatchCategory') toggle = node.initializer.getText(parsed);
         if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'getAlternativeMatch') alternative = node.initializer.getText(parsed);
         if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect' && node.arguments[0]?.getText(parsed).includes('const catFiltered')) effect = node.arguments[0].getText(parsed);
+        if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect' && node.arguments[0]?.getText(parsed).includes('const found = upcomingMatches.find')) navEffect = node.arguments[0].getText(parsed);
         ts.forEachChild(node, visit);
     };
     visit(parsed);
     const women = { id: 'women', category: 'femenino', homeTeam: 'Barcelona', awayTeam: 'Chelsea', date: new Date('2070-01-01') };
     const men = { id: 'men', category: 'masculino', homeTeam: 'Barcelona', awayTeam: 'Madrid', date: new Date('2070-01-02') };
-    const state = { ...helpers, nextMatch: null, selectedMatch: selected, upcomingMatches: [], defaultCategory: preference, matchIdFromNav: navId, Date, console,
+    const state = { ...helpers, nextMatch: null, selectedMatch: selected, upcomingMatches: [], defaultCategory: preference, matchIdFromNav: navId, broadcastMatchIds: new Set(broadcasts), barAvailabilityReady: true, navigation: { setParams() {} }, Date, console,
         fetchAllMatches: async () => ({ matches: [men, women] }),
         setNextMatch: value => { state.nextMatch = typeof value === 'function' ? value(state.nextMatch) : value; }, setSelectedMatch: value => { state.selectedMatch = value; }, setUpcomingMatches: value => { state.upcomingMatches = value; },
         showAlert: () => {},
     };
     vm.createContext(state);
-    vm.runInContext(ts.transpileModule(`globalThis.getAlternativeMatch = ${alternative}; globalThis.toggle = ${toggle}; globalThis.load = ${effect};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, state);
+    vm.runInContext(ts.transpileModule(`globalThis.getAlternativeMatch = ${alternative}; globalThis.toggle = ${toggle}; globalThis.load = ${effect}; globalThis.navigate = ${navEffect};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, state);
     return state;
 }
 
@@ -86,6 +87,7 @@ test('switching the displayed match preserves an active match filter', async () 
     const state = load({ preference: 'masculino', navId: 'men' });
     state.load();
     await new Promise(resolve => setImmediate(resolve));
+    state.navigate();
     assert.equal(state.selectedMatch.id, 'men');
     state.toggle();
     assert.equal(state.selectedMatch.id, 'women');
@@ -94,13 +96,59 @@ test('switching the displayed match preserves an active match filter', async () 
     assert.equal(state.selectedMatch.id, 'men');
 });
 
+test('switching to an unconfirmed fixture retains the calendar but clears the active search', async () => {
+    const state = load({ navId: 'men', broadcasts: ['men'] });
+    state.load();
+    await new Promise(resolve => setImmediate(resolve));
+    state.navigate();
+    assert.equal(state.selectedMatch.id, 'men');
+    state.toggle();
+    assert.equal(state.nextMatch.id, 'women');
+    assert.equal(state.selectedMatch, null);
+});
+
+test('withdrawing the last eligible profile clears obsolete filters and match navigation without hiding discovered venues', () => {
+    const source = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.tsx'), 'utf8');
+    const ast = ts.createSourceFile('MapScreen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    let effect;
+    function find(node) {
+        if (ts.isCallExpression(node) && node.expression.getText(ast) === 'useEffect' &&
+            node.arguments[0]?.getText(ast).includes('if (!canFilterBars)')) effect = node.arguments[0].getText(ast);
+        ts.forEachChild(node, find);
+    }
+    find(ast);
+    const context = {
+        canFilterBars: false, broadcastMatchIds: new Set(), selectedMatch: { id: 'men' }, matchIdFromNav: 'men',
+        activeFilters: new Set(['wifi']), scannedBars: [{ id: 'discovered' }], panel: true,
+        setActiveFilters: update => { context.activeFilters = update(context.activeFilters); },
+        setShowFiltersPanel: value => { context.panel = value; },
+        setSelectedMatch: value => { context.selectedMatch = value; },
+        navigation: { setParams: params => { context.params = params; } },
+    };
+    const apply = vm.runInNewContext(ts.transpileModule(`(${effect})`, {
+        compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    }).outputText, context);
+    apply();
+    assert.equal(context.activeFilters.size, 0);
+    assert.equal(context.panel, false);
+    assert.equal(context.selectedMatch, null);
+    assert.equal(context.params.matchId, undefined);
+    assert.equal(context.scannedBars.length, 1);
+    Object.assign(context, { canFilterBars: true, selectedMatch: { id: 'men' },
+        broadcastMatchIds: new Set(['men']), activeFilters: new Set(['wifi']), panel: true });
+    apply();
+    assert.equal(context.selectedMatch.id, 'men');
+    assert.equal(context.activeFilters.size, 1);
+    assert.equal(context.panel, true);
+});
+
 test('a selected match with no visible confirmed venues keeps its notice until results or scope change', () => {
     const source = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.tsx'), 'utf8');
     const ast = ts.createSourceFile('MapScreen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     let effect;
     function visit(node) {
         if (ts.isCallExpression(node) && node.expression.getText(ast) === 'useEffect'
-            && node.arguments[0]?.getText(ast).includes('Cap bar amb aquest partit confirmat')) effect = node.arguments[0].getText(ast);
+            && node.arguments[0]?.getText(ast).includes('Cap bar amb aquest partit a prop')) effect = node.arguments[0].getText(ast);
         ts.forEachChild(node, visit);
     }
     visit(ast);
@@ -113,7 +161,7 @@ test('a selected match with no visible confirmed venues keeps its notice until r
     };
     const apply = vm.runInNewContext(ts.transpileModule(`(${effect})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
     apply();
-    assert.match(context.notice, /Cap bar.*partit confirmat a prop/);
+    assert.match(context.notice, /Cap bar.*partit a prop/);
     assert.equal(timers.size, 0, 'the empty state must not disappear while the map remains empty');
     context.filteredBars = [{ id: 'real' }];
     const cleanup = apply();

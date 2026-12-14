@@ -584,13 +584,15 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
         require(name) {
             if (name === 'react') return hooks;
             if (name === 'react-native') return {
-                View: 'View', TouchableOpacity: 'TouchableOpacity', ScrollView: 'ScrollView',
+                View: 'View', TouchableOpacity: 'TouchableOpacity', ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator',
                 useWindowDimensions: () => ({ height: 800 }),
                 Animated: { Value: class {}, View: 'AnimatedView', spring() {}, timing() {}, parallel: () => ({ start: callback => callback?.() }) },
                 Easing: { in: value => value, back() {} },
             };
             if (name === '@react-navigation/native') return { useIsFocused: () => true };
             if (name === '@expo/vector-icons') return { Feather: 'Feather' };
+            if (name === 'expo-image') return { Image: 'Image' };
+            if (name.endsWith('.png')) return name;
             if (name.endsWith('editorialTheme')) return { EDITORIAL: {} };
             if (name.endsWith('AuthContext')) return { useAuth: () => ({ user: { id: 'alice' } }) };
             if (name.endsWith('barService')) return { addUserReportedBar: (...args) => { calls.push(['report', ...args]); return new Promise(resolve => { release = resolve; }); } };
@@ -630,8 +632,19 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
     assert.equal(calls.filter(call => call[0] === 'report').length, 0, 'tutorial previews never register a real bar');
     const card = tree.find(node => node.type === 'BarCard');
     assert.equal(card.props.address, 'Major, Terrassa');
-    const first = card.props.onConfirm();
-    const second = card.props.onConfirm();
+    card.props.onConfirm();
+    assert.equal(calls.filter(call => call[0] === 'report').length, 0, 'first action only explains the consequence, never writes data');
+    let confirmation = render().find(node => node.props.testID === 'bar-registration-confirmation');
+    assert(confirmation);
+    const back = nodes(confirmation).find(node => node.type === 'TouchableOpacity' && nodes(node).some(child => child.props.children === 'Tornar enrere'));
+    back.props.onPress();
+    assert(render().some(node => node.type === 'BarCard'));
+    assert.equal(calls.filter(call => call[0] === 'report').length, 0);
+    render().find(node => node.type === 'BarCard').props.onConfirm();
+    confirmation = render().find(node => node.props.testID === 'bar-registration-confirmation');
+    const confirm = nodes(confirmation).find(node => node.props.accessibilityLabel === 'Confirmar el local');
+    const first = confirm.props.onPress();
+    const second = confirm.props.onPress();
     card.props.onCancel();
     assert.equal(calls.filter(call => call[0] === 'report').length, 1);
     assert.equal(calls.filter(call => call[0] === 'close').length, 0);
@@ -640,6 +653,8 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
     assert.equal(timers.size, 1);
     const success = render().find(node => node.props.testID === 'bar-registration-success');
     assert(success);
+    assert(nodes(success).some(node => node.type === 'Image' && node.props.accessibilityLabel === 'troBar'), 'success uses the existing troBar logo');
+    assert(!nodes(success).some(node => node.type === 'Feather'), 'no generic check mark');
     assert.equal(success.props.accessibilityLiveRegion, 'polite');
     assert(!render().some(node => node.type === 'UserNotice'), 'success uses the existing popup surface, not another card');
     assert.equal(success.props.style.backgroundColor, undefined);

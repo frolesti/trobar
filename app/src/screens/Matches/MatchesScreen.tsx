@@ -6,7 +6,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { fetchAllMatches, fetchPastMatches, fetchCompetitionMatches, subscribeToMatchUpdates, Match } from '../../services/matchService';
 import { showAlert } from '../../components/AlertBanner';
-import { fetchBroadcastMatchIds } from '../../services/barService';
+import { subscribeToBars } from '../../services/barService';
 import AppIcon from '../../components/AppIcon';
 import { EDITORIAL } from '../../theme/editorialTheme';
 import { useAuth } from '../../context/AuthContext';
@@ -18,7 +18,7 @@ import MatchCard from '../../components/MatchCard';
 import { webScreenContainer, webScreenScroll } from '../../utils/webScreenStyles';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from '@react-navigation/native';
-import { nextBroadcastMatchId } from '../../utils/matchBroadcast';
+import { confirmedBroadcastMatchIds } from '../../utils/matchBroadcast';
 import { previousMatchPage } from '../../utils/matchHistory';
 import { Image } from 'expo-image';
 import { competitionFamily, COMPETITION_FILTERS, CompetitionFamily } from '../../utils/competition';
@@ -102,6 +102,14 @@ const MatchesScreen = ({ navigation }: Props) => {
     const isRefreshingRef = React.useRef(false);
     const [competitionMap, setCompetitionMap] = useState<Record<string, { logo: string, name: string }>>({});
     const [broadcastMatchIds, setBroadcastMatchIds] = useState<Set<string>>(new Set());
+    useEffect(() => {
+        if (!isFocused) return;
+        return subscribeToBars(bars => setBroadcastMatchIds(confirmedBroadcastMatchIds(bars)), error => {
+            console.info('[Matches] Broadcast subscription failed', error);
+            setBroadcastMatchIds(new Set());
+            showAlert({ tone: 'error', message: 'No hem pogut actualitzar les emissions. Torna-ho a provar.' });
+        });
+    }, [isFocused]);
     const PAGE_SIZE = 20;
     const [competitionLoading, setCompetitionLoading] = useState(false);
     const [competitionMatches, setCompetitionMatches] = useState<Match[]>([]);
@@ -192,11 +200,6 @@ const MatchesScreen = ({ navigation }: Props) => {
                     });
 
                 setAllMatches(sortedFuture);
-
-                // 4. Obtenir dades d'emissió — quins partits tenen almenys un bar?
-                const allIds = sortedFuture.map(m => m.id);
-                const bcastIds = await fetchBroadcastMatchIds(allIds, nextBroadcastMatchId(sortedFuture));
-                setBroadcastMatchIds(bcastIds);
 
             } catch (e) {
                 console.info('Error loading data:', e);

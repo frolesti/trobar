@@ -148,14 +148,6 @@ const BarCard: React.FC<BarCardProps> = ({
                         >
                             {isSubmitting ? <ActivityIndicator color={EDITORIAL.background} /> : <Text style={{ color: EDITORIAL.background, fontFamily: EDITORIAL.fontBold, fontSize: 14, textAlign: 'center' }}>Sí, avisa tothom!</Text>}
                         </TouchableOpacity>
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            onPress={onCancel}
-                            disabled={isSubmitting}
-                            style={{ flex: 1, minHeight: 48, borderRadius: 6, borderWidth: 1, borderColor: EDITORIAL.borderOnBackground, alignItems: 'center', justifyContent: 'center', padding: 8 }}
-                        >
-                            <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, textAlign: 'center' }}>No n'estic segur</Text>
-                        </TouchableOpacity>
                     </View>
                 </View>
             )}

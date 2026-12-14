@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, ScrollView, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { EDITORIAL } from '../theme/editorialTheme';
 
@@ -13,16 +13,30 @@ type Props = {
 };
 
 function Photo({ uri, label }: { uri: string; label: string }) {
-    const [failed, setFailed] = useState(false);
-    return failed ? (
+    const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+    useEffect(() => {
+        if (status !== 'loading') return;
+        const timer = setTimeout(() => {
+            console.info('[VenuePhotoGallery] Photo loading timed out');
+            setStatus('error');
+        }, 20000);
+        return () => clearTimeout(timer);
+    }, [status]);
+    return status === 'error' ? (
         <View accessibilityLabel="Foto no disponible" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <Feather name="image" size={22} color={EDITORIAL.onBackgroundMuted} />
         </View>
     ) : (
-        <Image source={{ uri }} accessibilityLabel={label} resizeMode="cover" style={{ width: '100%', height: '100%' }} onError={event => {
-            console.info('[VenuePhotoGallery] Photo could not be loaded', event.nativeEvent.error);
-            setFailed(true);
-        }} />
+        <View style={{ flex: 1 }}>
+            <Image source={{ uri }} accessibilityLabel={label} resizeMode="cover" style={{ width: '100%', height: '100%' }}
+                onLoad={() => setStatus('ready')} onError={event => {
+                    console.info('[VenuePhotoGallery] Photo could not be loaded', event.nativeEvent.error);
+                    setStatus('error');
+                }} />
+            {status === 'loading' && <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
+                <ActivityIndicator accessibilityLabel={`Carregant ${label.toLowerCase()}`} size="small" color={EDITORIAL.onBackground} />
+            </View>}
+        </View>
     );
 }
 
@@ -39,7 +53,8 @@ export default function VenuePhotoGallery({ name, photos, height, photoWidth, lo
                 </ScrollView>
             ) : (
                 <View accessibilityLabel={loading ? 'Carregant fotos' : 'Sense fotos disponibles'} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                    <Feather name="image" size={22} color={EDITORIAL.onBackgroundMuted} style={{ opacity: loading ? 0.4 : 1 }} />
+                    {loading ? <ActivityIndicator accessibilityLabel="Carregant fotos" size="small" color={EDITORIAL.onBackground} />
+                        : <Feather name="image" size={22} color={EDITORIAL.onBackgroundMuted} />}
                     {!loading && <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12 }}>Sense fotos</Text>}
                 </View>
             )}

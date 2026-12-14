@@ -139,17 +139,15 @@ export const fetchBarsInBounds = async (
 
 /**
  * Retorna el set d'IDs de partits que almenys un bar emet.
- * El proper partit global és elegible per a tots els bars registrats.
- * La resta requereix una emissió explícita.
+ * Només compten emissions explícites de perfils reals registrats.
  */
-export const fetchBroadcastMatchIds = async (allMatchIds: string[], nextMatchId: string | null = null): Promise<Set<string>> => {
+export const fetchBroadcastMatchIds = async (allMatchIds: string[]): Promise<Set<string>> => {
     const result = await executeRequest(async () => {
         const querySnapshot = await getDocs(collection(db, 'bars'));
         const broadcastIds = new Set<string>();
         querySnapshot.forEach((doc) => {
             const data = doc.data();
             if (!isRegisteredBar({ ...data, id: doc.id })) return;
-            if (nextMatchId) broadcastIds.add(nextMatchId);
             if (Array.isArray(data.broadcastingMatches)) {
                 data.broadcastingMatches.forEach((id: string) => {
                     if (allMatchIds.includes(id)) broadcastIds.add(id);
@@ -167,7 +165,7 @@ export const fetchBroadcastMatchIds = async (allMatchIds: string[], nextMatchId:
  * Retorna els bars que emeten un partit concret.
  * Aplica la mateixa elegibilitat que el botó i el filtre del mapa.
  */
-export const fetchBarsForMatch = async (matchId: string, nextMatchId: string | null = null): Promise<Bar[]> => {
+export const fetchBarsForMatch = async (matchId: string): Promise<Bar[]> => {
     const result = await executeRequest(async () => {
         const querySnapshot = await getDocs(collection(db, 'bars'));
         const matchBars: Bar[] = [];
@@ -175,7 +173,7 @@ export const fetchBarsForMatch = async (matchId: string, nextMatchId: string | n
 
         querySnapshot.forEach((doc) => {
             const data = doc.data();
-            if (barShowsMatch({ ...data, id: doc.id }, matchId, nextMatchId)) {
+            if (barShowsMatch({ ...data, id: doc.id }, matchId)) {
                 const bar = mapDocToBar(doc);
                 if (!bar) return;
                 if (!seenNames.has(bar.name)) {

@@ -10,7 +10,7 @@ type Props = {
     isFilter: boolean;
     showDismiss: boolean;
     onSwitchMatch: () => void;
-    onToggleFilter: () => void;
+    onToggleFilter?: () => void;
     onDismissFilter: () => void;
 };
 
@@ -166,7 +166,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                 <MatchCard
                     {...props}
                     onLongPress={() => { suppressTap.current = true; }}
-                    onToggleFilter={() => { if (!suppressTap.current && !transitioning.current) props.onToggleFilter(); }}
+                    onToggleFilter={props.onToggleFilter ? () => { if (!suppressTap.current && !transitioning.current) props.onToggleFilter?.(); } : undefined}
                     match={match}
                     compact
                     isNextMatch

@@ -11,6 +11,7 @@ test('competition switches reset rendered history and restore the load-previous 
     let defaultCategory = 'all';
     let pendingPreferences = null;
     let championsUpcoming = true;
+    let updateBars;
     const slots = [];
     let hookIndex = 0;
     let dirty = true;
@@ -74,8 +75,14 @@ test('competition switches reset rendered history and restore the load-previous 
             if (name.includes('SplashContext')) return { useScreenLoading: () => {} };
             if (name === 'firebase/firestore') return { collection: () => 'competitions', getDocs: async () => ({ forEach: callback => ['1', '2', '3', '4'].forEach(id => callback({ id, data: () => ({ name: id === '1' ? 'Primera Division' : id === '2' ? 'Champions League' : id === '4' ? "UEFA Women's Champions League" : 'Copa del Rey' }) })) }) };
             if (name.includes('matchService')) return { fetchAllMatches: async () => ({ matches: [champions.at(-1), ...league.slice(1), female] }), subscribeToMatchUpdates: () => () => {}, fetchCompetitionMatches: async ids => ids.includes('2') ? championsUpcoming ? [...champions, ...(ids.includes('4') ? [womensChampions] : [])] : champions.slice(0, -1) : ids.includes('3') ? [] : league, fetchPastMatches: async () => [] };
-            if (name.includes('barService')) return { fetchBroadcastMatchIds: async () => new Set() };
-            if (name.includes('matchBroadcast')) return { nextBroadcastMatchId: () => 'cl-next' };
+            if (name.includes('barService')) return { subscribeToBars: callback => { updateBars = callback; callback([]); return () => {}; } };
+            if (name.includes('matchBroadcast')) {
+                const helpers = { exports: {} };
+                vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../app/src/utils/matchBroadcast.ts'), 'utf8'), {
+                    compilerOptions: { module: ts.ModuleKind.CommonJS },
+                }).outputText, { exports: helpers.exports });
+                return helpers.exports;
+            }
             if (name.includes('matchHistory')) return { previousMatchPage: (matches, before, count) => matches.filter(match => match.date < before).sort((first, second) => second.date - first.date).slice(0, count).reverse() };
             if (name.includes('editorialTheme')) return { EDITORIAL: { masculine: '#8C003B', feminine: '#AD2857' } };
             if (name.includes('AlertBanner')) return { showAlert: error => { throw new Error(error.message); } };
@@ -114,6 +121,18 @@ test('competition switches reset rendered history and restore the load-previous 
     const list = () => elements(tree).find(node => node.type === 'FlatList');
     const ids = () => Array.from(list().props.data).filter(item => !item.type).map(item => item.id);
     await settle();
+    const card = id => list().props.renderItem({ item: list().props.data.find(item => item.id === id) });
+    assert.equal(card('league-next').props.hasBroadcast, false);
+    updateBars([{ id: 'test', ownerId: 'review', isTestData: true, broadcastingMatches: ['league-next'] }]);
+    await settle();
+    assert.equal(card('league-next').props.hasBroadcast, false);
+    updateBars([{ id: 'real', ownerId: 'owner', broadcastingMatches: ['league-next'] }]);
+    await settle();
+    assert.equal(card('league-next').props.hasBroadcast, true);
+    assert.equal(card('cl-next').props.hasBroadcast, false);
+    updateBars([]);
+    await settle();
+    assert.equal(card('league-next').props.hasBroadcast, false, 'withdrawal is reflected without reopening the screen');
     await pressCompetition('Champions');
     assert.deepEqual(ids(), ['cl-next', 'wcl-next']);
     await list().props.ListHeaderComponent.props.onPress();

@@ -10,7 +10,7 @@ import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'; // Icones vectorials
 
-import { fetchBars, fetchBarsForMatch, fetchBarsInBounds, cacheBarPlaceData, subscribeToBarDetails, subscribeToBars } from '../../services/barService';
+import { fetchBars, fetchBarsInBounds, cacheBarPlaceData, subscribeToBarDetails, subscribeToBars } from '../../services/barService';
 
 import { useAuth } from '../../context/AuthContext';
 import { useScreenLoading } from '../../context/SplashContext';
@@ -31,7 +31,7 @@ import { executeRequest } from '../../api/core';
 import { fetchWithTimeout } from '../../api/core';
 
 import { fetchAllMatches, Match } from '../../services/matchService';
-import { barShowsMatch, nextBroadcastMatchId } from '../../utils/matchBroadcast';
+import { barShowsMatch, isRegisteredBar, confirmedBroadcastMatchIds } from '../../utils/matchBroadcast';
 
 import { discoverUnregisteredBars, OSMBar, OSMSearchError } from '../../services/osmService';
 import { openBarMaps } from '../../services/mapAppService';
@@ -436,6 +436,10 @@ const MapScreen = () => {
     // Dades
 
     const [bars, setBars] = useState<Bar[]>([]);
+    const [liveBars, setLiveBars] = useState<Bar[]>([]);
+    const [barAvailabilityReady, setBarAvailabilityReady] = useState(false);
+    const canFilterBars = liveBars.some(isRegisteredBar);
+    const broadcastMatchIds = useMemo(() => confirmedBroadcastMatchIds(liveBars), [liveBars]);
     // True un cop hem completat la PRIMERA càrrega de bars (per al splash global)
     const [initialBarsLoaded, setInitialBarsLoaded] = useState(false);
 
@@ -455,15 +459,15 @@ const MapScreen = () => {
 
     const filteredBars = useMemo(() => {
         if (!centerLocation) return [];
-        return bars.filter(bar => {
-            if (selectedMatch && !barShowsMatch(bar, selectedMatch.id, nextBroadcastMatchId(upcomingMatches))) return false;
+        return (barAvailabilityReady ? liveBars : bars).filter(bar => {
+            if (selectedMatch && !barShowsMatch(bar, selectedMatch.id)) return false;
             if (!matchesBarFilters(bar, activeFilters, (selectedMatch || nextMatch)?.id)) return false;
             return visibleBounds
                 ? bar.latitude >= visibleBounds.minLat && bar.latitude <= visibleBounds.maxLat
                     && bar.longitude >= visibleBounds.minLng && bar.longitude <= visibleBounds.maxLng
                 : getDistanceFromLatLonInKm(centerLocation.latitude, centerLocation.longitude, bar.latitude, bar.longitude) <= 20;
         });
-    }, [centerLocation, visibleBounds, bars, selectedMatch, nextMatch, upcomingMatches, activeFilters]);
+    }, [centerLocation, visibleBounds, bars, liveBars, barAvailabilityReady, selectedMatch, nextMatch, activeFilters]);
 
     // El mapa ha de romandre muntat per rebre els bounds i l'estat de renderitzat.
     // Per això aquesta càrrega es gestiona localment i no bloqueja l'splash global.
@@ -665,21 +669,31 @@ const MapScreen = () => {
         setSearchFocused(false);
         searchInputRef.current?.blur();
     }, [isFocused]);
-    const needsLiveReservations = activeFilters.has('hide_full') || activeFilters.has('online_reservations') || activeFilters.has('reservations');
     useEffect(() => {
-        if (!isFocused || !needsLiveReservations) return;
-        return subscribeToBars(setBars, error => {
-            console.info('[MapScreen] Reservation filters subscription failed', error);
-            setActiveFilters(previous => {
-                const next = new Set(previous);
-                next.delete('hide_full');
-                next.delete('online_reservations');
-                next.delete('reservations');
-                return next;
-            });
-            showAlert({ tone: 'error', message: 'No hem pogut actualitzar les reserves. Hem desactivat aquests filtres; torna-ho a provar.' });
+        if (!isFocused) return;
+        return subscribeToBars(updated => {
+            setLiveBars(updated);
+            setBarAvailabilityReady(true);
+            setBars(updated);
+            setInitialBarsLoaded(true);
+        }, error => {
+            console.info('[MapScreen] Bar availability subscription failed', error);
+            setLiveBars([]);
+            setBarAvailabilityReady(false);
+            setActiveFilters(new Set());
+            showAlert({ tone: 'error', message: 'No hem pogut actualitzar els bars. Conservem els locals carregats.' });
         });
-    }, [isFocused, needsLiveReservations]);
+    }, [isFocused]);
+    useEffect(() => {
+        if (!canFilterBars) {
+            setActiveFilters(previous => previous.size ? new Set() : previous);
+            setShowFiltersPanel(false);
+        }
+        if (selectedMatch && !broadcastMatchIds.has(selectedMatch.id)) {
+            setSelectedMatch(null);
+            if (matchIdFromNav) navigation.setParams({ matchId: undefined });
+        }
+    }, [canFilterBars, broadcastMatchIds, selectedMatch?.id, matchIdFromNav, navigation]);
     useEffect(() => {
         if (!selectedBar || !isFocused) return;
         return subscribeToBarDetails(selectedBar.id, updated => {
@@ -1049,7 +1063,7 @@ const MapScreen = () => {
             return;
         }
         if (filteredBars.length === 0) {
-            setMatchNotice('Cap bar amb aquest partit confirmat a prop.');
+            setMatchNotice('Cap bar amb aquest partit a prop.');
             return;
         }
         setMatchNotice('Mostrant els locals que han confirmat aquest partit.');
@@ -1311,7 +1325,11 @@ const MapScreen = () => {
             return;
         }
         setNextMatch(alternative);
-        if (selectedMatch) setSelectedMatch(alternative);
+        if (selectedMatch) {
+            const nextFilter = broadcastMatchIds.has(alternative.id) ? alternative : null;
+            setSelectedMatch(nextFilter);
+            if (matchIdFromNav) navigation.setParams({ matchId: nextFilter?.id });
+        }
     };
 
     // 3. Carregar partits per al bàner
@@ -1352,14 +1370,6 @@ const MapScreen = () => {
 
                     }
 
-                    // Si venim d'un partit específic, activar el filtre sempre
-                    if (matchIdFromNav) {
-                        const found = matches.find(m => m.id === matchIdFromNav);
-                        if (found) {
-                            setSelectedMatch(found);
-                        }
-                    }
-
                 }
 
             } catch (e) {
@@ -1375,6 +1385,16 @@ const MapScreen = () => {
         return () => { isMounted = false; };
 
     }, [matchIdFromNav, defaultCategory]);
+
+    useEffect(() => {
+        if (!matchIdFromNav) return;
+        if (!broadcastMatchIds.has(matchIdFromNav)) {
+            if (barAvailabilityReady) navigation.setParams({ matchId: undefined });
+            return;
+        }
+        const found = upcomingMatches.find(match => match.id === matchIdFromNav);
+        if (found) setSelectedMatch(found);
+    }, [matchIdFromNav, upcomingMatches, broadcastMatchIds, barAvailabilityReady, navigation]);
 
 
 
@@ -1946,7 +1966,7 @@ const MapScreen = () => {
         Keyboard.dismiss();
         searchInputRef.current?.blur();
         setSearchFocused(false);
-        setShowFiltersPanel(target === 'map-filters');
+        setShowFiltersPanel(target === 'map-filters' && canFilterBars);
         setActiveFilters(new Set());
         setSelectedMatch(null);
         setSearchQuery('');
@@ -2011,12 +2031,12 @@ const MapScreen = () => {
     const searchTarget = useTutorialTarget('map-search', canStartMapTutorial, () => prepareMapTutorial('map-search'));
     const tutorialBarReady = mapTutorialReady && selectedBar?.id === tutorialBarRef.current?.id
         && !!selectedBar && venueMeasurement?.id === selectedVenueId && (isDesktop || barCardAnchorY != null);
-    const filtersTarget = useTutorialTarget('map-filters', mapTutorialReady && showFiltersPanel, () => prepareMapTutorial('map-filters'));
+    const filtersTarget = useTutorialTarget('map-filters', mapTutorialReady && showFiltersPanel, () => prepareMapTutorial('map-filters'), canFilterBars);
     const barTarget = useTutorialTarget('map-bar', tutorialBarReady, () => prepareMapTutorial('map-bar'), !!nearestBar);
     const directionsTarget = useTutorialTarget('map-directions', tutorialBarReady, () => prepareMapTutorial('map-directions'), !!nearestBar);
     const premiumTarget = useTutorialTarget('map-premium', tutorialBarReady, () => prepareMapTutorial('map-premium'), nearestBar?.tier === 'premium');
     const matchesTarget = useTutorialTarget('map-matches', mapTutorialReady && !selectedBar && !selectedDiscoveredBar && !showFiltersPanel,
-        () => prepareMapTutorial('map-matches'), !!(nextMatch || selectedMatch));
+        () => prepareMapTutorial('map-matches'), !!nextMatch && broadcastMatchIds.has(nextMatch.id));
     const discoveryTarget = useTutorialTarget('map-discovery', mapTutorialReady && tutorialDiscovery === 'ready', () => prepareMapTutorial('map-discovery'));
     const reportTarget = useTutorialTarget('map-report', mapTutorialReady && tutorialDiscovery === 'ready'
         && (!tutorialDiscoveredBar || (selectedDiscoveredBar?.id === tutorialDiscoveredBar.id && venueMeasurement?.id === selectedVenueId && (isDesktop || barCardAnchorY != null))), () => prepareMapTutorial('map-report'));
@@ -2346,7 +2366,7 @@ const MapScreen = () => {
         const placeholderText = "On vols veure el partit?";
         const hasActiveFilters = activeFilters.size > 0;
 
-        const filterIconButton = (
+        const filterIconButton = canFilterBars && (
             <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel="Filtres dels bars"
@@ -2501,7 +2521,7 @@ const MapScreen = () => {
                         </TouchableOpacity>
                     </View>
                 )}
-                {showFiltersPanel && renderFiltersPanel()}
+                {canFilterBars && showFiltersPanel && renderFiltersPanel()}
             </View>
         );
     };
@@ -2573,15 +2593,15 @@ const MapScreen = () => {
                             alternativeMatch={getAlternativeMatch(selectedMatch || nextMatch)}
                             onSwitchMatch={toggleMatchCategory}
                             isFilter={!!selectedMatch}
-                            showDismiss={!!matchIdFromNav}
-                            onToggleFilter={() => {
+                            showDismiss={!!matchIdFromNav && !!selectedMatch}
+                            onToggleFilter={broadcastMatchIds.has((selectedMatch || nextMatch)!.id) ? () => {
                                 if (selectedMatch) {
                                     setSelectedMatch(null);
                                     navigation.setParams({ matchId: undefined });
                                 } else {
                                     setSelectedMatch(nextMatch);
                                 }
-                            }}
+                            } : undefined}
                             onDismissFilter={() => {
                                 setSelectedMatch(null);
                                 navigation.setParams({ matchId: undefined });
@@ -2867,7 +2887,8 @@ const MapScreen = () => {
                     <AlertBannerHost
                        active={isFocused}
                        bottomOffset={mapNoticeBottom}
-                       horizontalInsets={{ left: mapNoticeLeft, right: mapNoticeRight }}
+                       horizontalInsets={{ left: mapNoticeLeft, right: mapNoticeLeft }}
+                       fullWidth
                     />
 
              </View>

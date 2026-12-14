@@ -26,7 +26,7 @@ const Context = createContext<TutorialActions | null>(null);
 const guides: Record<Kind, Step[]> = {
     basic: [
         { screen: 'Map', target: 'map-search', title: 'Troba bar, sense crear un compte', body: 'Cerca un bar pel nom o escriu una adreça per explorar una altra zona. Pots consultar locals, veure’n les fitxes i obrir les indicacions sense iniciar sessió.' },
-        { screen: 'Map', target: 'map-filters', title: 'Tria l’ambient que busques', body: 'Combina serveis, ambient i reserves. Per a un partit concret, pots amagar els bars marcats com a complets. Que un bar no aparegui com a complet no garanteix que hi quedin places.' },
+        { screen: 'Map', target: 'map-filters', optional: true, title: 'Tria l’ambient que busques', body: 'Combina serveis, ambient i reserves. Per a un partit concret, pots amagar els bars marcats com a complets. Que un bar no aparegui com a complet no garanteix que hi quedin places.' },
         { screen: 'Map', target: 'map-bar', optional: true, title: 'Un bar real a prop teu', body: 'Aquesta és la fitxa del local de troBar més proper a la teva ubicació; si no la comparteixes, fem servir el centre del mapa. Toca qualsevol pin de troBar per veure’n el nom, les fotos i l’adreça.' },
         { screen: 'Map', target: 'map-directions', optional: true, title: 'De la fitxa al bar', body: 'Com arribar-hi obre l’app de mapes amb l’adreça del local. A la fitxa també pots consultar els horaris disponibles i les valoracions de la comunitat.' },
         { screen: 'Map', target: 'map-premium', optional: true, title: 'Més informació del local', body: 'Obre el perfil Premium per veure els serveis, les fotos i els partits anunciats. Si el local ofereix reserves en línia, l’enllaç et porta al seu sistema de reserves.' },

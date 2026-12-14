@@ -14,17 +14,18 @@ type Props = {
     onDismiss?: () => void;
     action?: NoticeAction;
     compact?: boolean;
+    fullWidth?: boolean;
 };
 
-export default function UserNotice({ message, tone = 'info', title, onDismiss, action, compact = false }: Props) {
+export default function UserNotice({ message, tone = 'info', title, onDismiss, action, compact = false, fullWidth = false }: Props) {
     return (
         <View
             testID="user-notice"
             accessibilityRole={tone === 'error' ? 'alert' : undefined}
             accessibilityLiveRegion={tone === 'error' ? 'assertive' : 'polite'}
-            style={[styles.card, compact && styles.compactCard, compact && onDismiss && styles.compactDismissible]}
+            style={[styles.card, compact && styles.compactCard, compact && onDismiss && styles.compactDismissible, fullWidth && styles.wideCard]}
         >
-            <View style={[styles.content, compact && styles.compactContent]}>
+            <View style={[styles.content, compact && !fullWidth && styles.compactContent]}>
                 {(title || tone === 'error') && <Text style={[styles.title, compact && styles.centered]}>{sanitizeUserMessage(title || 'No ho hem pogut completar')}</Text>}
                 <Text style={[styles.message, compact && styles.centered]}>{sanitizeUserMessage(message)}</Text>
                 {action && <TouchableOpacity onPress={action.onPress} accessibilityRole="button" style={[styles.action, compact && styles.fullAction]}>
@@ -47,6 +48,7 @@ const styles = StyleSheet.create({
     compactContent: { flexGrow: 0, flexBasis: 'auto' },
     compactDismissible: { paddingLeft: 44, paddingRight: 44, minHeight: 56 },
     compactClose: { position: 'absolute', top: 0, right: 0 },
+    wideCard: { width: '100%', minHeight: 44, borderRadius: 12, paddingVertical: 0, paddingLeft: 12, paddingRight: 44 },
     centered: { textAlign: 'center' },
     fullAction: { alignSelf: 'stretch' },
     title: { color: '#F4E6CC', fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20, marginTop: 6 },

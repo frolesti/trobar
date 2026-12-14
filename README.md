@@ -51,6 +51,27 @@ migracions. Aquestes ordres consulten la base configurada a l'entorn i
 
 ### Mapa i guies de l'app
 
+Els filtres del mapa només apareixen quan hi ha un perfil real amb propietari
+registrat (no pendent de checkout ni marcat `isTestData`). La cerca de
+poblacions, adreces i locals i la descoberta continuen disponibles.
+Cada partit requereix una emissió explícita a `broadcastingMatches` d'un
+d'aquests perfils per activar-ne el filtre al mapa o «Trobar bars» a Partits:
+el pròxim partit no implica una emissió automàtica. No depèn del pla Premium.
+Les dues pantalles escolten els bars en temps real i tornen a desactivar
+les accions si es retira l'última emissió. Es netegen filtres obsolets i la guia
+omet els passos que encara no es poden utilitzar. El calendari i el canvi
+de targeta de partit continuen disponibles sense emissions.
+
+Els avisos inferiors del mapa ocupen l'amplada disponible amb marges simètrics
+i una alçada mínima de 44 punts; els missatges llargs i el text ampliat poden
+créixer sense retallar-se. Les fotos mostren un indicador fins que la imatge
+es carrega, no només mentre es consulten els detalls. Un error o una espera
+de més de 20 segons mostren l'estat de foto no disponible.
+La fitxa descoberta ofereix una sola acció de confirmació. Abans d'escriure
+el report, un segon pas explica el pin grana de confirmació comunitària:
+no verifica el propietari ni anuncia cap emissió concreta. Tornar enrere no
+desa res. L'estat d'èxit reutilitza el logo existent de troBar.
+
 El mapa permet girar i inclinar la vista. A Apple Maps el límit d'apropament
 s'aplica amb `cameraZoomRange` (distància mínima de càmera de 100 m), no amb
 la correcció antiga de regió després del gest que podia restablir el nord.
@@ -357,6 +378,8 @@ accions externes de demostració continuen protegides. En producció no
 s'aplica aquesta previsualització, ni tan sols amb `isTestData=true`.
 La cerca manual combina OSM amb tres consultes de Google amb límits separats:
 bars/pubs, cafeteries i restauració/oci nocturn (fins a 20 per grup).
+Els dos primers grups cerquen per categoria principal: hotels i restaurants
+amb una categoria secundària de bar no poden esgotar-ne la quota.
 Inclou bars esportius, de vins i còctels, cerveseries, cafeteries i restaurants;
 OSM també inclou jardins de cervesa, menjar ràpid i zones de restauració.
 Es mantenen la deduplicació, la memòria cau i el pressupost de 60 peticions
@@ -364,6 +387,14 @@ Google per hora i sessió. Les categories fallides o saturades conserven la marc
 interna de cobertura parcial, sense descartar els resultats de la resta.
 Les fallades de fonts queden als logs, sense avisos tècnics a la interfície;
 si tota la cerca falla, es manté l'avís per tornar-ho a provar.
+
+El cercador de llocs i locals accepta poblacions i adreces de Google sense
+convertir-les en bars. Nominatim no es restringeix a Espanya. Les poblacions
+coincidents entre proveïdors s'unifiquen i els locals d'OSM conserven la seva
+identitat per obrir la fitxa i afegir el pin, igual que els de Google.
+El desplegable diferencia càrrega, absència de coincidències i error amb
+reintent; una font fallida no es presenta com una cerca completa sense resultats.
+Es mantenen els crèdits de cada font i la invalidació de respostes obsoletes.
 
 La descoberta conserva Google Places i OpenStreetMap, sense migrar ni fusionar
 documents remots. Els resultats d'una sessió s'unifiquen per identificador o,
@@ -383,8 +414,6 @@ mapa. Els desplegables es posicionen segons l'alçada real de la barra de cerca,
 també quan els crèdits ocupen més d'una línia. L'atribució nativa del mapa es conserva i, quan ja
 identifica Google Maps, no es duplica. No es traslladen tots els crèdits als
 textos legals: cal respectar les
-Els dos primers grups cerquen per categoria principal: hotels i restaurants
-amb una categoria secundària de bar no poden esgotar-ne la quota.
 [condicions de Google Places](https://developers.google.com/maps/documentation/places/web-service/policies)
 i les [directrius d'OSM](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines).
 
@@ -393,14 +422,6 @@ Si una competició no té partits futurs, ho indica i, en les eliminatòries,
 explica que els nous encreuaments apareixeran quan estiguin confirmats.
 L'absència de partits no es tracta com una prova d'eliminació: les dades
 actuals no proporcionen un estat de participació que permeti afirmar-ho.
-El cercador de llocs i locals accepta poblacions i adreces de Google sense
-convertir-les en bars. Nominatim no es restringeix a Espanya. Les poblacions
-coincidents entre proveïdors s'unifiquen i els locals d'OSM conserven la seva
-identitat per obrir la fitxa i afegir el pin, igual que els de Google.
-El desplegable diferencia càrrega, absència de coincidències i error amb
-reintent; una font fallida no es presenta com una cerca completa sense resultats.
-Es mantenen els crèdits de cada font i la invalidació de respostes obsoletes.
-
 
 El perfil agrupa els enllaços legals en un peu compacte; els crèdits d'icones
 es poden consultar a l'apartat «Crèdits» dels termes del servei.
@@ -868,10 +889,8 @@ Per comprovar el mapa com a client, utilitza una altra sessió o entra com a con
 | PROVA - Terrassa exterior | Barça - Aston Villa, 03/11/2026 | Terrassa + mascotes + wifi + cervesa artesana |
 | PROVA - Accessible Terrassa | Badalona - Barça, 01/11/2026 | Accessible + aire condicionat + múltiples pantalles + aparcament |
 
-La regla existent continua vigent: el pròxim partit global apareix implícitament
-a tots els bars registrats. Per comprovar emissions exclusives, selecciona un
-altre partit; per exemple, Barça - Alavés + projector mostra Pantalles, mentre
-que Barça - Alavés + accessible no ha de donar resultats. Les emissions de la
+Els bars `isTestData` no activen els filtres públics ni la cerca per partit,
+encara que tinguin emissions explícites. Les emissions de la
 taula són les inicials: poden canviar si les edites al panell o si els partits
 deixen de ser futurs. El panell de proves no consulta Google Places ni ofereix
 controls de facturació real.

@@ -50,7 +50,7 @@ export interface Bar {
     source?: 'verified' | 'user_reported';
     /** IDs dels partits que el bar emet explícitament (bars verificats) */
     broadcastingMatches?: string[];
-    /** Si true, el bar normalment fa el Barça → compta per tots els partits */
+    /** Informació general del local; no confirma l'emissió de cap partit concret. */
     usuallyShowsBarca?: boolean;
     /** Identificador del bar a Google Maps o similar */
     googlePlaceId?: string;

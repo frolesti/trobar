@@ -85,6 +85,13 @@ test('shared inline and transient notice visuals filter text and retain accessib
     assert.equal(contentStyle.flexGrow, 0);
     assert.equal(contentStyle.flexShrink, 1);
     assert.equal(compact.props.style[1].maxWidth, '100%');
+    const wide = Notice({ message: 'Cap bar amb aquest partit a prop.', compact: true, fullWidth: true, onDismiss() {} });
+    const wideStyle = Object.assign({}, ...wide.props.style.filter(Boolean));
+    assert.equal(wideStyle.width, '100%');
+    assert.equal(wideStyle.minHeight, 44);
+    assert.equal(wideStyle.paddingVertical, 0);
+    assert.equal(Object.assign({}, ...wide.props.children[0].props.style.filter(Boolean)).flexBasis, 0);
+    assert(!nodes(wide).some(node => node.props.numberOfLines), 'large text and longer errors must wrap instead of truncating');
     const compactStyle = Object.assign({}, ...compact.props.style.filter(Boolean));
     assert.equal(compactStyle.paddingLeft, compactStyle.paddingRight);
     const dismissible = Notice({ message: 'Locals trobats', compact: true, onDismiss() {} });

@@ -34,6 +34,7 @@ test('one yellow action fits beside GPS and systemic toasts sit above it at ever
     assert.equal((source.match(/onPress=\{handleScanToggle\}/g) || []).length, 1);
     assert.doesNotMatch(source, /getMapIcon\('(search|hide)'\)/);
     assert.match(source, /<AlertBannerHost\s+active=\{isFocused\}\s+bottomOffset=\{mapNoticeBottom\}/);
+    assert.match(source, /horizontalInsets=\{\{ left: mapNoticeLeft, right: mapNoticeLeft \}\}\s+fullWidth/);
 });
 
 test('scan results use the systemic bottom toast rather than a second locally rendered notice', () => {
