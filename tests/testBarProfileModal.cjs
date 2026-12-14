@@ -63,6 +63,7 @@ function render({ owner = false, editing = false, reviewForm = false, width = 39
             if (name.endsWith('UserNotice')) return { __esModule: true, default: 'UserNotice' };
             if (name.endsWith('VenuePhotoGallery')) return { __esModule: true, default: 'VenuePhotoGallery' };
             if (name.endsWith('BarReservationAction')) return { __esModule: true, default: 'BarReservationAction' };
+            if (name.endsWith('BarCommunityVotes')) return { __esModule: true, default: 'BarCommunityVotes' };
             if (name.includes('premiumDemoReviewService')) return {};
             if (name.includes('premiumDemoProfiles')) return {
                 enrichPremiumDemoBar: bar => bar, isPremiumDemoBar: () => false,

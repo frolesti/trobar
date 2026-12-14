@@ -22,6 +22,7 @@ import { fetchDemoUserReviews, addDemoUserReview, deleteDemoUserReview } from '.
 import { enrichPremiumDemoBar, isPremiumDemoBar, getPremiumDemoReviews, getPremiumDemoHours, getPremiumDemoBroadcastMatches, isZuritoDevelopmentPreview, ZURITO_PREVIEW_NOTICE } from '../data/premiumDemoProfiles';
 import VenuePhotoGallery from './VenuePhotoGallery';
 import BarReservationAction from './BarReservationAction';
+import BarCommunityVotes from './BarCommunityVotes';
 
 // ── Tipus ──────────────────────────────────────────────
 
@@ -37,6 +38,8 @@ interface BarProfileModalProps {
     embedded?: boolean;
     onReviewStatsChange?: (stats: BarReviewStats) => void;
     matchId?: string;
+    onReportProblem?: () => void;
+    readOnly?: boolean;
 }
 
 const P = {
@@ -66,7 +69,7 @@ const SOCIAL_CONFIG: Record<string, { label: string; icon: string; family: 'feat
 // ── Component ──────────────────────────────────────────
 
 const BarProfileModal: React.FC<BarProfileModalProps> = ({
-    visible, bar: originalBar, placeDetails, allMatches = [], onClose, onNavigate, onRequestLogin, embedded = false, onReviewStatsChange, matchId,
+    visible, bar: originalBar, placeDetails, allMatches = [], onClose, onNavigate, onRequestLogin, embedded = false, onReviewStatsChange, matchId, onReportProblem, readOnly = false,
 }) => {
     const bar = originalBar ? enrichPremiumDemoBar(originalBar) : null;
     const isDemo = isPremiumDemoBar(bar);
@@ -738,6 +741,12 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
 
                     <GoogleRatingSection enabled={bar?.showGoogleRating === true} placeDetails={pd} isDemo={isDemo} />
 
+                    {bar && !isDemo && !bar.isTestData && onReportProblem && <BarCommunityVotes
+                        key={bar.id} barId={bar.id} ownerId={bar.ownerId}
+                        readOnly={readOnly}
+                        onRequestLogin={() => onRequestLogin ? onRequestLogin() : showAlert({ tone: 'info', message: 'Inicia sessió per votar.' })}
+                        onReportProblem={onReportProblem}
+                    />}
                     {/* ── MUR DE RESSENYES (INTERN) ── */}
                     <View testID="trobar-reviews" style={{ marginTop: 24 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>

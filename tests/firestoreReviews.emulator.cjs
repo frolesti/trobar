@@ -4,7 +4,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, setDoc, getDoc, getDocs, collection, updateDoc, deleteDoc, serverTimestamp, getAggregateFromServer, average, count } = require('firebase/firestore');
+const firestore = require('firebase/firestore');
+const { doc, setDoc, getDoc, getDocs, collection, updateDoc, deleteDoc, serverTimestamp, getAggregateFromServer, average, count, writeBatch } = firestore;
+const votesCode = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../app/src/services/barVoteService.ts'), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+function votingService(db) {
+    const exports = {};
+    new Function('require', 'exports', votesCode)(name => {
+        if (name === 'firebase/firestore') return firestore;
+        if (name === '../config/firebase') return { db };
+        throw new Error(`Unexpected dependency ${name}`);
+    }, exports);
+    return exports;
+}
 
 test('Firestore authorizes premium reviews and subscriptions without trusting client aggregates', {
     skip: !process.env.FIRESTORE_EMULATOR_HOST,
@@ -22,6 +35,8 @@ test('Firestore authorizes premium reviews and subscriptions without trusting cl
             const db = context.firestore();
             await setDoc(doc(db, 'bars', 'premium'), { tier: 'premium', ownerId: 'owner' });
             await setDoc(doc(db, 'bars', 'free'), { tier: 'free', ownerId: 'owner' });
+            await setDoc(doc(db, 'bars', 'community'), { name: 'Community venue', source: 'user_reported' });
+            await setDoc(doc(db, 'bars', 'demo'), { tier: 'premium', isTestData: true });
             await setDoc(doc(db, 'bars', 'premium', 'reviews', 'legacy-random-id'), {
                 userId: 'legacy', userName: 'Legacy', rating: 4, comment: 'Original review', createdAt: new Date('2026-01-01'),
             });
@@ -42,6 +57,67 @@ test('Firestore authorizes premium reviews and subscriptions without trusting cl
         const legacy = env.authenticatedContext('legacy').firestore();
         const admin = env.authenticatedContext('admin', { role: 'admin' }).firestore();
         const review = (userId, extra = {}) => ({ userId, userName: 'Visitor', rating: 5, createdAt: serverTimestamp(), ...extra });
+        await t.test('one private vote per account works identically on Premium, free and community bars, including concurrent voters', async () => {
+            const bob = env.authenticatedContext('bob').firestore();
+            const carol = env.authenticatedContext('carol').firestore();
+            for (const barId of ['premium', 'free', 'community']) {
+                const service = votingService(alice);
+                await assertSucceeds(service.saveBarVote(barId, 'alice', 'up'));
+                await assertSucceeds(service.saveBarVote(barId, 'alice', 'up'));
+                const summary = async () => {
+                    const { up, down } = (await getDoc(doc(guest, 'bars', barId, 'voteStats', 'summary'))).data();
+                    return { up, down };
+                };
+                assert.deepEqual(await summary(), { up: 1, down: 0 });
+                await assertSucceeds(service.saveBarVote(barId, 'alice', 'down'));
+                assert.deepEqual(await summary(), { up: 0, down: 1 });
+                await Promise.all([
+                    votingService(bob).saveBarVote(barId, 'bob', 'up'),
+                    votingService(carol).saveBarVote(barId, 'carol', 'up'),
+                ]);
+                assert.deepEqual(await summary(), { up: 2, down: 1 });
+                assert.equal((await getDoc(doc(alice, 'bars', barId, 'votes', 'alice'))).data().choice, 'down');
+                await assertFails(getDoc(doc(bob, 'bars', barId, 'votes', 'alice')));
+                await assertFails(getDoc(doc(guest, 'bars', barId, 'votes', 'alice')));
+                await assertFails(getDocs(collection(alice, 'bars', barId, 'votes')));
+                await assertFails(deleteDoc(doc(alice, 'bars', barId, 'votes', 'alice')));
+                await assertFails(deleteDoc(doc(alice, 'bars', barId, 'voteStats', 'summary')));
+            }
+        });
+        await t.test('votes cannot be forged independently of exact atomic totals or attributed to another account', async () => {
+            const voteRef = doc(alice, 'bars', 'community', 'votes', 'alice');
+            const statsRef = doc(alice, 'bars', 'community', 'voteStats', 'summary');
+            await assertFails(setDoc(voteRef, { choice: 'up', updatedAt: serverTimestamp() }));
+            await assertFails(setDoc(statsRef, { up: 3, down: 0, updatedAt: serverTimestamp() }));
+            for (const [userId, choice, up, down] of [
+                ['alice', 'up', 999, 0],
+                ['alice', 'up', 3, -1],
+                ['alice', 'up', 2.5, 0],
+                ['alice', 'invalid', 2, 1],
+                ['someone-else', 'up', 3, 0],
+                ['alice', 'down', 2, 2],
+            ]) {
+                const batch = writeBatch(alice);
+                batch.set(doc(alice, 'bars', 'community', 'votes', userId), { choice, updatedAt: serverTimestamp() });
+                batch.set(statsRef, { up, down, updatedAt: serverTimestamp() });
+                await assertFails(batch.commit());
+            }
+            const before = (await getDoc(statsRef)).data();
+            assert.equal(before.up, 2);
+            assert.equal(before.down, 1);
+        });
+        await t.test('owners, anonymous sessions, missing venues and demo venues cannot vote, even with raw atomic writes', async () => {
+            const anonymous = env.authenticatedContext('anon', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+            for (const [client, userId, barId] of [
+                [owner, 'owner', 'premium'], [owner, 'owner', 'free'], [guest, 'guest', 'community'],
+                [anonymous, 'anon', 'community'], [alice, 'alice', 'missing'], [alice, 'alice', 'demo'],
+            ]) {
+                const batch = writeBatch(client);
+                batch.set(doc(client, 'bars', barId, 'votes', userId), { choice: 'up', updatedAt: serverTimestamp() });
+                batch.set(doc(client, 'bars', barId, 'voteStats', 'summary'), { up: barId === 'community' ? 3 : 1, down: barId === 'community' ? 1 : 0, updatedAt: serverTimestamp() });
+                await assertFails(batch.commit());
+            }
+        });
         await t.test('support inbox and rate limits cannot be read or written directly by clients', async () => {
             for (const client of [guest, alice, owner]) {
                 await assertFails(getDoc(doc(client, 'contactMessages', 'private-message')));

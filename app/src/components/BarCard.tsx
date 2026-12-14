@@ -40,6 +40,7 @@ export interface BarCardProps {
     tutorialDirectionsRef?: React.Ref<React.ComponentRef<typeof TouchableOpacity>>;
     tutorialConfirmRef?: React.Ref<React.ComponentRef<typeof TouchableOpacity>>;
     confirmationDisabled?: boolean;
+    communityFeedback?: React.ReactNode;
 }
 
 const BarCard: React.FC<BarCardProps> = ({
@@ -47,7 +48,7 @@ const BarCard: React.FC<BarCardProps> = ({
     fallbackIsOpen, distanceText, onNavigate, onClose, onConfirm, onCancel, isSubmitting,
     promotionalText, tier, onProfileOpen, profileHandleHidden, dense = false,
     reviewAvgRating, reviewCount, demo = false, reservationUrl, fullMatchIds, matchId,
-    tutorialNameRef, tutorialDirectionsRef, tutorialConfirmRef, confirmationDisabled = false,
+    tutorialNameRef, tutorialDirectionsRef, tutorialConfirmRef, confirmationDisabled = false, communityFeedback,
 }) => {
     const displayName = name.replace(/\s+\d+$/, '');
     const displayAddress = pd?.formattedAddress || address || 'Adreça no disponible';
@@ -151,6 +152,7 @@ const BarCard: React.FC<BarCardProps> = ({
                     </View>
                 </View>
             )}
+            {verified && communityFeedback}
         </View>
     );
 };

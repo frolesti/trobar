@@ -10,7 +10,7 @@ const compile = source => ts.transpileModule(source, {
 }).outputText;
 const nodes = node => Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : [];
 
-function tutorialHarness({ storage = new Map(), failRead = false, failWrite = false } = {}) {
+function tutorialHarness({ storage = new Map(), failRead = false, failWrite = false, overlay = [0, 0, 390, 844] } = {}) {
     const slots = [], pending = [], frames = new Map(), writes = [], notices = [], navigations = [], prepared = [];
     let cursor = 0, dirty = true, frameId = 0, tree;
     let auth = { user: null, isLoading: false, requiresRegistrationConsent: false };
@@ -75,6 +75,9 @@ function tutorialHarness({ storage = new Map(), failRead = false, failWrite = fa
         for (let attempt = 0; dirty && attempt < 30; attempt++) {
             dirty = false; cursor = 0;
             tree = module.exports.TutorialProvider({ children: null, navigation, route });
+            nodes(tree).find(node => node.props.testID === 'tutorial-overlay').props.ref.current = {
+                measureInWindow: callback => callback(...overlay),
+            };
             pending.splice(0).forEach(effect => effect());
         }
         assert(!dirty, 'tutorial render must settle');
@@ -100,6 +103,8 @@ function tutorialHarness({ storage = new Map(), failRead = false, failWrite = fa
         auth(value, screen = route) { auth = value; route = screen; dirty = true; render(); },
         title() { return nodes(render()).find(node => node.props.accessibilityRole === 'header' && this.visible())?.props.children; },
         visible() { return nodes(render()).find(node => node.type === 'Modal').props.visible; },
+        spotlight() { return nodes(render()).find(node => node.props.testID === 'tutorial-spotlight'); },
+        buttons() { return nodes(render()).filter(node => node.type === 'Button'); },
         click(label) {
             const button = nodes(render()).find(node => node.type === 'Button' && nodes(node).some(child => child.props.children === label));
             assert(button, `missing ${label}`);
@@ -219,6 +224,41 @@ test('coachmarks wait for a moving control to settle before placing the spotligh
     assert.equal(h.notices.length, 0);
 });
 
+test('spotlight follows actual control bounds in modal coordinates without a padded square cutout', async () => {
+    const h = tutorialHarness({ overlay: [10, 24, 370, 800] });
+    h.register('map-search', true, [22, 68, 340, 48]);
+    await h.flush();
+    const spotlight = h.spotlight().props.style.at(-1);
+    assert.deepEqual({ x: spotlight.left, y: spotlight.top, width: spotlight.width, height: spotlight.height },
+        { x: 12, y: 44, width: 340, height: 48 });
+    assert.equal(h.tutorialSpotlightRect({ x: 0, y: -100, width: 100, height: 20 },
+        { x: 0, y: 0, width: 390, height: 844 }), null);
+});
+
+test('account guide shows the actual calendar tab and Matches screen, without unrelated Premium or repeated notification copy', async () => {
+    const h = tutorialHarness({ storage: new Map([['@trobar:tutorial:basic:v1', 'done']]) });
+    h.register('map-search');
+    for (const id of ['profile-details', 'profile-photo', 'profile-notifications', 'profile-display', 'map-calendar-tab', 'matches-categories']) h.register(id);
+    h.auth({ user: { id: 'culer', role: 'user' }, isLoading: false }, 'Map');
+    await h.flush();
+    for (let i = 0; i < 4; i++) { h.click('Següent'); await h.flush(); }
+    assert.equal(h.title(), 'Els partits, a mà');
+    assert.equal(h.navigations.at(-1), 'Map');
+    assert.equal(h.prepared.at(-1), 'map-calendar-tab');
+    h.click('Següent'); await h.flush();
+    assert.equal(h.navigations.at(-1), 'Matches');
+    assert.equal(h.title(), 'Consulta el calendari');
+    assert.equal(h.prepared.at(-1), 'matches-categories');
+    const labels = h.buttons().map(button => nodes(button).map(node => node.props.children).filter(value => typeof value === 'string').join(''));
+    assert.deepEqual(labels, ['Acabar la guia', 'Enrere']);
+    h.click('Enrere'); await h.flush();
+    assert.equal(h.navigations.at(-1), 'Map');
+    h.click('Següent'); await h.flush();
+    h.click('Acabar la guia'); await h.flush();
+    assert.equal(h.visible(), false);
+    assert.equal(h.storage.get(h.tutorialKey('account', 'culer')), 'done');
+    assert(!h.prepared.includes('map-account'));
+});
 test('an interrupted guide is not replayed; only real available venue steps are included', async () => {
     const h = tutorialHarness();
     for (const id of ['map-search', 'map-filters', 'map-discovery', 'map-report', 'map-account']) h.register(id);

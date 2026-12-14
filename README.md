@@ -99,9 +99,21 @@ canviar de partit sense gestos i només apareixen quan hi ha una alternativa,
 sense una columna lateral ni una etiqueta addicional. La targeta davantera
 indica «Proper partit». Les targetes compartides del mapa i de Partits mostren
 la jornada rebuda del proveïdor o la fase eliminatòria, sense inferir-les per
-data o ordre. La sincronització conserva `matchday`; desplegar-la i recuperar
-metadades absents requereix una actuació independent, no es modifica producció
-amb la compilació local.
+data o ordre. La sincronització conserva `matchday`. `node scripts/recoverMatchdays.cjs`
+previsualitza les jornades explícites recuperables; `--apply` escriu només
+aquest camp, amb precondició de versió del document. Compara competició,
+categoria, data i els dos equips, i rebutja identitats ambigües.
+El calendari femení ICS no proporciona jornades i pot enviar hores provisionals.
+La Liga F s'enriqueix amb el calendari oficial de LaLiga: `gameweek.week`
+aporta la jornada i només el camp explícit `time` confirma l'hora, no `date`
+ni `STATUS:CONFIRMED` de l'ICS. Es conserva la procedència de cada dada.
+Les fases de Champions i Copa continuen venint dels proveïdors de fases.
+`node scripts/recoverWomenFixtureMetadata.cjs` previsualitza la reparació
+de jornades i certesa horària dels documents existents. `--apply` modifica
+només els camps previstos amb precondició de versió, sense canviar IDs,
+emissions ni dates quan l'hora no està confirmada. No infereix jornades
+per ordre ni aplica correspondències ambigües o d'altres competicions.
+La compilació de l'app no modifica dades ni desplega la sincronització.
 
 La descoberta exclou comerços com les fleques encara que tinguin una categoria
 secundària de cafeteria. Els resultats són candidats, no locals amb el partit
@@ -130,6 +142,12 @@ per identificador i rol. L'inici ja queda registrat perquè una guia no es
 repeteixi, encara que es tanqui l'app a mig procés. No hi ha botons de repetició.
 Les guies esperen el consentiment legal i els controls disponibles, i no
 creen locals ni dades de demostració.
+El destacat mesura tant el control com l'origen real del modal, sense ampliar
+el requadre artificialment; la màscara comparteix el radi de les cantonades.
+El perfil desplaça la secció activa a la vista i separa les dades de la foto.
+La guia de compte mostra la pestanya Partits i després obre la pantalla real
+del calendari, sense repetir els avisos ni explicar Premium fora de context.
+L'acció principal ocupa tota l'amplada i «Enrere» és una acció terciària.
 
 La confirmació de locals necessita les regles actuals de Firestore: admeten
 els identificadors de Google Places i d'OpenStreetMap sense atorgar propietat
@@ -447,7 +465,21 @@ Les puntuacions i ressenyes mantenen orígens independents:
 - **Demo**: les ressenyes noves es desen només en aquest dispositiu, amb una
   indicació explícita. Mai es presenten com a opinions reals de Google.
 
-Les regles de ressenyes i seguiment són a `firebase/firestore/firestore.rules`.
+La pregunta «S’hi veu el Barça?» és independent de les ressenyes Premium:
+apareix a les targetes dels bars existents, gratuïts, Premium i comunitaris,
+amb dos polzes natius en color i el comptador sota cadascun. Cada compte
+identificat té un únic vot modificable per bar; el propietari i els locals de
+prova en queden exclosos. Un vot negatiu mostra un avís factual només a la
+targeta, sense percentatges, caducitats, canvis de pin ni retirada d'emissions.
+Els vots individuals són privats (`bars/{barId}/votes/{uid}`); només el resum
+`voteStats/summary` és públic. Una transacció actualitza el vot i els increments
+dels dos comptadors, i les regles exigeixen exactament aquests deltes atòmics.
+No s'infereixen vots antics a partir de qui va registrar el local.
+«Informar d’un problema» obre el contacte privat existent amb el local i el
+motiu de l'avís, separat de la votació i conservant el consentiment i la
+confirmació del servidor. Les guies són de només lectura per a la votació.
+
+Les regles de ressenyes, votació i seguiment són a `firebase/firestore/firestore.rules`.
 Cal desplegar-les per habilitar les operacions contra el backend real.
 `npm run test:firestore` les comprova amb l'emulador local (Firebase CLI i Java
 necessaris); no toca el projecte de producció.

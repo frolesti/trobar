@@ -73,6 +73,7 @@ test('competition switches reset rendered history and restore the load-previous 
             if (name === 'expo-status-bar') return { StatusBar: 'StatusBar' };
             if (name.includes('AuthContext')) return { useAuth: () => ({ user: currentUser }) };
             if (name.includes('SplashContext')) return { useScreenLoading: () => {} };
+            if (name.includes('TutorialContext')) return { useTutorialTarget: () => () => {} };
             if (name === 'firebase/firestore') return { collection: () => 'competitions', getDocs: async () => ({ forEach: callback => ['1', '2', '3', '4'].forEach(id => callback({ id, data: () => ({ name: id === '1' ? 'Primera Division' : id === '2' ? 'Champions League' : id === '4' ? "UEFA Women's Champions League" : 'Copa del Rey' }) })) }) };
             if (name.includes('matchService')) return { fetchAllMatches: async () => ({ matches: [champions.at(-1), ...league.slice(1), female] }), subscribeToMatchUpdates: () => () => {}, fetchCompetitionMatches: async ids => ids.includes('2') ? championsUpcoming ? [...champions, ...(ids.includes('4') ? [womensChampions] : [])] : champions.slice(0, -1) : ids.includes('3') ? [] : league, fetchPastMatches: async () => [] };
             if (name.includes('barService')) return { subscribeToBars: callback => { updateBars = callback; callback([]); return () => {}; } };

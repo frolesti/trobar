@@ -103,6 +103,21 @@ included in the efficiency deployment documented above.
 
 ## Configuration
 
+Liga F matchdays come from the official LaLiga `gameweek.week` field.
+Only its explicit `time` field confirms kickoff; a date or ICS
+`STATUS:CONFIRMED` alone does not. The isolated deployment includes
+`womenLeagueData.js` alongside the shared synchronizer.
+To preview existing records before a bounded, version-guarded repair:
+
+```powershell
+node scripts\recoverWomenFixtureMetadata.cjs
+# Writes only the planned metadata fields after explicit authorization.
+node scripts\recoverWomenFixtureMetadata.cjs --apply
+```
+
+The repair preserves document IDs and broadcasts. Unknown kickoff times
+remain unconfirmed rather than displaying midnight placeholders as real times.
+
 Secret Manager secret `MATCH_SYNC_CONFIG` is JSON with these properties:
 
 - `footballDataApiKey`: football-data.org token for FC Barcelona men.

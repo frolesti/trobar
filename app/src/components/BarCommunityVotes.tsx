@@ -1,0 +1,109 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Text from './AppText';
+import AppIcon from './AppIcon';
+import UserNotice from './UserNotice';
+import { EDITORIAL } from '../theme/editorialTheme';
+import { useAuth } from '../context/AuthContext';
+import { BarVote, BarVoteState, saveBarVote, subscribeToBarVotes } from '../services/barVoteService';
+import { getUserFriendlyError } from '../utils/errorHandler';
+
+type Props = {
+    barId: string;
+    ownerId?: string;
+    readOnly?: boolean;
+    onRequestLogin: () => void;
+    onReportProblem: () => void;
+};
+
+export default function BarCommunityVotes({ barId, ownerId, readOnly = false, onRequestLogin, onReportProblem }: Props) {
+    const { user } = useAuth();
+    const isOwner = !!user && user.id === ownerId;
+    const [state, setState] = useState<BarVoteState | null>(null);
+    const [loadError, setLoadError] = useState(false);
+    const [saveError, setSaveError] = useState('');
+    const [attempt, setAttempt] = useState(0);
+    const [saving, setSaving] = useState<BarVote | null>(null);
+    const pending = useRef(false);
+    const generation = useRef(0);
+    useEffect(() => {
+        let current = true;
+        generation.current++;
+        setState(null);
+        setLoadError(false);
+        setSaveError('');
+        setSaving(null);
+        pending.current = false;
+        const stop = subscribeToBarVotes(barId, user?.id, value => {
+            if (current) { setState(value); setLoadError(false); }
+        }, error => {
+            console.info('[BarVotes] Could not load votes', error);
+            if (current) setLoadError(true);
+        });
+        return () => { current = false; generation.current++; stop(); };
+    }, [barId, user?.id, attempt]);
+    const vote = async (choice: BarVote) => {
+        if (readOnly || pending.current || isOwner || loadError || !state) return;
+        if (!user) { onRequestLogin(); return; }
+        if (state.vote === choice) return;
+        const requestGeneration = generation.current;
+        pending.current = true;
+        setSaving(choice);
+        setSaveError('');
+        try {
+            await saveBarVote(barId, user.id, choice);
+        } catch (error) {
+            console.info('[BarVotes] Could not save vote', error);
+            if (generation.current === requestGeneration) setSaveError(getUserFriendlyError(error, 'No hem pogut desar el vot. Torna-ho a provar.'));
+        } finally {
+            if (generation.current === requestGeneration) { pending.current = false; setSaving(null); }
+        }
+    };
+    return <View testID="bar-community-votes" style={styles.section}>
+        <Text style={styles.question}>S’hi veu el Barça?</Text>
+        {loadError ? <View>
+            <UserNotice tone="error" message="No hem pogut carregar els vots." />
+            <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.linkButton}><Text style={styles.link}>Reintentar</Text></TouchableOpacity>
+        </View> : !state ? <ActivityIndicator accessibilityLabel="Carregant vots" color={EDITORIAL.onBackground} /> : <>
+            <View style={styles.votes}>
+                {(['up', 'down'] as const).map(choice => {
+                    const selected = state.vote === choice;
+                    const count = state.summary[choice];
+                    return <View key={choice} style={styles.option}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={choice === 'up' ? 'Aquí sí que es veu el Barça' : 'Aquí no he pogut veure el Barça'}
+                            aria-pressed={selected}
+                            accessibilityState={{ selected, disabled: readOnly || !!saving || isOwner, busy: saving === choice }}
+                            disabled={readOnly || !!saving || isOwner} onPress={() => { void vote(choice); }}
+                            style={[styles.thumbButton, selected && styles.selected]}>
+                            {saving === choice ? <ActivityIndicator color={EDITORIAL.onBackground} /> : <Text allowFontScaling={false} accessible={false} style={styles.thumb}>{choice === 'up' ? '👍' : '👎'}</Text>}
+                        </TouchableOpacity>
+                        <Text accessibilityLabel={`${count} ${count === 1 ? 'vot' : 'vots'} ${choice === 'up' ? 'a favor' : 'en contra'}`} accessibilityLiveRegion="polite" style={styles.count}>{count}</Text>
+                    </View>;
+                })}
+            </View>
+            {state.summary.down > 0 && <View testID="bar-vote-warning" style={styles.warning}>
+                <AppIcon name="alert-circle" size={16} color={EDITORIAL.matchday} />
+                <Text style={styles.warningText}>{state.summary.down === 1 ? 'Una persona indica que aquí no ha pogut veure el Barça.' : `${state.summary.down} persones indiquen que aquí no han pogut veure el Barça.`}</Text>
+            </View>}
+        </>}
+        {!!saveError && <UserNotice tone="error" message={saveError} />}
+        <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: readOnly || !!saving }} disabled={readOnly || !!saving} onPress={onReportProblem} style={styles.linkButton}>
+            <Text style={styles.link}>Informar d’un problema</Text>
+        </TouchableOpacity>
+    </View>;
+}
+
+const styles = StyleSheet.create({
+    section: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: EDITORIAL.borderOnBackground, gap: 8 },
+    question: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 14 },
+    votes: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
+    option: { alignItems: 'center', gap: 4 },
+    thumbButton: { width: 60, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: EDITORIAL.borderOnBackground, alignItems: 'center', justifyContent: 'center' },
+    selected: { borderWidth: 2, borderColor: EDITORIAL.matchday, backgroundColor: 'rgba(255,255,255,0.12)' },
+    thumb: { fontSize: 30, lineHeight: 40 },
+    count: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 13 },
+    warning: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+    warningText: { flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 17 },
+    linkButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    link: { color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 13, textDecorationLine: 'underline' },
+});

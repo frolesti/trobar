@@ -23,7 +23,7 @@ export type RootStackParamList = {
   Matches: undefined;
   Login: undefined;
   Profile: undefined;
-  Contact: undefined;
+  Contact: { bar: { id: string; name: string } } | undefined;
   BarDashboard: { tab?: 'profile' | 'settings' } | undefined;
   ReportBar: { osmBar: OSMBar };
   TermsOfService: undefined;
@@ -96,7 +96,7 @@ export default function AppNavigator() {
           component={ProfileScreen} 
           options={{ title: 'troBar' }}
         />
-        <Stack.Screen name="Contact" component={ContactScreen} options={{ title: 'troBar - Contacte' }} />
+        <Stack.Screen name="Contact" component={ContactScreen} getId={({ params }) => params?.bar?.id ?? 'general'} options={{ title: 'troBar - Contacte' }} />
         <Stack.Screen 
           name="BarDashboard" 
           component={BarDashboardScreen} 

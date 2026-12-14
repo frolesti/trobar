@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, BackHandler, KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PremiumProfileSlider from './PremiumProfileSlider';
 import { EDITORIAL } from '../theme/editorialTheme';
@@ -12,6 +12,7 @@ type Props = {
     collapsedLeft: number;
     collapsedWidth: number;
     collapsedHeight: number;
+    maxCollapsedHeight?: number;
     expanded: boolean;
     onExpandedChange: (expanded: boolean) => void;
     onCollapsedHeightChange: (height: number) => void;
@@ -37,7 +38,7 @@ export function sheetDestination(progress: number, vy: number) {
 
 export default function PremiumBarSheet({
     name, screenWidth, screenHeight, collapsedTop, collapsedLeft, collapsedWidth, collapsedHeight,
-    expanded, onExpandedChange, onCollapsedHeightChange, compactContent, renderExpanded,
+    expanded, onExpandedChange, onCollapsedHeightChange, compactContent, renderExpanded, maxCollapsedHeight,
     expandable = true, triangleLeft, triangleTop, triangleBelow = false,
     layoutReady = true, tutorialProfileRef,
 }: Props) {
@@ -124,6 +125,7 @@ export default function PremiumBarSheet({
                     left: progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedLeft, (screenWidth - expandedWidth) / 2] }),
                     width: progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedWidth, expandedWidth] }),
                     height: presenting ? progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedHeight, screenHeight - expandedTop] }) : undefined,
+                    maxHeight: presenting ? undefined : maxCollapsedHeight,
                     backgroundColor: EDITORIAL.background, borderWidth: 2, borderColor: expandable ? EDITORIAL.matchday : EDITORIAL.borderOnBackground,
                     borderRadius: 12, overflow: 'hidden',
                     ...Platform.select({
@@ -160,10 +162,13 @@ export default function PremiumBarSheet({
                         position: presenting ? 'absolute' : 'relative', top: presenting ? 28 : undefined,
                         left: presenting ? 12 : undefined, right: presenting ? 12 : undefined,
                         marginHorizontal: presenting ? 0 : 12, paddingBottom: 12,
+                        flexShrink: 1,
                         opacity: progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }),
                     }}
                 >
-                    {compactContent}
+                    <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={{ flexShrink: 1 }}>
+                        {compactContent}
+                    </ScrollView>
                 </Animated.View>
                 {presenting && (
                     <Animated.View

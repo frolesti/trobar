@@ -7,7 +7,7 @@ const React = require('react');
 
 const nodes = node => Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : [];
 const text = node => Array.isArray(node) ? node.map(text).join('') : node?.props ? (node.props.message || '') + text(node.props.children) : typeof node === 'string' || typeof node === 'number' ? String(node) : '';
-function harness(authenticated = true) {
+function harness(authenticated = true, bar) {
     const slots = [], calls = [];
     let index = 0, ids = 0, fail = false, release = null;
     const hooks = { ...React,
@@ -24,7 +24,7 @@ function harness(authenticated = true) {
             Platform: { OS: 'web' }, StyleSheet: { create: value => value },
         };
         if (name === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
-        if (name === '@react-navigation/native') return { useNavigation: () => ({ navigate: route => calls.push(route) }) };
+        if (name === '@react-navigation/native') return { useNavigation: () => ({ navigate: route => calls.push(route) }), useRoute: () => ({ params: bar ? { bar } : undefined }) };
         if (name === 'expo-status-bar') return { StatusBar: 'StatusBar' };
         if (name === 'expo-constants') return { __esModule: true, default: { expoConfig: { version: '1.0.0' } } };
         if (name === 'expo-crypto') return { randomUUID: () => `uuid-${++ids}` };
@@ -105,4 +105,18 @@ test('contact blocks duplicate taps while sending and only confirms after backen
     resume();
     await first;
     assert(ui.text().includes('Consulta enviada'));
+});
+
+test('venue problem reports use the existing private support channel with exact venue and selected reason', async () => {
+    const ui = harness(true, { id: 'bar-123', name: 'Bar del carrer' });
+    assert(ui.text().includes('Informar d’un problema'));
+    assert(ui.text().includes('Bar del carrer'));
+    ui.button('El local ha tancat').props.onPress();
+    ui.consent().props.onPress();
+    await ui.button('Enviar avís').props.onPress();
+    assert.equal(ui.calls.length, 1);
+    assert.equal(ui.calls[0].kind, 'issue');
+    assert.match(ui.calls[0].message, /Identificador: bar-123/);
+    assert.match(ui.calls[0].message, /Motiu: El local ha tancat/);
+    assert(ui.text().includes('Avís enviat'));
 });

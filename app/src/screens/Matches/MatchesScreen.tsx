@@ -22,6 +22,7 @@ import { confirmedBroadcastMatchIds } from '../../utils/matchBroadcast';
 import { previousMatchPage } from '../../utils/matchHistory';
 import { Image } from 'expo-image';
 import { competitionFamily, COMPETITION_FILTERS, CompetitionFamily } from '../../utils/competition';
+import { useTutorialTarget } from '../../context/TutorialContext';
 
 const MATCHES_COLORS = {
     page: EDITORIAL.granaDeep,
@@ -150,6 +151,8 @@ const MatchesScreen = ({ navigation }: Props) => {
 
     // --- MANTENIMENT DE SCROLL PER A CÀRREGA DE PARTITS PASSATS ---
     const flatListRef = useRef<FlatList>(null);
+    const categoriesTarget = useTutorialTarget('matches-categories', isFocused && !loading && !competitionLoading,
+        () => flatListRef.current?.scrollToOffset({ offset: 0, animated: false }), true, 0);
     const previousContentHeightRef = useRef<number>(0);
     const previousScrollOffsetRef = useRef<number>(0);
     const scrollAdjustRef = useRef<{ offset: number; height: number } | null>(null);
@@ -405,7 +408,7 @@ const MatchesScreen = ({ navigation }: Props) => {
                     <AppIcon name="arrow-forward" size={22} color={MATCHES_COLORS.text} />
                 </TouchableOpacity>
             </View>
-            <View style={{ height: 54, backgroundColor: MATCHES_COLORS.header }}>
+            <View ref={categoriesTarget} collapsable={false} style={{ height: 54, backgroundColor: MATCHES_COLORS.header }}>
                 <ScrollView 
                     horizontal 
                     showsHorizontalScrollIndicator={false}

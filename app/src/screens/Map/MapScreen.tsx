@@ -52,6 +52,7 @@ import BarCard from '../../components/BarCard';
 import BarListItem from '../../components/BarListItem';
 
 import BarProfileModal from '../../components/BarProfileModal';
+import BarCommunityVotes from '../../components/BarCommunityVotes';
 import PremiumBarSheet from '../../components/PremiumBarSheet';
 
 
@@ -2041,6 +2042,8 @@ const MapScreen = () => {
     const reportTarget = useTutorialTarget('map-report', mapTutorialReady && tutorialDiscovery === 'ready'
         && (!tutorialDiscoveredBar || (selectedDiscoveredBar?.id === tutorialDiscoveredBar.id && venueMeasurement?.id === selectedVenueId && (isDesktop || barCardAnchorY != null))), () => prepareMapTutorial('map-report'));
     const accountTarget = useTutorialTarget('map-account', mapTutorialReady, () => prepareMapTutorial('map-account'));
+    const calendarTabTarget = useTutorialTarget('map-calendar-tab', mapTutorialReady && !!user,
+        () => prepareMapTutorial('map-calendar-tab'));
     const mapTarget = useTutorialTarget('map-area', mapTutorialReady);
 
     useEffect(() => {
@@ -2100,6 +2103,13 @@ const MapScreen = () => {
             return (
 
                 <BarCard
+                    communityFeedback={!isPremiumDemoBar(selectedBar) && !selectedBar.isTestData && <BarCommunityVotes
+                        key={selectedBar.id}
+                        barId={selectedBar.id} ownerId={selectedBar.ownerId}
+                        readOnly={tutorialKind !== null}
+                        onRequestLogin={() => navigation.navigate('Login')}
+                        onReportProblem={() => navigation.navigate('Contact', { bar: { id: selectedBar.id, name: selectedBar.name } })}
+                    />}
                     tutorialNameRef={barTarget}
                     tutorialDirectionsRef={directionsTarget}
 
@@ -2988,7 +2998,7 @@ const MapScreen = () => {
 
                         }}>
 
-                        <TouchableOpacity
+                        <TouchableOpacity ref={calendarTabTarget}
 
                             style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}
 
@@ -3140,6 +3150,7 @@ const MapScreen = () => {
                     collapsedLeft={isDesktop ? 16 : 12}
                     collapsedWidth={isDesktop ? 368 : width - 24}
                     collapsedHeight={venueCardHeight}
+                    maxCollapsedHeight={isDesktop ? height - 24 : availableBottom - minimumCardTop}
                     expanded={showBarProfile}
                     onExpandedChange={setShowBarProfile}
                     onCollapsedHeightChange={measuredHeight => {
@@ -3160,6 +3171,11 @@ const MapScreen = () => {
                             onClose={() => setShowBarProfile(false)}
                             onNavigate={() => openExternalMaps(selectedBar)}
                             onReviewStatsChange={setSelectedBarReviewStats}
+                            readOnly={tutorialKind !== null}
+                            onReportProblem={() => {
+                                setShowBarProfile(false);
+                                navigation.navigate('Contact', { bar: { id: selectedBar.id, name: selectedBar.name } });
+                            }}
                             onRequestLogin={() => {
                                 setShowBarProfile(false);
                                 navigation.navigate('Login');

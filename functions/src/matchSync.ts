@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { applyCupRecord, cupSource, cupTeamKey, fetchCupRecords, matchingCupRecord } from './cupData';
 import { fetchStageRecords, matchingStageRecord, normalizeStage, stageSource } from './stageData';
 import { supercopaFixtures } from './supercopa';
+import { fetchWomenLeagueRecords, matchingWomenLeagueRecord } from './womenLeagueData';
 
 export interface SyncConfig {
     footballDataApiKey: string;
@@ -30,6 +31,9 @@ export interface Fixture {
     group?: string | null;
     round?: string;
     matchday?: number;
+    matchdaySource?: string;
+    matchdaySourceEventId?: string;
+    timeSource?: string;
     timeConfirmed?: boolean;
     scoreSource?: 'espn-cup';
     sourceUrl?: string;
@@ -100,10 +104,29 @@ export function parseCalendar(text: string, category: Category): Fixture[] {
             ...(/\b(?:jornada|matchday|round)\s*[:.]?\s*(\d{1,2})\b/i.test(details) ? {
                 matchday: Number(details.match(/\b(?:jornada|matchday|round)\s*[:.]?\s*(\d{1,2})\b/i)![1]),
             } : {}),
-            timeConfirmed: !(event.start as Date & { dateOnly?: boolean }).dateOnly,
+            timeConfirmed: !(event.start as Date & { dateOnly?: boolean }).dateOnly
+                && !(event.start.getUTCHours() === 0 && event.start.getUTCMinutes() === 0)
+                && (competition.id !== 'ics_ligaf' || !!score),
         });
     }
     return fixtures;
+}
+
+export async function supplementWomenLeague(fixtures: Fixture[]): Promise<void> {
+    const pending = fixtures.filter(fixture => fixture.category === 'femenino' && /^liga f(?:\b|$)/i.test(fixture.competition.name));
+    if (!pending.length) return;
+    const records = await fetchWomenLeagueRecords();
+    for (const fixture of pending) {
+        const record = matchingWomenLeagueRecord(fixture.utcDate, fixture.homeTeam.name, fixture.awayTeam.name, records);
+        if (!record) continue;
+        fixture.matchday = record.matchday;
+        fixture.matchdaySource = 'laliga';
+        fixture.matchdaySourceEventId = record.eventId;
+        fixture.timeConfirmed = record.timeConfirmed;
+        fixture.timeSource = 'laliga';
+        fixture.sourceUrl = record.sourceUrl;
+        if (record.timeConfirmed) fixture.utcDate = record.date;
+    }
 }
 
 export function resultUpdate(fixture: Fixture, previous: admin.firestore.DocumentData = {}) {
@@ -313,6 +336,10 @@ export async function syncMatches(db: admin.firestore.Firestore, config: SyncCon
                 const fixtures = loaded.filter(isBarcelonaFixture);
                 if (fixtures.length !== loaded.length) console.warn('Excluded non-Barcelona fixtures', { source, count: loaded.length - fixtures.length });
                 if (source.endsWith('-calendar')) {
+                    if (source === 'women-calendar') {
+                        try { await supplementWomenLeague(fixtures); }
+                        catch (error) { errors.push('women-league'); console.error('Official women league provider failed', error); }
+                    }
                     try { await supplementCups(db, fixtures, source === 'men-calendar' ? 'masculino' : 'femenino'); }
                     catch (error) { errors.push(`${source}-cups`); console.error('Cup provider failed', error); }
                 }
@@ -409,7 +436,9 @@ async function persistFixtures(db: admin.firestore.Firestore, fixtures: Fixture[
                 ...(fixture.group ? { group: fixture.group } : {}),
                 ...(fixture.round ? { round: fixture.round } : {}),
                 ...(Number.isInteger(fixture.matchday) && fixture.matchday! > 0 ? { matchday: fixture.matchday } : {}),
+                ...(fixture.matchdaySource ? { matchdaySource: fixture.matchdaySource, matchdaySourceEventId: fixture.matchdaySourceEventId } : {}),
                 ...(fixture.timeConfirmed !== undefined ? { timeConfirmed: fixture.timeConfirmed } : {}),
+                ...(fixture.timeSource ? { timeSource: fixture.timeSource } : {}),
                 ...(fixture.sourceUrl ? { sourceUrl: fixture.sourceUrl } : {}),
                 apiId: fixture.id,
             };

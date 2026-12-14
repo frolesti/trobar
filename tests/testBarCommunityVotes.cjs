@@ -1,0 +1,176 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ts = require('typescript');
+const React = require('react');
+const nodes = node => Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : [];
+const text = node => Array.isArray(node) ? node.map(text).join('') : node?.props ? (node.props.message || '') + text(node.props.children) : ['string', 'number'].includes(typeof node) ? String(node) : '';
+function load(file, importer) {
+    const module = { exports: {} };
+    vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve(file), 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true },
+    }).outputText, { module, exports: module.exports, require: importer, console: { info() {} } });
+    return module.exports;
+}
+function harness({ user = { id: 'alice' }, ownerId, readOnly = false, initial = { summary: { up: 3, down: 0 }, vote: null }, save = async () => {} } = {}) {
+    const slots = [], effects = [], calls = [], subscriptions = [];
+    let index = 0, dirty = false;
+    const props = { barId: 'bar', ownerId, readOnly, onRequestLogin: () => calls.push('login'), onReportProblem: () => calls.push('report') };
+    const hooks = { ...React,
+        useState(initial) {
+            const i = index++;
+            if (!(i in slots)) slots[i] = initial;
+            return [slots[i], value => {
+                const next = typeof value === 'function' ? value(slots[i]) : value;
+                if (!Object.is(next, slots[i])) { slots[i] = next; dirty = true; }
+            }];
+        },
+        useRef(initial) { const i = index++; return slots[i] || (slots[i] = { current: initial }); },
+        useEffect(effect, deps) {
+            const i = index++;
+            const old = slots[i];
+            if (!old || deps.some((value, j) => value !== old.deps[j])) {
+                slots[i] = { deps };
+                effects.push(() => { old?.cleanup?.(); slots[i].cleanup = effect(); });
+            }
+        },
+    };
+    const Component = load('../app/src/components/BarCommunityVotes.tsx', name => {
+        if (name === 'react') return hooks;
+        if (name === 'react-native') return { View: 'View', TouchableOpacity: 'Button', ActivityIndicator: 'Spinner', StyleSheet: { create: value => value } };
+        if (name.includes('AuthContext')) return { useAuth: () => ({ user }) };
+        if (name.includes('editorialTheme')) return { EDITORIAL: {} };
+        if (name.includes('errorHandler')) return { getUserFriendlyError: () => 'No hem pogut desar el vot.' };
+        if (name.includes('barVoteService')) return {
+            subscribeToBarVotes(barId, uid, next, error) {
+                const subscription = { barId, uid, next, error, stopped: false };
+                subscriptions.push(subscription);
+                if (initial) next(initial);
+                return () => { subscription.stopped = true; };
+            },
+            saveBarVote: async (...args) => { calls.push(args); await save(...args); },
+        };
+        return { __esModule: true, default: name.endsWith('AppText') ? 'Text' : name.endsWith('UserNotice') ? 'Notice' : 'Icon' };
+    }).default;
+    function render() {
+        let tree, iterations = 0;
+        do {
+            assert(++iterations < 10, 'render must settle');
+            index = 0; dirty = false;
+            tree = Component(props);
+            effects.splice(0).forEach(effect => effect());
+        } while (dirty);
+        return tree;
+    }
+    return {
+        calls, props, subscriptions, render,
+        button: label => nodes(render()).find(node => node.type === 'Button' && (node.props.accessibilityLabel === label || text(node) === label)),
+        emit: value => subscriptions.at(-1).next(value),
+        unmount: () => slots.forEach(slot => slot?.cleanup?.()),
+    };
+}
+const up = 'Aquí sí que es veu el Barça', down = 'Aquí no he pogut veure el Barça';
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test('thumbs are accessible, show counts below and guests without an owner get the sign-in action', () => {
+    const guest = harness({ user: null });
+    const button = guest.button(up);
+    assert.equal(button.props.disabled, false);
+    button.props.onPress();
+    assert.deepEqual(guest.calls, ['login']);
+    const options = nodes(guest.render()).filter(node => node.type === 'View' && nodes(node).some(child => child.props.accessibilityLabel === up));
+    const option = options.at(-1);
+    assert.equal(option.props.children[0].type, 'Button');
+    assert.equal(option.props.children[1].props.children, 3);
+    assert(text(guest.render()).includes('👍'));
+    assert(text(guest.render()).includes('👎'));
+});
+
+test('votes block duplicate taps, retain old totals on failure and explicitly offer retry through the same buttons', async () => {
+    let reject;
+    const ui = harness({ save: () => new Promise((_, no) => { reject = no; }) });
+    const button = ui.button(down);
+    button.props.onPress();
+    button.props.onPress();
+    assert.equal(ui.calls.length, 1);
+    assert.equal(ui.button(up).props.disabled, true);
+    reject(new Error('offline'));
+    await flush();
+    assert.equal(ui.button(up).props.disabled, false);
+    assert(text(ui.render()).includes('No hem pogut desar el vot.'));
+    assert(!nodes(ui.render()).some(node => node.props.testID === 'bar-vote-warning'));
+    ui.emit({ summary: { up: 2, down: 1 }, vote: 'down' });
+    assert.equal(ui.button(down).props.accessibilityState.selected, true);
+    assert.equal(ui.button(down).props['aria-pressed'], true);
+    ui.button(down).props.onPress();
+    assert.equal(ui.calls.length, 1);
+    assert(nodes(ui.render()).some(node => node.props.testID === 'bar-vote-warning'));
+    ui.button('Informar d’un problema').props.onPress();
+    assert.equal(ui.calls.at(-1), 'report');
+});
+
+test('owners and read-only tutorials cannot vote; a failed load is not presented as zero votes', () => {
+    for (const options of [{ ownerId: 'alice' }, { readOnly: true }]) {
+        const ui = harness(options);
+        assert.equal(ui.button(up).props.disabled, true);
+        ui.button(up).props.onPress();
+        assert.equal(ui.calls.length, 0);
+    }
+    const ui = harness({ initial: null });
+    assert.equal(ui.button(up), undefined);
+    ui.subscriptions[0].error(new Error('permission denied'));
+    assert(text(ui.render()).includes('No hem pogut carregar els vots.'));
+    ui.button('Reintentar').props.onPress();
+    ui.render();
+    assert.equal(ui.subscriptions[0].stopped, true);
+    assert.equal(ui.subscriptions.length, 2);
+});
+
+test('a late vote failure from another venue cannot change the active card', async () => {
+    let reject;
+    const ui = harness({ save: () => new Promise((_, no) => { reject = no; }) });
+    ui.button(up).props.onPress();
+    ui.props.barId = 'another-bar';
+    ui.render();
+    reject(new Error('late failure'));
+    await flush();
+    assert(!text(ui.render()).includes('No hem pogut desar el vot.'));
+    assert.equal(ui.button(up).props.disabled, false);
+    assert.equal(ui.subscriptions[0].stopped, true);
+    ui.unmount();
+    assert.equal(ui.subscriptions[1].stopped, true);
+});
+
+test('live data waits for the private vote and never clears a stream error with an unrelated aggregate update', () => {
+    const listeners = [], received = [], errors = [];
+    const service = load('../app/src/services/barVoteService.ts', name => {
+        if (name.includes('config/firebase')) return { db: {} };
+        if (name === 'firebase/firestore') return {
+            doc: (_, ...parts) => parts.join('/'),
+            onSnapshot(ref, next, error) {
+                const listener = { ref, next, error, stopped: false };
+                listeners.push(listener);
+                return () => { listener.stopped = true; };
+            },
+        };
+        throw new Error(`Unexpected dependency ${name}`);
+    });
+    const stop = service.subscribeToBarVotes('bar', 'alice', state => received.push(state), error => errors.push(error));
+    const snapshot = data => ({ exists: () => data !== null, data: () => data });
+    listeners[0].next(snapshot({ up: 4, down: 1 }));
+    assert.equal(received.length, 0);
+    listeners[1].next(snapshot({ choice: 'up' }));
+    assert.equal(received[0].vote, 'up');
+    listeners[1].error(new Error('private vote unavailable'));
+    listeners[0].next(snapshot({ up: 5, down: 1 }));
+    assert.equal(received.length, 1);
+    assert.equal(errors.length, 1);
+    stop();
+    assert(listeners.every(listener => listener.stopped));
+    service.subscribeToBarVotes('other-bar', undefined, state => received.push(state), error => errors.push(error));
+    listeners[2].next(snapshot(null));
+    assert.equal(received[1].summary.up, 0);
+    listeners[2].next(snapshot({ up: -1, down: 0 }));
+    assert.equal(errors.length, 2);
+});

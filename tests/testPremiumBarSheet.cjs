@@ -32,7 +32,7 @@ function harness() {
         }
     }
     const native = {
-        View: 'View', TouchableOpacity: 'TouchableOpacity', KeyboardAvoidingView: 'KeyboardAvoidingView',
+        View: 'View', TouchableOpacity: 'TouchableOpacity', KeyboardAvoidingView: 'KeyboardAvoidingView', ScrollView: 'ScrollView',
         Platform: { OS: 'web', select: options => options.web }, StyleSheet: { absoluteFill: {} },
         AccessibilityInfo: { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }) },
         BackHandler: { addEventListener: () => ({ remove() {} }) },
