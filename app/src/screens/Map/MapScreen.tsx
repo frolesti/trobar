@@ -2104,6 +2104,7 @@ const MapScreen = () => {
 
                 <BarCard
                     communityFeedback={!isPremiumDemoBar(selectedBar) && !selectedBar.isTestData && <BarCommunityVotes
+                        mapCard
                         key={selectedBar.id}
                         barId={selectedBar.id} ownerId={selectedBar.ownerId}
                         readOnly={tutorialKind !== null}

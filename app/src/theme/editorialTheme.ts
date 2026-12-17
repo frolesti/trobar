@@ -21,6 +21,8 @@ export const EDITORIAL = {
     onBackground: '#FFFFFF',
     onBackgroundMuted: '#F0CDD9',
     borderOnBackground: 'rgba(255,255,255,0.3)',
+    // Functional outlines only; decorative separators keep borderOnBackground.
+    controlOnBackground: 'rgba(255,255,255,0.65)',
     matchCard: '#96003E',
     matchDate: '#850037',
     masculine: '#8C003B',

@@ -1,5 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator } from 'react-native';
+import Text from './AppText';
+import TouchableOpacity from './AppAction';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { EDITORIAL } from '../theme/editorialTheme';
 import { PlaceDetails } from '../services/placesService';
@@ -64,7 +66,7 @@ const BarCard: React.FC<BarCardProps> = ({
                 <PremiumProfileSlider name={displayName} onOpen={onProfileOpen} />
             )}
             <View ref={tutorialNameRef} collapsable={false} testID="venue-card-header" style={{ minHeight: 44, justifyContent: 'center', marginBottom: dense ? 4 : 6, paddingRight: 48 }}>
-                <Text accessibilityRole="header" numberOfLines={2} style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: dense ? 17 : 20, lineHeight: dense ? 20 : 24 }}>
+                <Text accessibilityRole="header" style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: dense ? 17 : 20, lineHeight: dense ? 20 : 24 }}>
                     {displayName}
                 </Text>
                 {close && (
@@ -85,7 +87,9 @@ const BarCard: React.FC<BarCardProps> = ({
                     )}
                     {demo && <Text style={{ color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 10 }}>DEMO</Text>}
                     {openStatus != null && !loadingPlaceDetails && (
-                        <Text style={{ color: EDITORIAL.onBackground, borderWidth: 1, borderColor: EDITORIAL.borderOnBackground, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 14 }}>
+                        <Text style={verified
+                            ? { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 }
+                            : { color: EDITORIAL.onBackground, borderWidth: 1, borderColor: EDITORIAL.borderOnBackground, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 14 }}>
                             {openStatus ? 'Obert' : 'Tancat'}
                         </Text>
                     )}
@@ -107,34 +111,33 @@ const BarCard: React.FC<BarCardProps> = ({
                 <View style={{ minWidth: 0, gap: 4 }}>
                     <View style={{ minHeight: 32, flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
                         <Feather name="map-pin" size={14} color={EDITORIAL.onBackground} style={{ marginTop: 1 }} />
-                        <Text numberOfLines={2} accessibilityLabel={displayAddress} style={{ flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 13, lineHeight: 18 }}>{displayAddress}</Text>
+                        <Text accessibilityLabel={displayAddress} style={{ flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 13, lineHeight: 18 }}>{displayAddress}</Text>
                     </View>
                     {distanceText && (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Feather name="clock" size={14} color={EDITORIAL.onBackground} />
-                            <Text numberOfLines={1} style={{ flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16 }}>{distanceText}</Text>
+                            <Text style={{ flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16 }}>{distanceText}</Text>
                         </View>
                     )}
                 </View>
             </View>
             {isPremium && promotionalText && (
                 <View style={{ borderLeftWidth: 3, borderLeftColor: EDITORIAL.matchday, paddingLeft: 8, marginBottom: dense ? 6 : 8 }}>
-                    <Text numberOfLines={2} accessibilityLabel={promotionalText} style={{ color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16 }}>{promotionalText}</Text>
+                    <Text accessibilityLabel={promotionalText} style={{ color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16 }}>{promotionalText}</Text>
                 </View>
             )}
+            {hasReservation && <BarReservationAction mapCard bar={{ tier, reservationUrl, fullMatchIds }} matchId={matchId} demo={demo} />}
+            {verified && communityFeedback}
             {verified ? (
-                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-                {hasReservation && <View style={{ flex: 1 }}><BarReservationAction bar={{ tier, reservationUrl, fullMatchIds }} matchId={matchId} demo={demo} /></View>}
                 <TouchableOpacity
                     ref={tutorialDirectionsRef}
                     accessibilityRole="button"
                     accessibilityLabel={`Com arribar a ${displayName}`}
                     onPress={onNavigate}
-                    style={{ flex: 1, minHeight: 48, backgroundColor: EDITORIAL.onBackground, borderRadius: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}
+                    style={{ minHeight: 48, backgroundColor: EDITORIAL.onBackground, borderRadius: 6, alignItems: 'center', justifyContent: 'center', padding: 12 }}
                 >
-                    <Text style={{ color: EDITORIAL.background, fontFamily: EDITORIAL.fontBold, fontSize: 14 }}>Com arribar-hi</Text>
+                    <Text style={{ flexShrink: 1, textAlign: 'center', color: EDITORIAL.background, fontFamily: EDITORIAL.fontBold, fontSize: 14 }}>Com arribar-hi</Text>
                 </TouchableOpacity>
-                </View>
             ) : (
                 <View testID="venue-card-report">
                     <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 18, marginBottom: dense ? 6 : 8 }}>Es poden veure partits aquí?</Text>
@@ -152,7 +155,6 @@ const BarCard: React.FC<BarCardProps> = ({
                     </View>
                 </View>
             )}
-            {verified && communityFeedback}
         </View>
     );
 };

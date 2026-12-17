@@ -15,6 +15,8 @@ function renderBarCard(tier, overrides = {}) {
         exports: moduleStub.exports,
         require: name => {
             if (name === 'react') return React;
+            if (name.endsWith('AppText')) return { __esModule: true, default: 'Text' };
+            if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
             if (name === 'react-native') return Object.fromEntries(['View', 'Text', 'TouchableOpacity', 'Image', 'ScrollView', 'ActivityIndicator'].map(value => [value, value]));
             if (name === '@expo/vector-icons') return { Feather: 'Feather', MaterialCommunityIcons: 'MaterialCommunityIcons' };
             if (name.endsWith('sketchTheme')) return { sketchShadow: () => ({}) };
@@ -50,9 +52,28 @@ function renderBarCard(tier, overrides = {}) {
     return { nodes, calls, text: nodes.filter(node => typeof node === 'string').join(' ') };
 }
 
+test('registered map cards keep one voting section; unconfirmed venues keep registration instead', () => {
+    const communityFeedback = React.createElement('BarCommunityVotes');
+    for (const tier of ['free', 'premium']) {
+        for (const verified of [true, false]) {
+            const { nodes } = renderBarCard(tier, { verified, communityFeedback });
+            assert.equal(nodes.filter(node => node.type === 'BarCommunityVotes').length, verified ? 1 : 0);
+            const directions = nodes.filter(node => node.props?.accessibilityLabel === 'Com arribar a Bar del barri');
+            assert.equal(directions.length, verified ? 1 : 0);
+            const status = nodes.find(node => node.props?.children === 'Obert');
+            assert.equal(status.props.style.borderWidth ?? 0, verified ? 0 : 1);
+            if (verified) {
+                assert(nodes.indexOf(communityFeedback) < nodes.indexOf(directions[0]));
+                assert.equal(nodes.filter(node => node.type === 'TouchableOpacity').at(-1), directions[0]);
+            }
+        }
+    }
+});
+
 test('premium map card forwards the chosen match and capacity state to its reservation action', () => {
     const card = renderBarCard('premium', { reservationUrl: 'https://bar.example/reservar', fullMatchIds: ['match'], matchId: 'match' });
     const action = card.nodes.find(node => node.type === 'BarReservationAction');
+    assert.equal(action.props.mapCard, true);
     assert.equal(action.props.matchId, 'match');
     assert.deepEqual(action.props.bar.fullMatchIds, ['match']);
     assert.equal(action.props.bar.reservationUrl, 'https://bar.example/reservar');
@@ -61,7 +82,7 @@ test('premium map card forwards the chosen match and capacity state to its reser
 
 test('discovered, free and premium profiles share the header and details template with profile-specific actions', () => {
     for (const [tier, verified] of [['free', false], ['free', true], ['premium', true]]) {
-        const card = renderBarCard(tier, { verified });
+        const card = renderBarCard(tier, verified ? { verified } : { verified, onClose: undefined });
         for (const id of ['venue-card-header', 'venue-card-status', 'venue-card-details']) {
             assert.equal(card.nodes.filter(node => node.props?.testID === id).length, 1);
         }
@@ -71,12 +92,12 @@ test('discovered, free and premium profiles share the header and details templat
         assert.equal(card.text.includes('Com arribar-hi'), verified);
         if (!verified) {
             const primary = card.nodes.find(node => node.type === 'TouchableOpacity' && node.props.onPress && node.props.style.backgroundColor === '#FFFFFF');
-            const secondary = card.nodes.find(node => node.type === 'TouchableOpacity' && node.props.style.borderWidth === 1);
+            const secondary = card.nodes.find(node => node.props?.accessibilityLabel === 'Tancar la fitxa de Bar del barri');
             assert(primary && secondary);
             primary.props.onPress();
             secondary.props.onPress();
             assert.deepEqual(card.calls, ['confirm', 'cancel']);
-            assert(primary.props.style.minHeight >= 44 && secondary.props.style.minHeight >= 44);
+            assert(primary.props.style.minHeight >= 44 && secondary.props.style.height >= 44 && secondary.props.style.width >= 44);
         }
     }
 });

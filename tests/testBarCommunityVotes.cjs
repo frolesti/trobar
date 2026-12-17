@@ -38,7 +38,8 @@ function harness({ user = { id: 'alice' }, ownerId, readOnly = false, initial = 
     };
     const Component = load('../app/src/components/BarCommunityVotes.tsx', name => {
         if (name === 'react') return hooks;
-        if (name === 'react-native') return { View: 'View', TouchableOpacity: 'Button', ActivityIndicator: 'Spinner', StyleSheet: { create: value => value } };
+        if (name === 'react-native') return { Platform: { OS: 'web' }, View: 'View', TouchableOpacity: 'Button', ActivityIndicator: 'Spinner', StyleSheet: { create: value => value } };
+        if (name.endsWith('AppAction')) return { __esModule: true, default: 'Button' };
         if (name.includes('AuthContext')) return { useAuth: () => ({ user }) };
         if (name.includes('editorialTheme')) return { EDITORIAL: {} };
         if (name.includes('errorHandler')) return { getUserFriendlyError: () => 'No hem pogut desar el vot.' };
@@ -85,6 +86,50 @@ test('thumbs are accessible, show counts below and guests without an owner get t
     assert.equal(option.props.children[1].props.children, 3);
     assert(nodes(guest.render()).some(node => node.type === 'Icon' && node.props.name === 'thumbs-up'));
     assert(nodes(guest.render()).some(node => node.type === 'Icon' && node.props.name === 'thumbs-down'));
+});
+
+test('map feedback puts the count before each thumb and uses fill, not a check, for selection', () => {
+    const ui = harness({ initial: { summary: { up: 0, down: 1 }, vote: 'down' } });
+    assert.equal(ui.button(up).props.style[0].borderWidth, 1, 'profile keeps its outlined buttons');
+    ui.props.mapCard = true;
+    for (const vote of [null, 'up', 'down']) {
+        ui.emit({ summary: { up: 12, down: 1 }, vote });
+        for (const [choice, label, count] of [['up', `${up}, 12 vots a favor`, 12], ['down', `${down}, 1 vot en contra`, 1]]) {
+            const button = ui.button(label);
+            assert.equal(button.props.style.borderWidth ?? 0, 0);
+            assert.equal(button.props.style.flexDirection, 'row');
+            assert.equal(button.props.accessibilityState.selected, vote === choice);
+            assert.equal(button.props['aria-pressed'], vote === choice);
+            const children = nodes(button).slice(1);
+            assert.deepEqual(children.map(child => child.type), ['Text', 'Icon']);
+            assert.equal(children[0].props.children, count);
+            assert.equal(children[1].props.name, `thumb-${choice}${vote === choice ? '' : '-outline'}`);
+        }
+    }
+    const tree = nodes(ui.render());
+    const warning = tree.find(node => node.props.testID === 'bar-vote-warning');
+    const report = tree.find(node => node.type === 'Button' && text(node) === 'Informar d’un problema');
+    assert(warning && report && tree.indexOf(warning) < tree.indexOf(report));
+    assert.equal(text(warning), 'Una persona indica que aquí no ha pogut veure el Barça.');
+    assert.equal(report.props.style.at(-1).alignSelf, 'flex-start');
+    report.props.onPress();
+    assert.deepEqual(ui.calls, ['report']);
+});
+
+test('map votes do not invent totals while loading and keep counts when saving', () => {
+    const ui = harness({ initial: null });
+    ui.props.mapCard = true;
+    assert.equal(ui.button(up).props.disabled, true);
+    assert.equal(text(ui.button(up)), '');
+    ui.emit({ summary: { up: 0, down: 2 }, vote: null });
+    const label = `${up}, 0 vots a favor`;
+    ui.button(label).props.onPress();
+    const pending = ui.button(label);
+    assert.equal(text(pending), '0');
+    assert(pending.props.accessibilityState.busy && pending.props.disabled);
+    assert(nodes(pending).some(node => node.type === 'Spinner'));
+    assert(text(ui.render()).includes('2 persones indiquen que aquí no han pogut veure el Barça.'));
+    assert(ui.button('Informar d’un problema').props.disabled);
 });
 
 test('votes block duplicate taps, retain old totals on failure and explicitly offer retry through the same buttons', async () => {

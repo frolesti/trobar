@@ -363,8 +363,10 @@ la valoració, l'estat, l'adreça, la distància i la promoció. Les fotos pròp
 i públiques es dedupliquen en una galeria horitzontal de tota l'amplada,
 també als locals descoberts i gratuïts. Les dades extenses són a la fitxa
 premium desplegada. Els vots fan servir polzes vectorials de la mateixa família
-d'icones, amb els recomptes a sota i «Informar d’un problema» sempre visible,
-independent dels vots. Al mòbil,
+d'icones, sense requadre, amb el recompte al costat i el polze seleccionat ple.
+A la targeta dels
+locals registrats, «Informar d’un problema» s’alinea a l’esquerra sota
+els vots i «Com arribar-hi» tanca la targeta. Al mòbil,
 la pila de partits es plega mentre hi ha qualsevol local seleccionat per
 deixar espai a tota la targeta. A la pila de partits
 només es renderitza una targeta per partit, també durant l'intercanvi.
@@ -695,9 +697,10 @@ Preparació tècnica inclosa:
   dispositiu físic, sense development client i numeració incremental remota.
 - Bundle ID `com.trobar.app` i versió comercial `1.0.0`.
 - Icona iOS de 1024 × 1024, PNG RGB opac, derivada del recurs corporatiu existent.
-  Usa `assets/app/img/logo/mascot-open-cloche.png`, amb la pilota visible i el
-  personatge complet: alçada de 864 px, centrat amb 80 px de marge vertical,
-  crema corporatiu sobre fons grana. iOS aplica les cantonades arrodonides.
+  Mostra només el cap amb gorra en crema sobre fons grana. iOS aplica les
+  cantonades arrodonides. `node scripts/generateMascotIcons.cjs` regenera
+  la icona d’iOS i els favicons amb les dependències del web instal·lades.
+  Les il·lustracions de cos sencer es mantenen a la resta del producte.
   Canviar aquesta icona requereix una nova compilació i enviament a TestFlight;
   no s'actualitza desplegant el web ni amb una actualització JavaScript.
 - Plugin natiu de Sign in with Apple.
