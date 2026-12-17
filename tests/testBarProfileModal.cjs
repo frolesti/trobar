@@ -94,6 +94,17 @@ function render({ owner = false, editing = false, reviewForm = false, width = 39
     return { tree, calls };
 }
 
+test('signed-in profiles show voting even without a report callback and preserve owner identity', () => {
+    for (const owner of [false, true]) {
+        const { tree } = render({ authenticated: true, owner });
+        const votes = nodes(tree).filter(node => node.type === 'BarCommunityVotes');
+        assert.equal(votes.length, 1);
+        assert.equal(votes[0].props.barId, 'premium');
+        assert.equal(votes[0].props.ownerId, 'owner');
+        assert.equal(votes[0].props.onReportProblem, undefined);
+    }
+});
+
 test('profile bookings preserve selected-match context and individual broadcast capacity', () => {
     const { tree } = render({ fullMatchIds: ['selected'] });
     const actions = nodes(tree).filter(node => node.type === 'BarReservationAction');

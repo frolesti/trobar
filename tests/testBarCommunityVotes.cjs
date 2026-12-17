@@ -110,6 +110,21 @@ test('votes block duplicate taps, retain old totals on failure and explicitly of
     assert.equal(ui.calls.at(-1), 'report');
 });
 
+test('signed-in thumbs stay visible while waiting and route each choice only once ready', () => {
+    for (const [label, choice] of [[up, 'up'], [down, 'down']]) {
+        const ui = harness({ initial: null });
+        ui.props.onReportProblem = undefined;
+        assert.equal(ui.button(label).props.disabled, true);
+        ui.button(label).props.onPress();
+        assert.deepEqual(ui.calls, []);
+        assert(!text(ui.render()).includes('Informar'));
+        ui.emit({ summary: { up: 3, down: 1 }, vote: null });
+        assert.equal(ui.button(label).props.disabled, false);
+        ui.button(label).props.onPress();
+        assert.deepEqual(ui.calls, [['bar', 'alice', choice]]);
+    }
+});
+
 test('owners and read-only tutorials cannot vote; a failed load is not presented as zero votes', () => {
     for (const options of [{ ownerId: 'alice' }, { readOnly: true }]) {
         const ui = harness(options);
@@ -118,9 +133,11 @@ test('owners and read-only tutorials cannot vote; a failed load is not presented
         assert.equal(ui.calls.length, 0);
     }
     const ui = harness({ initial: null });
-    assert.equal(ui.button(up), undefined);
+    assert.equal(ui.button(up).props.disabled, true);
     ui.subscriptions[0].error(new Error('permission denied'));
     assert(text(ui.render()).includes('No hem pogut carregar els vots.'));
+    assert.equal(ui.button(down).props.disabled, true);
+    assert(!text(ui.render()).includes('0'));
     ui.button('Reintentar').props.onPress();
     ui.render();
     assert.equal(ui.subscriptions[0].stopped, true);

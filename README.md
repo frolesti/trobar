@@ -468,8 +468,9 @@ Les puntuacions i ressenyes mantenen orígens independents:
   indicació explícita. Mai es presenten com a opinions reals de Google.
 
 La pregunta «S’hi veu el Barça?» és independent de les ressenyes Premium:
-apareix a les targetes dels bars existents, gratuïts, Premium i comunitaris,
-amb dos polzes natius en color i el comptador sota cadascun. Cada compte
+apareix a les targetes dels bars gratuïts, Premium i comunitaris, tant de
+visitant com amb la sessió iniciada. Cada polze té el seu comptador.
+Els visitants han d’iniciar sessió per votar. Cada compte
 identificat té un únic vot modificable per bar; el propietari i els locals de
 prova en queden exclosos. Un vot negatiu mostra un avís factual només a la
 targeta, sense percentatges, caducitats, canvis de pin ni retirada d'emissions.

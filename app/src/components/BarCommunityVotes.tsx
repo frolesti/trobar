@@ -13,7 +13,7 @@ type Props = {
     ownerId?: string;
     readOnly?: boolean;
     onRequestLogin: () => void;
-    onReportProblem: () => void;
+    onReportProblem?: () => void;
 };
 
 export default function BarCommunityVotes({ barId, ownerId, readOnly = false, onRequestLogin, onReportProblem }: Props) {
@@ -59,23 +59,27 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, on
             if (generation.current === requestGeneration) { pending.current = false; setSaving(null); }
         }
     };
+    const votes = loadError ? null : state;
+    const disabled = !votes || readOnly || !!saving || isOwner;
     return <View testID="bar-community-votes" style={styles.section}>
         <View style={styles.feedbackRow}>
         <Text style={styles.question}>S’hi veu el Barça?</Text>
-        {!loadError && (!state ? <ActivityIndicator accessibilityLabel="Carregant vots" color={EDITORIAL.onBackground} /> :
+        {!loadError && !state && <ActivityIndicator accessibilityLabel="Carregant vots" color={EDITORIAL.onBackground} />}
+        {(user || votes) && (
             <View style={styles.votes}>
                 {(['up', 'down'] as const).map(choice => {
-                    const selected = state.vote === choice;
-                    const count = state.summary[choice];
+                    const selected = votes?.vote === choice;
+                    const count = votes?.summary[choice];
                     return <View key={choice} style={styles.option}>
                         <TouchableOpacity accessibilityRole="button" accessibilityLabel={choice === 'up' ? 'Aquí sí que es veu el Barça' : 'Aquí no he pogut veure el Barça'}
-                            aria-pressed={selected}
-                            accessibilityState={{ selected, disabled: readOnly || !!saving || isOwner, busy: saving === choice }}
-                            disabled={readOnly || !!saving || isOwner} onPress={() => { void vote(choice); }}
+                            aria-pressed={votes ? selected : undefined}
+                            accessibilityState={{ selected: votes ? selected : undefined, disabled, busy: saving === choice || (!loadError && !state) }}
+                            disabled={disabled} onPress={() => { void vote(choice); }}
                             style={[styles.thumbButton, selected && styles.selected]}>
                             {saving === choice ? <ActivityIndicator color={EDITORIAL.onBackground} /> : <AppIcon name={choice === 'up' ? 'thumbs-up' : 'thumbs-down'} size={20} color={selected ? EDITORIAL.matchday : EDITORIAL.onBackgroundMuted} />}
+                            {selected && <View pointerEvents="none" style={styles.selectionMark}><AppIcon name="check" size={10} color={EDITORIAL.granaDeep} /></View>}
                         </TouchableOpacity>
-                        <Text accessibilityLabel={`${count} ${count === 1 ? 'vot' : 'vots'} ${choice === 'up' ? 'a favor' : 'en contra'}`} accessibilityLiveRegion="polite" style={styles.count}>{count}</Text>
+                        {count !== undefined && <Text accessibilityLabel={`${count} ${count === 1 ? 'vot' : 'vots'} ${choice === 'up' ? 'a favor' : 'en contra'}`} accessibilityLiveRegion="polite" style={styles.count}>{count}</Text>}
                     </View>;
                 })}
             </View>
@@ -90,13 +94,14 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, on
                 <Text style={styles.warningText}>{state.summary.down === 1 ? 'Una persona indica que aquí no ha pogut veure el Barça.' : `${state.summary.down} persones indiquen que aquí no han pogut veure el Barça.`}</Text>
             </View>}
         {!!saveError && <UserNotice tone="error" message={saveError} />}
-        <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: readOnly || !!saving }} disabled={readOnly || !!saving} onPress={onReportProblem} style={styles.linkButton}>
+        {onReportProblem && <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: readOnly || !!saving }} disabled={readOnly || !!saving} onPress={onReportProblem} style={styles.linkButton}>
             <Text style={styles.link}>Informar d’un problema</Text>
-        </TouchableOpacity>
+        </TouchableOpacity>}
     </View>;
 }
 
 const styles = StyleSheet.create({
+    selectionMark: { position: 'absolute', top: 0, right: 0, width: 12, height: 12, borderRadius: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: EDITORIAL.matchday },
     section: { marginTop: 16, paddingTop: 12, gap: 8 },
     feedbackRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 8 },
     question: { flex: 1, color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 },

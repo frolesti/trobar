@@ -741,7 +741,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
 
                     <GoogleRatingSection enabled={bar?.showGoogleRating === true} placeDetails={pd} isDemo={isDemo} />
 
-                    {bar && !isDemo && !bar.isTestData && onReportProblem && <BarCommunityVotes
+                    {bar && !isDemo && !bar.isTestData && (user || onReportProblem) && <BarCommunityVotes
                         key={bar.id} barId={bar.id} ownerId={bar.ownerId}
                         readOnly={readOnly}
                         onRequestLogin={() => onRequestLogin ? onRequestLogin() : showAlert({ tone: 'info', message: 'Inicia sessió per votar.' })}
