@@ -1,10 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, PanResponder, StyleSheet, View } from 'react-native';
-import AppAction from './AppAction';
-import Text from './AppText';
 import MatchCard from './MatchCard';
 import { Match } from '../models/Match';
-import { EDITORIAL } from '../theme/editorialTheme';
 
 type Props = {
     match: Match;
@@ -20,6 +17,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
     const offset = useRef(new Animated.Value(0)).current;
     const reveal = useRef(new Animated.Value(0)).current;
     const [exchanged, setExchanged] = useState(false);
+    const [revealSpace, setRevealSpace] = useState(48);
     const transitioning = useRef(false);
     const animationVersion = useRef(0);
     const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -28,8 +26,8 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
     const dragging = useRef(false);
     const captureDistance = useRef(0);
     const [reduceMotion, setReduceMotion] = useState(true);
-    const latest = useRef({ alternativeMatch, onSwitchMatch, reduceMotion });
-    latest.current = { alternativeMatch, onSwitchMatch, reduceMotion };
+    const latest = useRef({ alternativeMatch, onSwitchMatch, reduceMotion, revealSpace });
+    latest.current = { alternativeMatch, onSwitchMatch, reduceMotion, revealSpace };
 
     useEffect(() => {
         let active = true;
@@ -65,8 +63,9 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
         transitioning.current = true;
         setExchanged(true);
         const version = ++animationVersion.current;
-        Animated.timing(reveal, { toValue: 48, duration: latest.current.reduceMotion ? 0 : 160, useNativeDriver: false }).start();
-        Animated.timing(offset, { toValue: -48, duration: latest.current.reduceMotion ? 0 : 160, useNativeDriver: false }).start(({ finished }) => {
+        const distance = latest.current.revealSpace;
+        Animated.timing(reveal, { toValue: distance, duration: latest.current.reduceMotion ? 0 : 160, useNativeDriver: false }).start();
+        Animated.timing(offset, { toValue: -distance, duration: latest.current.reduceMotion ? 0 : 160, useNativeDriver: false }).start(({ finished }) => {
             if (version !== animationVersion.current) return;
             if (finished) {
                 // Keep the exchanged layers in place until the new IDs commit.
@@ -93,7 +92,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
     const swipe = useMemo(() => {
         const track = (distance: number) => {
             offset.setValue(distance);
-            reveal.setValue(Math.min(48, Math.abs(distance)));
+            reveal.setValue(Math.min(latest.current.revealSpace, Math.abs(distance)));
             setExchanged(Math.abs(distance) >= 48);
         };
         const reset = () => {
@@ -172,10 +171,10 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                     zIndex: exchanged ? 2 : 1,
                     transform: [{ translateY: reveal }],
                 }]} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    <MatchCard match={alternativeMatch} compact isFilter={false} />
+                    <MatchCard match={alternativeMatch} compact isFilter={false} showCategory={false} onHeaderLayout={event => setRevealSpace(Math.max(48, Math.ceil(event.nativeEvent.layout.height)))} />
                 </Animated.View>
             )}
-            <View collapsable={false} style={[styles.frontFrame, { paddingTop: alternativeMatch ? 48 : 0, zIndex: exchanged ? 1 : 2 }]}>
+            <View collapsable={false} style={[styles.frontFrame, { paddingTop: alternativeMatch ? revealSpace : 0, zIndex: exchanged ? 1 : 2 }]}>
             <Animated.View
                 testID="match-card-front"
                 collapsable={false}
@@ -193,19 +192,11 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                     match={match}
                     compact
                     isNextMatch
+                    showCategory={false}
+                    onSwitchMatch={alternativeMatch ? switchMatch : undefined}
                 />
             </Animated.View>
             </View>
-            {alternativeMatch && <AppAction
-                accessibilityRole="button"
-                accessibilityLabel="Canviar de partit"
-                accessibilityHint="Mostra l’altre partit disponible sense activar el filtre"
-                onPressIn={() => { suppressTap.current = false; }}
-                onPress={() => { if (!suppressTap.current) switchMatch(); }}
-                style={styles.switchAction}
-            >
-                <Text style={styles.switchText}>Canviar de partit</Text>
-            </AppAction>}
         </View>
     );
 }
@@ -214,6 +205,4 @@ const styles = StyleSheet.create({
     deck: { overflow: 'visible', flexShrink: 0, position: 'relative', isolation: 'isolate' },
     frontFrame: { position: 'relative', zIndex: 2 },
     backCard: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 },
-    switchAction: { alignSelf: 'flex-end', marginTop: 4, marginRight: 4, paddingHorizontal: 12, borderRadius: 6, backgroundColor: EDITORIAL.granaDeep, alignItems: 'center', justifyContent: 'center' },
-    switchText: { fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20, color: '#FFFFFF', textAlign: 'center' },
 });

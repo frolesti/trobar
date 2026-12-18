@@ -24,7 +24,7 @@ function loadCard(component = 'MatchCard', react = React, clock = Date, nativeOv
             if (name === './AppAction') return { __esModule: true, default: container };
             if (name === 'react-native') return { useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }), View: container, TouchableOpacity: container, Platform: { OS: 'web' }, PanResponder: { create: handlers => ({ panHandlers: handlers }) }, StyleSheet: { create: value => value }, Animated: { View: container, Value: class { setValue() {} stopAnimation() {} interpolate() { return 0; } }, timing: () => ({ start: callback => callback?.({ finished: true }), stop() {} }) }, ...nativeOverrides };
             if (name === 'expo-image') return { Image: props => React.createElement('img', { alt: props.accessibilityLabel, 'data-tint': props.tintColor }) };
-            if (name === '@expo/vector-icons') return { Feather: () => null };
+            if (name === '@expo/vector-icons') return { Feather: 'Feather' };
             if (name === './AppText') return { default: text, __esModule: true };
             if (name === './MatchCard') return { default: loadCard(), __esModule: true };
             if (name.includes('editorialTheme')) return { EDITORIAL: { masculine: '#8C003B', feminine: '#AD2857', onBackground: '#FFFFFF', brandCream: '#F4E6CC', matchday: '#F4D35E', blueSoft: '#E5F3FB' } };
@@ -84,10 +84,12 @@ test('deck reserves its reveal in a non-animated front frame, separate from the 
             }
         }
         assert.equal(render(men, null).props.children[1].props.style[1].paddingTop, 0);
-        assert.equal(render(men, women).props.children.filter(Boolean).length, 3, 'two cards plus a separate switch action');
+        assert.equal(render(men, women).props.children.filter(Boolean).length, 2, 'two cards without a visible switch action');
+        render(men, women).props.children[0].props.children.props.onHeaderLayout({ nativeEvent: { layout: { height: 84 } } });
+        assert.equal(render(men, women).props.children[1].props.style[1].paddingTop, 84, 'large text in the back header is not clipped');
 });
 
-test('a calendar-only stack omits filter actions while retaining the visible match switch', () => {
+test('a calendar-only stack omits filter actions and retains an accessible match switch', () => {
     const hooks = { ...React, useEffect() {}, useLayoutEffect() {}, useMemo: create => create(),
         useRef: current => ({ current }), useState: current => [current, () => {}] };
     const Stack = loadCard('MatchCardStack', hooks);
@@ -96,7 +98,8 @@ test('a calendar-only stack omits filter actions while retaining the visible mat
     const card = tree.props.children[1].props.children.props.children;
     assert.equal(card.props.onToggleFilter, undefined);
     assert.equal(card.props.switchControl, undefined);
-    assert.equal(tree.props.children[2].props.accessibilityLabel, 'Canviar de partit');
+    assert.equal(typeof card.props.onSwitchMatch, 'function');
+    assert.equal(card.props.showCategory, false);
     const Card = loadCard('MatchCard', { ...React, memo: component => component, useState: initial => [initial, () => {}] });
     const content = Card(card.props);
     function descendants(node) { return Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : []; }
@@ -168,9 +171,8 @@ test('upcoming matches show no score dashes and include a full date above teams'
     assert(html.includes('2030'));
     const visibleText = html.replace(/<[^>]+>/g, '');
     assert(visibleText.indexOf('2030') < visibleText.indexOf('Barcelona'));
-    assert.equal((html.match(/alt="La Liga"/g) || []).length, 0);
-    assert(visibleText.includes('La Liga'));
-    assert(visibleText.includes('vs'));
+    assert.equal((html.match(/alt="La Liga"/g) || []).length, 1);
+    assert(!visibleText.includes('La Liga'));
 });
 
 test('finished knockout fixtures keep the phase without the redundant final status', () => {
@@ -210,17 +212,75 @@ test('match list preserves grana category colors and names categories without re
     assert(women.includes('>Femení<'));
 });
 
-test('upcoming list and compact cards identify the competition in text without a middle icon', () => {
+test('all card sizes and match states show the competition logo, without duplicate text', () => {
     const Card = loadCard();
-    for (const compact of [false, true]) {
+    for (const compact of [false, true]) for (const status of ['scheduled', 'live', 'finished', 'postponed']) {
         const html = renderToStaticMarkup(React.createElement(Card, { compact, match: {
             id: 'champions', homeTeam: 'Barcelona', awayTeam: 'PSG', date: new Date('2030-10-10T18:30:00Z'),
-            competition: { id: '2', name: 'UEFA Champions League' }, status: 'scheduled',
+            competition: { id: '2', name: 'UEFA Champions League' }, status,
+            ...(status === 'finished' ? { homeScore: 2, awayScore: 1 } : {}),
         } }));
-        assert(!html.includes('alt="UEFA Champions League"'));
-        assert(html.includes('>UEFA Champions League<'));
+        assert.equal((html.match(/alt="UEFA Champions League"/g) || []).length, 1);
+        assert(!html.includes('>UEFA Champions League<'));
         assert(!html.includes('data-background="#FFFFFF"'));
     }
+});
+
+test('map cards expose category and switching actions on their actual filter controls', () => {
+    const Card = loadCard('MatchCard', { ...React, memo: component => component, useState: initial => [initial, () => {}] });
+    const match = { id: 'm', category: 'femenino', homeTeam: 'Barcelona', awayTeam: 'Chelsea', date: new Date('2030-10-10'), competition: { name: 'Champions League' } };
+    let switches = 0, filters = 0;
+    const tree = Card({ match, compact: true, showCategory: false, onToggleFilter: () => filters++, onSwitchMatch: () => switches++ });
+    function descendants(node) { return Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : []; }
+    const controls = descendants(tree).filter(node => node.props.accessibilityLabel?.startsWith('Aplicar filtre'));
+    assert.equal(controls.length, 2);
+    for (const control of controls) {
+        assert.match(control.props.accessibilityLabel, /femení/);
+        assert.equal(control.props.accessibilityActions.length, 2);
+        control.props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } });
+        control.props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } });
+        let prevented = false;
+        control.props.onKeyDownCapture({ key: 'ArrowDown', preventDefault() { prevented = true; } });
+        assert(prevented);
+    }
+    controls[0].props.onPress();
+    assert.equal(switches, 6);
+    assert.equal(filters, 1);
+    assert(!descendants(tree).some(node => node.props.children === 'Femení'));
+    assert(descendants(Card({ match, compact: true })).some(node => node.props.children === 'Femení'));
+});
+
+test('known and remote competition logos fall back only after a missing or failed source', () => {
+    let index = 0;
+    const state = [];
+    const hooks = { ...React, memo: component => component, useState(initial) { const i = index++; if (!(i in state)) state[i] = initial; return [state[i], value => { state[i] = value; }]; } };
+    const Card = loadCard('MatchCard', hooks);
+    const base = { id: 'm', homeTeam: 'Barcelona', awayTeam: 'Chelsea', date: new Date('2030-10-10') };
+    const nodes = node => Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : [];
+    const render = competition => { index = 0; return nodes(Card({ match: { ...base, competition } })); };
+    for (const [name, asset] of [['Primera Division', 'liga.png'], ['Champions League', 'champions.png'], ['Women Champions League', 'champions-w.png'], ['Copa del Rey', 'copa-del-rey.png'], ['Copa de la Reina', 'copa-reina.png'], ['Liga F', 'ligaf.png']]) {
+        const image = render({ name }).find(node => typeof node.props.source === 'string' && node.props.source.endsWith(asset));
+        assert(image, name);
+    }
+    let tree = render({ name: 'Supercopa', logo: 'https://example.test/logo.png' });
+    const remote = tree.find(node => node.props.source?.uri === 'https://example.test/logo.png');
+    assert(remote);
+    remote.props.onError();
+    tree = render({ name: 'Supercopa', logo: 'https://example.test/logo.png' });
+    assert(!tree.some(node => node.props.source?.uri));
+    assert(tree.some(node => node.props.children === 'Supercopa'));
+    assert(!tree.some(node => node.type === 'Feather' && node.props.name === 'award'));
+    tree = render({ name: 'Supercopa', logo: 'https://example.test/new.png' });
+    assert(tree.some(node => node.props.source?.uri === 'https://example.test/new.png'));
+    tree = render({ name: 'Unknown cup' });
+    assert(tree.some(node => node.props.children === 'Unknown cup'));
+    assert(tree.some(node => node.props.children === 'vs'));
+    assert(!tree.some(node => node.type === 'Feather' && node.props.name === 'award'));
+    index = 0;
+    tree = nodes(Card({ match: { ...base, competition: { name: 'Unknown cup' }, status: 'finished', homeScore: 2, awayScore: 0 } }));
+    assert(tree.some(node => node.props.children === 'Unknown cup'));
+    assert(tree.some(node => node.props.children === '–'));
+    assert(!tree.some(node => node.type === 'Feather' && node.props.name === 'award'));
 });
 
 test('finished match outcome is labelled only when the Barça side and valid score are known', () => {
@@ -365,7 +425,7 @@ test('compact card taps only toggle the match filter and have no separate action
     assert(!renderToStaticMarkup(React.createElement(Card, { compact: true, onToggleFilter() {}, match: { id: 'future', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10') } })).includes('Trobar bars'));
 });
 
-test('map stack keeps its switch outside the cards and filter taps independent', () => {
+test('map stack keeps its gesture and accessible switch independent of filter taps', () => {
     const Stack = loadCard('MatchCardStack');
     const match = { id: 'men', category: 'masculino', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10'), status: 'scheduled' };
     const alternativeMatch = { ...match, id: 'women', category: 'femenino', awayTeam: 'Chelsea' };
@@ -375,6 +435,10 @@ test('map stack keeps its switch outside the cards and filter taps independent',
     assert(html.includes('data-background="#AD2857"'));
     assert(html.includes('data-background="#8C003B"'));
     assert(!html.includes('Trobar bars'));
+    assert(!html.includes('>Masculí<'));
+    assert(!html.includes('>Femení<'));
+    assert(!html.includes('Canviar de partit'));
+    assert(html.includes('masculí'));
     const single = renderToStaticMarkup(React.createElement(Stack, { match, alternativeMatch: null, onToggleFilter: () => {} }));
     assert(!single.includes('Mostrar Barcelona - Chelsea'));
     let now = 1000;
@@ -407,7 +471,6 @@ test('map stack keeps its switch outside the cards and filter taps independent',
     gesture.onPanResponderMove(null, move(-55));
     gesture.onPanResponderRelease(null, move(-55));
     frontCard.props.onToggleFilter();
-    tree.props.children[2].props.onPress();
     assert.equal(filters, 0, 'a swipe release must not activate the filter');
     assert.equal(switches, 1, 'a swipe release must not also activate the switch button');
     gesture.onPanResponderRelease(null, move(65));
@@ -427,14 +490,11 @@ test('map stack keeps its switch outside the cards and filter taps independent',
     gesture.onStartShouldSetPanResponderCapture();
     frontCard.props.onToggleFilter();
     assert.equal(filters, 1, 'the next deliberate tap must still work');
-    const switchButton = tree.props.children[2];
-    assert.equal(switchButton.props.accessibilityLabel, 'Canviar de partit');
-    assert.equal(switchButton.props.children.props.children, 'Canviar de partit');
     assert.equal(frontCard.props.switchControl, undefined, 'the switch is not inside the front card');
     assert.equal(backCard.props.children.props.switchControl, undefined, 'the back card has no switch');
-    switchButton.props.onPress();
+    frontCard.props.onSwitchMatch();
     assert.equal(switches, 3);
-    assert.equal(filters, 1, 'the visible control only switches the match');
+    assert.equal(filters, 1, 'the accessible action only switches the match');
     gesture.onPanResponderGrant();
     gesture.onPanResponderMove(null, move(80, 0, 2));
     gesture.onPanResponderRelease(null, move(80));
@@ -443,11 +503,10 @@ test('map stack keeps its switch outside the cards and filter taps independent',
     gesture.onPanResponderMove(null, move(30));
     gesture.onPanResponderTerminate();
     assert.equal(switches, 3, 'an interrupted gesture never switches');
-    switchButton.props.onPressIn();
-    switchButton.props.onPress();
-    assert.equal(switches, 4, 'a new deliberate button press works after an interrupted gesture');
+    frontCard.props.onSwitchMatch();
+    assert.equal(switches, 4, 'a deliberate accessible action works after an interrupted gesture');
     const loneCard = SwipeStack({ match, alternativeMatch: null, onToggleFilter() {} });
-    assert.equal(loneCard.props.children[2], null);
+    assert.equal(loneCard.props.children.length, 2);
     assert.equal(loneCard.props.style.paddingRight, undefined);
     loneCard.props.onStartShouldSetPanResponderCapture();
     now += 300;
@@ -634,6 +693,44 @@ test('held drags change layer order at the threshold, reverse before release and
     tree.props.onPanResponderRelease(null, { dy: -36 });
     assert.equal(switches, 3, 'the threshold uses the full displacement, including movement before capture');
     assert(animations.every(animation => animation.duration === 0), 'reduced motion retains finger tracking without settling animations');
+});
+
+test('large back header keeps the 48-point gesture threshold but settles into measured slots', () => {
+    let refIndex = 0, stateIndex = 0, switches = 0;
+    const refs = [], states = [], animations = [];
+    const hooks = {
+        ...React, useEffect() {}, useLayoutEffect() {}, useMemo: create => create(),
+        useRef(value) { const i = refIndex++; return refs[i] ||= { current: value }; },
+        useState(value) { const i = stateIndex++; if (!(i in states)) states[i] = value; return [states[i], next => { states[i] = next; }]; },
+    };
+    const animated = {
+        View: 'AnimatedView',
+        Value: class { constructor(value) { this.value = value; } setValue(value) { this.value = value; } stopAnimation() {} },
+        timing: (value, config) => ({ start: callback => { animations.push(config.toValue); value.setValue(config.toValue); callback?.({ finished: true }); } }),
+    };
+    const Stack = loadCard('MatchCardStack', hooks, Date, { Animated: animated });
+    const render = () => {
+        refIndex = stateIndex = 0;
+        return Stack({ match: { id: 'm' }, alternativeMatch: { id: 'w' }, onSwitchMatch: () => switches++ });
+    };
+    let tree = render();
+    tree.props.children[0].props.children.props.onHeaderLayout({ nativeEvent: { layout: { height: 84 } } });
+    tree = render();
+    assert.equal(tree.props.children[1].props.style[1].paddingTop, 84);
+    tree.props.onPanResponderGrant();
+    tree.props.onPanResponderMove(null, { dy: -47, numberActiveTouches: 1 });
+    assert.equal(render().props.children[0].props.style[1].zIndex, 1);
+    tree.props.onPanResponderRelease(null, { dy: -47 });
+    assert.equal(switches, 0);
+    tree = render();
+    tree.props.onPanResponderGrant();
+    tree.props.onPanResponderMove(null, { dy: -48, numberActiveTouches: 1 });
+    assert.equal(render().props.children[0].props.style[1].zIndex, 2);
+    tree.props.onPanResponderMove(null, { dy: -70, numberActiveTouches: 1 });
+    assert.equal(render().props.children[0].props.style[1].transform[0].translateY.value, 70);
+    tree.props.onPanResponderRelease(null, { dy: -70 });
+    assert.deepEqual(animations.slice(-2), [84, -84]);
+    assert.equal(switches, 1);
 });
 
 test('iOS exchanges ignore late completions after data changes or unmount and never mix animation drivers', () => {

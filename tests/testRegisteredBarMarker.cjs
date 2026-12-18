@@ -17,7 +17,10 @@ function renderBarCard(tier, overrides = {}) {
             if (name === 'react') return React;
             if (name.endsWith('AppText')) return { __esModule: true, default: 'Text' };
             if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
-            if (name === 'react-native') return Object.fromEntries(['View', 'Text', 'TouchableOpacity', 'Image', 'ScrollView', 'ActivityIndicator'].map(value => [value, value]));
+            if (name === 'react-native') return {
+                ...Object.fromEntries(['View', 'Text', 'TouchableOpacity', 'Image', 'ScrollView', 'ActivityIndicator'].map(value => [value, value])),
+                useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),
+            };
             if (name === '@expo/vector-icons') return { Feather: 'Feather', MaterialCommunityIcons: 'MaterialCommunityIcons' };
             if (name.endsWith('sketchTheme')) return { sketchShadow: () => ({}) };
             if (name.endsWith('editorialTheme')) return { EDITORIAL: { background: '#7a0033', onBackground: '#FFFFFF', onBackgroundMuted: '#F0CDD9', borderOnBackground: 'rgba(255,255,255,0.3)', matchday: '#EDBB00', ink: '#202631', inkMuted: '#66707D', grana: '#a50044', paperAlt: '#EAF0F5', hairline: '#ddd', fontBold: 'Barlow', fontRegular: 'Barlow' } };

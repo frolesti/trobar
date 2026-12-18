@@ -3031,9 +3031,9 @@ const MapScreen = () => {
 
                         >
 
-                            <Feather name="map-pin" size={26} color="#FFFFFF" />
+                            <Feather name="map-pin" size={30} color="#FFFFFF" />
 
-                            <Text style={{ fontSize: 12, color: '#FFFFFF', marginTop: 4, fontFamily: EDITORIAL.fontBold, letterSpacing: 0, textDecorationLine: 'underline' }}>
+                            <Text style={{ fontSize: 12, color: '#FFFFFF', marginTop: 4, fontFamily: EDITORIAL.fontBold, letterSpacing: 0 }}>
 
                                 Mapa
 

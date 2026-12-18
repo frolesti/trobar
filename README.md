@@ -94,8 +94,8 @@ Les targetes de partits es poden arrossegar verticalment sense mantenir premut.
 Segueixen el dit i intercanvien l'ordre en superar 48 punts; tornar enrere
 abans de deixar-les anar desfà l'intercanvi. No surten animades del contenidor.
 Un gest curt o interromput les retorna al lloc; tocar-les només canvia el
-filtre. L'acció «Canviar de partit» apareix fora de la targeta quan hi ha una
-alternativa i permet canviar sense gestos. La targeta davantera
+filtre. Quan hi ha una alternativa, les accions accessibles de la targeta
+permeten canviar de partit sense gestos. La targeta davantera
 indica «Proper partit». Les targetes compartides del mapa i de Partits mostren
 la jornada rebuda del proveïdor o la fase eliminatòria, sense inferir-les per
 data o ordre. La sincronització conserva `matchday`. `node scripts/recoverMatchdays.cjs`

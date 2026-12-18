@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, StyleProp, ViewStyle, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, StyleProp, ViewStyle, useWindowDimensions, Platform, LayoutChangeEvent } from 'react-native';
+import type { AccessibilityActionEvent } from 'react-native';
 import TouchableOpacity from './AppAction';
 import { Image, ImageSource } from 'expo-image';
 import { Feather } from '@expo/vector-icons';
@@ -23,6 +24,9 @@ type MatchCardProps = {
     onDismissFilter?: () => void;
     onToggleFilter?: () => void;
     onLongPress?: () => void;
+    showCategory?: boolean;
+    onSwitchMatch?: () => void;
+    onHeaderLayout?: (event: LayoutChangeEvent) => void;
     style?: StyleProp<ViewStyle>;
     testID?: string;
 };
@@ -89,7 +93,7 @@ function TeamCrest({ name, uri, localSource, size }: { name: string; uri?: strin
     );
 }
 
-function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcast = false, isFilter = false, isNextMatch = false, showDismiss = false, onDismissFilter, onToggleFilter, onLongPress, style, testID }: MatchCardProps) {
+function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcast = false, isFilter = false, isNextMatch = false, showDismiss = false, onDismissFilter, onToggleFilter, onLongPress, showCategory = true, onSwitchMatch, onHeaderLayout, style, testID }: MatchCardProps) {
     const { fontScale } = useWindowDimensions();
     const [enlargedText, setEnlargedText] = useState(false);
     const home = teamData(match.homeTeam);
@@ -97,7 +101,9 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
     const date = match.date instanceof Date ? match.date : new Date(match.date);
     const compName = match.competition?.name || String(match.league || 'Partit');
     const compLabel = /primera.*divisi/i.test(compName) ? 'La Liga' : /women.*champion/i.test(compName) ? 'UWCL' : compName;
-    const compSource = competitionLogo(compName) || (match.competition?.logo ? { uri: match.competition.logo } : undefined);
+    const [failedCompetition, setFailedCompetition] = useState<string>();
+    const competitionKey = `${compName}|${match.competition?.logo || ''}`;
+    const compSource = failedCompetition === competitionKey ? undefined : competitionLogo(compName) || (match.competition?.logo ? { uri: match.competition.logo } : undefined);
     const women = isWomenMatch(match);
     const categoryColor = women ? EDITORIAL.feminine : EDITORIAL.masculine;
     const textColor = '#FFFFFF';
@@ -111,7 +117,19 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
     // The provider may supply verified tie metadata; never infer it from one score.
     const legLabel = match.knockoutLeg === 1 ? 'Anada' : match.knockoutLeg === 2 ? 'Tornada' : undefined;
     const knockoutLabel = match.knockoutOutcome === 'advanced' ? 'Classificat' : match.knockoutOutcome === 'eliminated' ? 'Eliminat' : undefined;
-    const filterLabel = `${isFilter ? 'Treure' : 'Aplicar'} filtre: ${home.name} - ${away.name}${legLabel ? `, ${legLabel}` : ''}${resultLabel ? `, ${resultLabel} del Barça` : ''}${knockoutLabel ? `, ${knockoutLabel}: Barça` : ''}`;
+    const filterLabel = `${isFilter ? 'Treure' : 'Aplicar'} filtre: ${home.name} - ${away.name}, ${women ? 'femení' : 'masculí'}${legLabel ? `, ${legLabel}` : ''}${resultLabel ? `, ${resultLabel} del Barça` : ''}${knockoutLabel ? `, ${knockoutLabel}: Barça` : ''}`;
+    const switchAccessibility = onSwitchMatch ? {
+        accessibilityHint: Platform.OS === 'web' ? 'Prem les fletxes amunt o avall per canviar de partit' : 'Arrossega amunt o avall per canviar de partit',
+        accessibilityActions: [{ name: 'increment', label: 'Partit següent' }, { name: 'decrement', label: 'Partit anterior' }],
+        onAccessibilityAction: (event: AccessibilityActionEvent) => {
+            if (event.nativeEvent.actionName === 'increment' || event.nativeEvent.actionName === 'decrement') onSwitchMatch();
+        },
+        ...(Platform.OS === 'web' ? {
+            onKeyDownCapture: (event: React.KeyboardEvent<HTMLElement>) => {
+                if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); onSwitchMatch(); }
+            },
+        } : {}),
+    } : {};
     const outcomeColor = resultLabel === 'Victòria' ? EDITORIAL.matchday : EDITORIAL.brandCream;
     const outcomeBorder = (resultLabel || knockoutLabel) ? {
         borderColor: outcomeColor,
@@ -134,8 +152,8 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
             <View style={[styles.result, hasScore && { width: 96 }, (fontScale >= 1.5 || enlargedText) && { width: '100%' }]}>
                 <View style={styles.scoreRow}>
                     {hasScore && <Text style={[styles.score, compact && styles.scoreCompact, { color: textColor }]}>{match.homeScore}</Text>}
-                    {!compact && hasScore && compSource
-                        ? <View style={styles.logoBase}><Image draggable={false} source={compSource} style={styles.compLogo} tintColor="#FFFFFF" contentFit="contain" accessibilityLabel={compLabel} /></View>
+                    {compSource
+                        ? <View style={styles.logoBase}><Image draggable={false} source={compSource} style={styles.compLogo} tintColor="#FFFFFF" contentFit="contain" accessibilityLabel={compLabel} onError={() => setFailedCompetition(competitionKey)} /></View>
                         : <Text style={[styles.versus, { color: mutedColor }]}>{hasScore ? '–' : 'vs'}</Text>}
                     {hasScore && <Text style={[styles.score, compact && styles.scoreCompact, { color: textColor }]}>{match.awayScore}</Text>}
                 </View>
@@ -150,11 +168,11 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
     );
     const content = (
         <>
-            <TouchableOpacity disabled={!compact || !onToggleFilter} onLongPress={onLongPress} delayLongPress={450} onPress={onToggleFilter} activeOpacity={0.8} accessibilityRole={compact && onToggleFilter ? 'button' : undefined} accessibilityState={compact && onToggleFilter ? { selected: isFilter } : undefined} aria-pressed={compact && onToggleFilter ? isFilter : undefined} accessibilityLabel={compact && onToggleFilter ? filterLabel : `${home.name} - ${away.name}, ${women ? 'femení' : 'masculí'}${legLabel ? `, ${legLabel}` : ''}${resultLabel ? `, ${resultLabel} del Barça` : ''}${knockoutLabel ? `, ${knockoutLabel}: Barça` : ''}`} style={[styles.dateBand, { backgroundColor: categoryColor }]}>
+            <TouchableOpacity {...switchAccessibility} onLayout={onHeaderLayout} disabled={!compact || !onToggleFilter} onLongPress={onLongPress} delayLongPress={450} onPress={onToggleFilter} activeOpacity={0.8} accessibilityRole={compact && onToggleFilter ? 'button' : undefined} accessibilityState={compact && onToggleFilter ? { selected: isFilter } : undefined} aria-pressed={compact && onToggleFilter ? isFilter : undefined} accessibilityLabel={compact && onToggleFilter ? filterLabel : `${home.name} - ${away.name}, ${women ? 'femení' : 'masculí'}${legLabel ? `, ${legLabel}` : ''}${resultLabel ? `, ${resultLabel} del Barça` : ''}${knockoutLabel ? `, ${knockoutLabel}: Barça` : ''}`} style={[styles.dateBand, { backgroundColor: categoryColor }]}>
                 {isNextMatch && <Text style={[styles.context, { color: mutedColor }]}>Proper partit</Text>}
-                <Text onLayout={event => setEnlargedText(event.nativeEvent.layout.height > 24)} style={[styles.context, { color: mutedColor }]}>{women ? 'Femení' : 'Masculí'}</Text>
-                <Text style={[styles.date, { color: '#FFFFFF' }]}>{date.toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</Text>
-                {(compact || !hasScore || !compSource) && <Text style={{ fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 15, color: mutedColor, textAlign: 'center' }}>{compLabel}</Text>}
+                {showCategory && <Text onLayout={event => setEnlargedText(event.nativeEvent.layout.height > 24)} style={[styles.context, { color: mutedColor }]}>{women ? 'Femení' : 'Masculí'}</Text>}
+                <Text onLayout={showCategory ? undefined : event => setEnlargedText(event.nativeEvent.layout.height > 24)} style={[styles.date, { color: '#FFFFFF' }]}>{date.toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+                {!compSource && <Text style={{ fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 15, color: mutedColor, textAlign: 'center' }}>{compLabel}</Text>}
                 {phase && <Text style={[styles.context, { color: mutedColor }]}>{phase}</Text>}
                 {legLabel && <Text style={[styles.context, { color: mutedColor }]}>{legLabel}</Text>}
             </TouchableOpacity>
@@ -167,7 +185,7 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
                 )}
             </View>}
             {compact && onToggleFilter ? (
-                <TouchableOpacity activeOpacity={0.8} onPress={onToggleFilter} onLongPress={onLongPress} delayLongPress={450} accessibilityRole="button" accessibilityState={{ selected: isFilter }} aria-pressed={isFilter} accessibilityLabel={filterLabel}>
+                <TouchableOpacity {...switchAccessibility} activeOpacity={0.8} onPress={onToggleFilter} onLongPress={onLongPress} delayLongPress={450} accessibilityRole="button" accessibilityState={{ selected: isFilter }} aria-pressed={isFilter} accessibilityLabel={filterLabel}>
                     {teams}
                 </TouchableOpacity>
             ) : teams}
