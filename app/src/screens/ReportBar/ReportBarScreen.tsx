@@ -116,7 +116,7 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
         <View>
                         {submitSuccess ? (
                             <View testID="bar-registration-success" accessibilityLiveRegion="polite" style={{ alignItems: 'center', paddingVertical: 16, gap: 10 }}>
-                                <Image source={require('../../../../assets/app/img/logo/LOGO_blanc.png')} accessibilityLabel="troBar" contentFit="contain" style={{ width: 72, height: 72 }} />
+                                <Image source={require('../../../../assets/web/logos/logo-white.png')} accessibilityLabel="troBar" contentFit="contain" style={{ width: 72, height: 72 }} />
                                 <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 18 }}>Bar registrat.</Text>
                                 <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, textAlign: 'center' }}>Gràcies per ajudar la comunitat!</Text>
                             </View>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, useWindowDimensions } from 'react-native';
 import Text from './AppText';
 import TouchableOpacity from './AppAction';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -52,6 +52,8 @@ const BarCard: React.FC<BarCardProps> = ({
     reviewAvgRating, reviewCount, demo = false, reservationUrl, fullMatchIds, matchId,
     tutorialNameRef, tutorialDirectionsRef, tutorialConfirmRef, confirmationDisabled = false, communityFeedback,
 }) => {
+    const { fontScale } = useWindowDimensions();
+    const stackCommunityColumns = fontScale >= 1.5;
     const displayName = name.replace(/\s+\d+$/, '');
     const displayAddress = pd?.formattedAddress || address || 'Adreça no disponible';
     const photos = [...new Set([...gallery, ...(pd?.photoUrls || [])])];
@@ -59,6 +61,7 @@ const BarCard: React.FC<BarCardProps> = ({
     const isPremium = verified && tier === 'premium';
     const close = onClose || onCancel;
     const hasReservation = isPremium && (!!safeReservationUrl(reservationUrl) || isBarFullForMatch({ tier, fullMatchIds }, matchId));
+    const showCommunityColumns = verified && !!communityFeedback;
 
     return (
         <View testID={isPremium ? 'premium-bar-summary' : 'venue-bar-summary'} style={{ backgroundColor: EDITORIAL.background }}>
@@ -107,27 +110,63 @@ const BarCard: React.FC<BarCardProps> = ({
             <View style={{ marginBottom: dense ? 6 : 8 }}>
                 <VenuePhotoGallery testID="venue-card-gallery" name={displayName} photos={photos} height={dense ? 72 : 96} photoWidth={dense ? 112 : 152} loading={loadingPlaceDetails} />
             </View>
-            <View testID="venue-card-details" style={{ marginBottom: dense ? 6 : 10 }}>
-                <View style={{ minWidth: 0, gap: 4 }}>
-                    <View style={{ minHeight: 32, flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-                        <Feather name="map-pin" size={14} color={EDITORIAL.onBackground} style={{ marginTop: 1 }} />
-                        <Text accessibilityLabel={displayAddress} style={{ flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 13, lineHeight: 18 }}>{displayAddress}</Text>
-                    </View>
-                    {distanceText && (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                            <Feather name="clock" size={14} color={EDITORIAL.onBackground} />
-                            <Text style={{ flex: 1, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16 }}>{distanceText}</Text>
+            {showCommunityColumns ? (
+                <View testID="venue-card-community-grid" style={{
+                    flexDirection: stackCommunityColumns ? 'column' : 'row',
+                    flexWrap: stackCommunityColumns ? 'nowrap' : 'wrap',
+                    alignItems: stackCommunityColumns ? 'stretch' : 'flex-start',
+                    columnGap: 8,
+                    rowGap: stackCommunityColumns ? 8 : 4,
+                    marginBottom: dense ? 6 : 8,
+                }}>
+                    <View testID="venue-card-details" style={{
+                        flexGrow: stackCommunityColumns ? 0 : 1,
+                        flexBasis: stackCommunityColumns ? 'auto' : 128,
+                        minWidth: 0,
+                        gap: 4,
+                    }}>
+                        <View style={{ minHeight: 32, flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                            <Feather name="map-pin" size={14} color={EDITORIAL.onBackground} style={{ marginTop: 1 }} />
+                            <Text accessibilityLabel={displayAddress} style={{ flex: 1, minWidth: 0, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 13, lineHeight: 18 }}>{displayAddress}</Text>
                         </View>
-                    )}
+                        {distanceText && (
+                            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                                <Feather name="clock" size={14} color={EDITORIAL.onBackground} style={{ marginTop: 1 }} />
+                                <Text style={{ flex: 1, minWidth: 0, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16 }}>{distanceText}</Text>
+                            </View>
+                        )}
+                    </View>
+                    <View testID="venue-card-votes-column" style={{
+                        flexGrow: stackCommunityColumns ? 0 : 1,
+                        flexBasis: stackCommunityColumns ? 'auto' : 128,
+                        minWidth: 0,
+                    }}>
+                        {communityFeedback}
+                    </View>
                 </View>
-            </View>
+            ) : (
+                <View testID="venue-card-details" style={{ marginBottom: dense ? 6 : 10 }}>
+                    <View style={{ minWidth: 0, gap: 4 }}>
+                        <View style={{ minHeight: 32, flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                            <Feather name="map-pin" size={14} color={EDITORIAL.onBackground} style={{ marginTop: 1 }} />
+                            <Text accessibilityLabel={displayAddress} style={{ flex: 1, minWidth: 0, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 13, lineHeight: 18 }}>{displayAddress}</Text>
+                        </View>
+                        {distanceText && (
+                            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                                <Feather name="clock" size={14} color={EDITORIAL.onBackground} style={{ marginTop: 1 }} />
+                                <Text style={{ flex: 1, minWidth: 0, color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16 }}>{distanceText}</Text>
+                            </View>
+                        )}
+                    </View>
+                </View>
+            )}
             {isPremium && promotionalText && (
                 <View style={{ borderLeftWidth: 3, borderLeftColor: EDITORIAL.matchday, paddingLeft: 8, marginBottom: dense ? 6 : 8 }}>
                     <Text accessibilityLabel={promotionalText} style={{ color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16 }}>{promotionalText}</Text>
                 </View>
             )}
             {hasReservation && <BarReservationAction mapCard bar={{ tier, reservationUrl, fullMatchIds }} matchId={matchId} demo={demo} />}
-            {verified && communityFeedback}
+            {verified && !showCommunityColumns && communityFeedback}
             {verified ? (
                 <TouchableOpacity
                     ref={tutorialDirectionsRef}

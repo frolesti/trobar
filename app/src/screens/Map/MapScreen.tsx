@@ -3025,14 +3025,15 @@ const MapScreen = () => {
 
                             onPress={centerMapToGPS}
                             accessibilityRole="button"
-                            accessibilityLabel="Centrar el mapa a la meva ubicació"
+                            accessibilityLabel="Mapa, centrar a la meva ubicació"
+                            accessibilityState={{ selected: true, disabled: isScanning }}
                             disabled={isScanning}
 
                         >
 
                             <Feather name="map-pin" size={26} color="#FFFFFF" />
 
-                            <Text style={{ fontSize: 12, color: '#FFFFFF', marginTop: 4, fontFamily: EDITORIAL.fontBold, letterSpacing: 0 }}>
+                            <Text style={{ fontSize: 12, color: '#FFFFFF', marginTop: 4, fontFamily: EDITORIAL.fontBold, letterSpacing: 0, textDecorationLine: 'underline' }}>
 
                                 Mapa
 

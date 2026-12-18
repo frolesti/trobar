@@ -106,6 +106,51 @@ test('Firestore authorizes premium reviews and subscriptions without trusting cl
             assert.equal(before.up, 2);
             assert.equal(before.down, 1);
         });
+        await t.test('withdrawing votes deletes only the caller vote and atomically adjusts the correct total', async () => {
+            const service = votingService(alice);
+            const voteRef = doc(alice, 'bars', 'community', 'votes', 'alice');
+            const statsRef = doc(alice, 'bars', 'community', 'voteStats', 'summary');
+            for (const [choice, initial, removed] of [
+                ['down', { up: 2, down: 1 }, { up: 2, down: 0 }],
+                ['up', { up: 3, down: 0 }, { up: 2, down: 0 }],
+            ]) {
+                await assertSucceeds(service.saveBarVote('community', 'alice', choice));
+                const summary = async () => {
+                    const { up, down } = (await getDoc(statsRef)).data();
+                    return { up, down };
+                };
+                assert.deepEqual(await summary(), initial);
+                const batch = writeBatch(alice);
+                batch.delete(voteRef);
+                batch.set(statsRef, { up: 10, down: 10, updatedAt: serverTimestamp() });
+                await assertFails(batch.commit());
+                await assertFails(deleteDoc(voteRef));
+                await assertSucceeds(service.saveBarVote('community', 'alice', null));
+                assert.equal((await getDoc(voteRef)).exists(), false);
+                assert.deepEqual(await summary(), removed);
+                await assertSucceeds(service.saveBarVote('community', 'alice', null));
+                assert.deepEqual(await summary(), removed);
+            }
+            const batch = writeBatch(alice);
+            batch.delete(doc(alice, 'bars', 'community', 'votes', 'bob'));
+            batch.set(statsRef, { up: 1, down: 0, updatedAt: serverTimestamp() });
+            await assertFails(batch.commit());
+            await assertSucceeds(service.saveBarVote('community', 'alice', 'up'));
+            const forged = writeBatch(alice);
+            forged.set(voteRef, { choice: '', updatedAt: serverTimestamp() });
+            forged.set(statsRef, { up: 2, down: 0, updatedAt: serverTimestamp() });
+            await assertFails(forged.commit());
+            await assertSucceeds(service.saveBarVote('community', 'alice', null));
+            const bobService = votingService(env.authenticatedContext('bob').firestore());
+            await Promise.all([
+                bobService.saveBarVote('community', 'bob', null),
+                service.saveBarVote('community', 'alice', 'down'),
+            ]);
+            const { up, down } = (await getDoc(statsRef)).data();
+            assert.deepEqual({ up, down }, { up: 1, down: 1 });
+            await assertSucceeds(bobService.saveBarVote('community', 'bob', 'up'));
+            await assertSucceeds(service.saveBarVote('community', 'alice', null));
+        });
         await t.test('owners, anonymous sessions, missing venues and demo venues cannot vote, even with raw atomic writes', async () => {
             const anonymous = env.authenticatedContext('anon', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
             for (const [client, userId, barId] of [

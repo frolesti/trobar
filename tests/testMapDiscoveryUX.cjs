@@ -427,6 +427,7 @@ test('discovery renders one readable loading panel over the entire map, not a se
         require(name) {
             if (name === 'react-native') return native;
             if (name === './brandColors.json') return require('../app/src/theme/brandColors.json');
+            if (name === '../../../brand/palette.json') return require('../brand/palette.json');
             throw new Error(`Unexpected theme import: ${name}`);
         },
     });

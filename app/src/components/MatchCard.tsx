@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, StyleProp, ViewStyle } from 'react-native';
+import { View, StyleSheet, StyleProp, ViewStyle, useWindowDimensions } from 'react-native';
+import TouchableOpacity from './AppAction';
 import { Image, ImageSource } from 'expo-image';
 import { Feather } from '@expo/vector-icons';
 import Text from './AppText';
@@ -8,6 +9,7 @@ import { EDITORIAL } from '../theme/editorialTheme';
 import { formatTeamNameForDisplay } from '../utils/teamName';
 import { getWomenTeamCrest } from '../data/womenTeamCrests';
 import { isWomenMatch } from '../utils/mapMatches';
+import { isBarcelonaMatch } from '../utils/barcelona';
 
 type MatchCardProps = {
     match: Match;
@@ -21,8 +23,8 @@ type MatchCardProps = {
     onDismissFilter?: () => void;
     onToggleFilter?: () => void;
     onLongPress?: () => void;
-    switchControl?: React.ReactNode;
     style?: StyleProp<ViewStyle>;
+    testID?: string;
 };
 
 const LOGOS = {
@@ -87,7 +89,9 @@ function TeamCrest({ name, uri, localSource, size }: { name: string; uri?: strin
     );
 }
 
-function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcast = false, isFilter = false, isNextMatch = false, showDismiss = false, onDismissFilter, onToggleFilter, onLongPress, switchControl, style }: MatchCardProps) {
+function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcast = false, isFilter = false, isNextMatch = false, showDismiss = false, onDismissFilter, onToggleFilter, onLongPress, style, testID }: MatchCardProps) {
+    const { fontScale } = useWindowDimensions();
+    const [enlargedText, setEnlargedText] = useState(false);
     const home = teamData(match.homeTeam);
     const away = teamData(match.awayTeam);
     const date = match.date instanceof Date ? match.date : new Date(match.date);
@@ -99,6 +103,21 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
     const textColor = '#FFFFFF';
     const mutedColor = '#F3D8E3';
     const hasScore = Number.isInteger(match.homeScore) && Number.isInteger(match.awayScore);
+    const homeIsBarcelona = isBarcelonaMatch({ homeTeam: match.homeTeam });
+    const awayIsBarcelona = isBarcelonaMatch({ awayTeam: match.awayTeam });
+    const resultLabel = match.status === 'finished' && hasScore && match.homeScore! >= 0 && match.awayScore! >= 0 && homeIsBarcelona !== awayIsBarcelona
+        ? match.homeScore === match.awayScore ? 'Empat' : (match.homeScore! > match.awayScore!) === homeIsBarcelona ? 'Victòria' : 'Derrota'
+        : undefined;
+    // The provider may supply verified tie metadata; never infer it from one score.
+    const legLabel = match.knockoutLeg === 1 ? 'Anada' : match.knockoutLeg === 2 ? 'Tornada' : undefined;
+    const knockoutLabel = match.knockoutOutcome === 'advanced' ? 'Classificat' : match.knockoutOutcome === 'eliminated' ? 'Eliminat' : undefined;
+    const filterLabel = `${isFilter ? 'Treure' : 'Aplicar'} filtre: ${home.name} - ${away.name}${legLabel ? `, ${legLabel}` : ''}${resultLabel ? `, ${resultLabel} del Barça` : ''}${knockoutLabel ? `, ${knockoutLabel}: Barça` : ''}`;
+    const outcomeColor = resultLabel === 'Victòria' ? EDITORIAL.matchday : EDITORIAL.brandCream;
+    const outcomeBorder = (resultLabel || knockoutLabel) ? {
+        borderColor: outcomeColor,
+        borderWidth: resultLabel === 'Derrota' ? 7 : resultLabel === 'Empat' ? 5 : 3,
+        borderStyle: knockoutLabel === 'Classificat' ? 'dashed' as const : knockoutLabel === 'Eliminat' ? 'dotted' as const : 'solid' as const,
+    } : undefined;
     const pending = !hasScore && date.getTime() < Date.now() - 3 * 3600_000 && match.status !== 'postponed';
     const live = match.status === 'live';
     const timeUnknown = match.timeConfirmed === false || (match.timeConfirmed !== true && date.getUTCHours() === 0 && date.getUTCMinutes() === 0);
@@ -107,35 +126,37 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
     const status = match.status === 'postponed' ? 'Ajornat' : pending ? 'Resultat pendent' : live ? 'En directe' : match.status === 'finished' ? '' : timeUnknown ? 'Horari per confirmar' : '';
     const canFind = hasBroadcast && match.status !== 'finished' && match.status !== 'postponed' && !pending && !!onPress;
     const teams = (
-        <View style={[styles.teams, compact && styles.teamsCompact]}>
-            <View style={styles.team}>
+        <View style={[styles.teams, compact && styles.teamsCompact, (fontScale >= 1.5 || enlargedText) && styles.scaledTeams]}>
+            <View style={[styles.team, (fontScale >= 1.5 || enlargedText) && styles.scaledTeam]}>
                 <TeamCrest name={home.name} uri={home.badge} localSource={women ? getWomenTeamCrest(home.name) : undefined} size={compact ? 30 : 38} />
-                <Text numberOfLines={2} style={[styles.teamName, compact && styles.teamNameCompact, { color: textColor }]}>{formatTeamNameForDisplay(home.name)}</Text>
+                <Text style={[styles.teamName, compact && styles.teamNameCompact, { color: textColor }]}>{formatTeamNameForDisplay(home.name)}</Text>
             </View>
-            <View style={[styles.result, hasScore && { width: 96 }]}>
+            <View style={[styles.result, hasScore && { width: 96 }, (fontScale >= 1.5 || enlargedText) && { width: '100%' }]}>
                 <View style={styles.scoreRow}>
                     {hasScore && <Text style={[styles.score, compact && styles.scoreCompact, { color: textColor }]}>{match.homeScore}</Text>}
-                    <View style={styles.logoBase}>
-                        {compSource ? <Image draggable={false} source={compSource} style={styles.compLogo} tintColor="#FFFFFF" contentFit="contain" accessibilityLabel={compLabel} /> : <Feather name="award" size={22} color="#FFFFFF" />}
-                    </View>
+                    {!compact && hasScore && compSource
+                        ? <View style={styles.logoBase}><Image draggable={false} source={compSource} style={styles.compLogo} tintColor="#FFFFFF" contentFit="contain" accessibilityLabel={compLabel} /></View>
+                        : <Text style={[styles.versus, { color: mutedColor }]}>{hasScore ? '–' : 'vs'}</Text>}
                     {hasScore && <Text style={[styles.score, compact && styles.scoreCompact, { color: textColor }]}>{match.awayScore}</Text>}
                 </View>
                 {!hasScore && !pending && !timeUnknown && match.status !== 'postponed' && <Text style={[styles.kickoff, { color: textColor }]}>{time}</Text>}
-                {!!status && <Text numberOfLines={2} style={[styles.status, { color: mutedColor }, live && { color: grana ? '#A9F0C0' : EDITORIAL.success }]}>{status}</Text>}
+                {!!status && <Text style={[styles.status, { color: mutedColor }, live && { color: '#A9F0C0' }]}>{status}</Text>}
             </View>
-            <View style={styles.team}>
+            <View style={[styles.team, (fontScale >= 1.5 || enlargedText) && styles.scaledTeam]}>
                 <TeamCrest name={away.name} uri={away.badge} localSource={women ? getWomenTeamCrest(away.name) : undefined} size={compact ? 30 : 38} />
-                <Text numberOfLines={2} style={[styles.teamName, compact && styles.teamNameCompact, { color: textColor }]}>{formatTeamNameForDisplay(away.name)}</Text>
+                <Text style={[styles.teamName, compact && styles.teamNameCompact, { color: textColor }]}>{formatTeamNameForDisplay(away.name)}</Text>
             </View>
         </View>
     );
     const content = (
         <>
-            <TouchableOpacity disabled={!compact || !onToggleFilter} onLongPress={onLongPress} delayLongPress={450} onPress={onToggleFilter} activeOpacity={0.8} accessibilityRole={compact && onToggleFilter ? 'button' : undefined} accessibilityState={compact && onToggleFilter ? { selected: isFilter } : undefined} aria-pressed={compact && onToggleFilter ? isFilter : undefined} accessibilityLabel={compact && onToggleFilter ? `${isFilter ? 'Treure' : 'Aplicar'} filtre: ${home.name} - ${away.name}` : `${home.name} - ${away.name}, ${women ? 'femení' : 'masculí'}`} style={[styles.dateBand, { backgroundColor: categoryColor }, compact && switchControl ? styles.dateBandWithSwitch : undefined]}>
+            <TouchableOpacity disabled={!compact || !onToggleFilter} onLongPress={onLongPress} delayLongPress={450} onPress={onToggleFilter} activeOpacity={0.8} accessibilityRole={compact && onToggleFilter ? 'button' : undefined} accessibilityState={compact && onToggleFilter ? { selected: isFilter } : undefined} aria-pressed={compact && onToggleFilter ? isFilter : undefined} accessibilityLabel={compact && onToggleFilter ? filterLabel : `${home.name} - ${away.name}, ${women ? 'femení' : 'masculí'}${legLabel ? `, ${legLabel}` : ''}${resultLabel ? `, ${resultLabel} del Barça` : ''}${knockoutLabel ? `, ${knockoutLabel}: Barça` : ''}`} style={[styles.dateBand, { backgroundColor: categoryColor }]}>
                 {isNextMatch && <Text style={[styles.context, { color: mutedColor }]}>Proper partit</Text>}
+                <Text onLayout={event => setEnlargedText(event.nativeEvent.layout.height > 24)} style={[styles.context, { color: mutedColor }]}>{women ? 'Femení' : 'Masculí'}</Text>
                 <Text style={[styles.date, { color: '#FFFFFF' }]}>{date.toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</Text>
-                {!compSource && <Text style={{ fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 15, color: mutedColor, textAlign: 'center' }}>{compLabel}</Text>}
+                {(compact || !hasScore || !compSource) && <Text style={{ fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 15, color: mutedColor, textAlign: 'center' }}>{compLabel}</Text>}
                 {phase && <Text style={[styles.context, { color: mutedColor }]}>{phase}</Text>}
+                {legLabel && <Text style={[styles.context, { color: mutedColor }]}>{legLabel}</Text>}
             </TouchableOpacity>
             {compact && showDismiss && onDismissFilter && <View style={styles.meta}>
                 <View style={styles.competition} />
@@ -146,7 +167,7 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
                 )}
             </View>}
             {compact && onToggleFilter ? (
-                <TouchableOpacity activeOpacity={0.8} onPress={onToggleFilter} onLongPress={onLongPress} delayLongPress={450} accessibilityRole="button" accessibilityState={{ selected: isFilter }} aria-pressed={isFilter} accessibilityLabel={`${isFilter ? 'Treure' : 'Aplicar'} filtre: ${home.name} - ${away.name}`}>
+                <TouchableOpacity activeOpacity={0.8} onPress={onToggleFilter} onLongPress={onLongPress} delayLongPress={450} accessibilityRole="button" accessibilityState={{ selected: isFilter }} aria-pressed={isFilter} accessibilityLabel={filterLabel}>
                     {teams}
                 </TouchableOpacity>
             ) : teams}
@@ -155,44 +176,46 @@ function MatchCard({ match, onPress, compact = false, grana = false, hasBroadcas
                     <Text style={[styles.actionText, { color: '#FFFFFF' }]}>Trobar bars</Text>
                 </TouchableOpacity>
             )}
-            {compact && switchControl && <View style={styles.switchControl}>{switchControl}</View>}
         </>
     );
     return compact ? (
-        <View style={[styles.card, styles.compact, { backgroundColor: categoryColor, borderColor: 'rgba(255,255,255,0.24)' }, isFilter && styles.selected, style]}>
+        <View testID={testID} style={[styles.card, styles.compact, { backgroundColor: categoryColor, borderColor: 'rgba(255,255,255,0.24)' }, isFilter && styles.selected, style]}>
             {content}
+            {!!outcomeBorder && <View testID="match-outcome-border" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={[styles.outcomeBorder, outcomeBorder]} />}
         </View>
-    ) : <View style={[styles.card, { backgroundColor: categoryColor, borderColor: 'rgba(255,255,255,0.24)' }, style]}>{content}</View>;
+    ) : <View testID={testID} style={[styles.card, { backgroundColor: categoryColor, borderColor: 'rgba(255,255,255,0.24)' }, style]}>{content}{!!outcomeBorder && <View testID="match-outcome-border" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={[styles.outcomeBorder, outcomeBorder]} />}</View>;
 }
 
 const styles = StyleSheet.create({
     card: { backgroundColor: EDITORIAL.card, borderRadius: 8, borderWidth: 1, borderColor: EDITORIAL.hairline, marginBottom: 12, overflow: 'hidden' },
     dateBand: { minHeight: 30, paddingVertical: 6, paddingHorizontal: 12, backgroundColor: EDITORIAL.granaSoft, alignItems: 'center', justifyContent: 'center' },
-    dateBandWithSwitch: { minHeight: 48, paddingRight: 48 },
-    switchControl: { position: 'absolute', top: 0, right: 0, zIndex: 1 },
     compact: { marginHorizontal: 4, marginTop: 8, marginBottom: 0 },
     selected: { borderColor: '#FFFFFF', borderWidth: 2 },
     meta: { minHeight: 32, paddingHorizontal: 12, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8 },
     compLogo: { width: 28, height: 32 },
     logoBase: { width: 36, height: 38, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
-    scoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+    scoreRow: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', justifyContent: 'center', gap: 4 },
     kickoff: { fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 20, color: EDITORIAL.ink, fontVariant: ['tabular-nums'] },
+    versus: { fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20, textAlign: 'center' },
     competition: { flex: 1, minWidth: 0 },
     category: { fontFamily: EDITORIAL.fontRegular, fontSize: 12, color: EDITORIAL.inkMuted, marginTop: 2 },
     date: { fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 17, color: EDITORIAL.granaDeep, textAlign: 'center' },
     context: { fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 16, textAlign: 'center' },
     teams: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 2, paddingBottom: 10, gap: 6, minHeight: 96 },
     teamsCompact: { paddingTop: 0, paddingBottom: 8, minHeight: 84 },
+    scaledTeams: { flexDirection: 'column', alignItems: 'stretch', gap: 12 },
+    scaledTeam: { flex: 0, flexBasis: 'auto', flexShrink: 0 },
     team: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
-    teamName: { fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 21, color: EDITORIAL.ink, textAlign: 'center', minHeight: 42 },
+    teamName: { maxWidth: '100%', fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 21, color: EDITORIAL.ink, textAlign: 'center', minHeight: 42 },
     teamNameCompact: { fontSize: 14, lineHeight: 18, minHeight: 36 },
     result: { width: 72, alignItems: 'center', justifyContent: 'center' },
     score: { fontFamily: EDITORIAL.fontBold, fontSize: 28, lineHeight: 36, color: EDITORIAL.ink, fontVariant: ['tabular-nums'] },
     scoreCompact: { fontSize: 26, lineHeight: 32 },
-    status: { fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 14, color: EDITORIAL.inkMuted, textAlign: 'center', marginTop: 3 },
-    action: { minHeight: 44, marginHorizontal: 12, marginBottom: 12, marginTop: 2, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
+    status: { maxWidth: '100%', fontFamily: EDITORIAL.fontRegular, fontSize: 11, lineHeight: 14, color: EDITORIAL.inkMuted, textAlign: 'center', marginTop: 3 },
+    outcomeBorder: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderWidth: 3, borderRadius: 7 },
+    action: { minHeight: 44, padding: 8, marginHorizontal: 12, marginBottom: 12, marginTop: 2, borderRadius: 6, borderWidth: 1, borderColor: EDITORIAL.controlOnBackground, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
     actionText: { fontFamily: EDITORIAL.fontBold, fontSize: 14, color: EDITORIAL.grana },
-    iconButton: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center' },
+    iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });
 
 export default React.memo(MatchCard);

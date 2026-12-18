@@ -11,7 +11,8 @@ const PHASES: Record<string, string> = {
 };
 const CANONICAL = new Set([...Object.values(PHASES), 'PRELIMINARY_ROUND']);
 export type StageSource = 'uefa.champions' | 'uefa.wchampions' | 'esp.copa_del_rey' | 'esp.copa_de_la_reina';
-export type StageRecord = { eventId: string; date: string; home: string; away: string; stage?: string; rawStage?: string; provider?: 'uefa' };
+export type StageRecord = { eventId: string; date: string; home: string; away: string; stage?: string; rawStage?: string; provider?: 'uefa';
+    knockoutLeg?: 1 | 2; knockoutOutcome?: 'advanced' | 'eliminated' };
 
 export function normalizeStage(value: unknown): string | undefined {
     if (typeof value !== 'string' || !value.trim()) return undefined;
@@ -50,12 +51,31 @@ export function stageTeamKey(name: string): string {
 
 export function stageRecords(events: any[]): StageRecord[] {
     return events.flatMap(event => {
-        const competitors = event.competitions?.[0]?.competitors;
+        const competition = event.competitions?.[0];
+        const competitors = competition?.competitors;
         const home = competitors?.find((team: any) => team.homeAway === 'home')?.team?.displayName;
         const away = competitors?.find((team: any) => team.homeAway === 'away')?.team?.displayName;
         if (!event.id || !Number.isFinite(Date.parse(event.date)) || !home || !away) return [];
+        const notes = Array.isArray(competition.notes) ? competition.notes : [];
+        const firstLeg = notes.some((note: any) => /^1st Leg(?:\b|$)/i.test(note.text || ''));
+        const secondLeg = notes.some((note: any) => /^2nd Leg(?:\b|$)/i.test(note.text || ''));
+        const knockoutLeg = firstLeg !== secondLeg ? (firstLeg ? 1 : 2) : undefined;
+        const barcelona = competitors.filter((team: any) => ['barcelona', 'barca'].includes(stageTeamKey(team.team?.displayName || '')));
+        const series = competition.series;
+        const seriesTeams = Array.isArray(series?.competitors) ? series.competitors : [];
+        const winners = seriesTeams.filter((team: any) => team.winner === true);
+        const barcelonaSeries = seriesTeams.filter((team: any) => String(team.id) === String(barcelona[0]?.team?.id));
+        const participantIds = competitors.map((team: any) => team.team?.id).filter((id: unknown) => id != null).map(String);
+        const seriesIds = seriesTeams.map((team: any) => team.id).filter((id: unknown) => id != null).map(String);
+        const knockoutOutcome = knockoutLeg === 2 && series?.completed === true && barcelona.length === 1
+            && barcelona[0].team?.id != null && seriesTeams.length === 2 && winners.length === 1
+            && participantIds.length === 2 && new Set(participantIds).size === 2
+            && seriesIds.length === 2 && new Set(seriesIds).size === 2 && seriesIds.every((id: string) => participantIds.includes(id))
+            && barcelonaSeries.length === 1 && typeof barcelonaSeries[0].winner === 'boolean'
+            ? (barcelonaSeries[0].winner ? 'advanced' : 'eliminated') : undefined;
         return [{ eventId: String(event.id), date: event.date, home, away,
-            stage: normalizeStage(event.season?.slug), rawStage: event.season?.slug }];
+            stage: normalizeStage(event.season?.slug), rawStage: event.season?.slug,
+            ...(knockoutLeg ? { knockoutLeg } : {}), ...(knockoutOutcome ? { knockoutOutcome } : {}) }];
     });
 }
 

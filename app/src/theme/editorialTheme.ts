@@ -4,6 +4,7 @@
  */
 import { StyleSheet, Platform, TextStyle, ViewStyle } from 'react-native';
 import brandColors from './brandColors.json';
+import brandPalette from '../../../brand/palette.json';
 
 export const EDITORIAL = {
     // Palette
@@ -17,6 +18,7 @@ export const EDITORIAL = {
     grana: brandColors.primary,         // Barça grana — CTA primaris, accents, links
     granaSoft: 'rgba(165,0,68,0.08)',
     granaDeep: brandColors.background,
+    brandCream: brandPalette.cream,
     background: brandColors.background,
     onBackground: '#FFFFFF',
     onBackgroundMuted: '#F0CDD9',

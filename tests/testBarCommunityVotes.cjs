@@ -41,6 +41,7 @@ function harness({ user = { id: 'alice' }, ownerId, readOnly = false, initial = 
         if (name === 'react-native') return { Platform: { OS: 'web' }, View: 'View', TouchableOpacity: 'Button', ActivityIndicator: 'Spinner', StyleSheet: { create: value => value } };
         if (name.endsWith('AppAction')) return { __esModule: true, default: 'Button' };
         if (name.includes('AuthContext')) return { useAuth: () => ({ user }) };
+        if (name.endsWith('AlertBanner')) return { showAlert: value => calls.push(value) };
         if (name.includes('editorialTheme')) return { EDITORIAL: {} };
         if (name.includes('errorHandler')) return { getUserFriendlyError: () => 'No hem pogut desar el vot.' };
         if (name.includes('barVoteService')) return {
@@ -103,14 +104,17 @@ test('map feedback puts the count before each thumb and uses fill, not a check, 
             const children = nodes(button).slice(1);
             assert.deepEqual(children.map(child => child.type), ['Text', 'Icon']);
             assert.equal(children[0].props.children, count);
-            assert.equal(children[1].props.name, `thumb-${choice}${vote === choice ? '' : '-outline'}`);
+            assert.equal(children[1].props.name, vote === choice ? `thumb-${choice}` : `thumbs-${choice}`);
         }
     }
     const tree = nodes(ui.render());
+    const feedbackRow = tree.find(node => node.type === 'View' && node.props.style?.some?.(style => style?.minHeight === 48 && style.flexDirection === 'column'));
+    assert(feedbackRow, 'map-card question and vote controls stack within the narrow right column');
+    assert.equal(ui.button(`${up}, 12 vots a favor`).props.style.minHeight, 48, 'each vote target remains comfortable');
     const warning = tree.find(node => node.props.testID === 'bar-vote-warning');
     const report = tree.find(node => node.type === 'Button' && text(node) === 'Informar d’un problema');
-    assert(warning && report && tree.indexOf(warning) < tree.indexOf(report));
-    assert.equal(text(warning), 'Una persona indica que aquí no ha pogut veure el Barça.');
+    assert(!warning && report, 'a positive majority does not show a warning');
+    assert.equal(report.props.style[0].minHeight, 44);
     assert.equal(report.props.style.at(-1).alignSelf, 'flex-start');
     report.props.onPress();
     assert.deepEqual(ui.calls, ['report']);
@@ -128,7 +132,7 @@ test('map votes do not invent totals while loading and keep counts when saving',
     assert.equal(text(pending), '0');
     assert(pending.props.accessibilityState.busy && pending.props.disabled);
     assert(nodes(pending).some(node => node.type === 'Spinner'));
-    assert(text(ui.render()).includes('2 persones indiquen que aquí no han pogut veure el Barça.'));
+    assert(nodes(ui.render()).some(node => node.props.testID === 'bar-vote-warning'));
     assert(ui.button('Informar d’un problema').props.disabled);
 });
 
@@ -149,10 +153,47 @@ test('votes block duplicate taps, retain old totals on failure and explicitly of
     assert.equal(ui.button(down).props.accessibilityState.selected, true);
     assert.equal(ui.button(down).props['aria-pressed'], true);
     ui.button(down).props.onPress();
-    assert.equal(ui.calls.length, 1);
-    assert(nodes(ui.render()).some(node => node.props.testID === 'bar-vote-warning'));
-    ui.button('Informar d’un problema').props.onPress();
-    assert.equal(ui.calls.at(-1), 'report');
+    assert.deepEqual(ui.calls.at(-1), ['bar', 'alice', null]);
+    assert(!nodes(ui.render()).some(node => node.props.testID === 'bar-vote-warning'));
+});
+
+test('only a strict negative majority exposes an accessible warning and its explanation on demand', () => {
+    for (const mapCard of [false, true]) {
+        const ui = harness();
+        ui.props.mapCard = mapCard;
+        ui.render();
+        for (const [upCount, downCount, expected] of [[0, 0, false], [2, 2, false], [3, 2, false], [1, 2, true]]) {
+            ui.emit({ summary: { up: upCount, down: downCount }, vote: null });
+            const tree = nodes(ui.render());
+            const warning = tree.find(node => node.props.testID === 'bar-vote-warning');
+            assert.equal(!!warning, expected);
+            assert(!text(ui.render()).includes('Sembla que aquí no es pot veure el partit.'));
+            if (warning) {
+                assert.equal(warning.props.accessibilityRole, 'button');
+                assert.equal(warning.props.accessibilityLabel, 'Avís sobre els vots');
+                assert.equal(warning.props.style.width, 44);
+                warning.props.onPress();
+                assert.equal(ui.calls.at(-1).message, 'Sembla que aquí no es pot veure el partit.');
+                assert.equal(ui.calls.at(-1).duration, 0);
+            }
+        }
+        ui.emit({ summary: { up: 2, down: 2 }, vote: null });
+        assert(!nodes(ui.render()).some(node => node.props.testID === 'bar-vote-warning'));
+    }
+});
+
+test('pressing the selected vote requests removal, retains selection on failure and permits retry', async () => {
+    let reject;
+    const ui = harness({ initial: { summary: { up: 1, down: 0 }, vote: 'up' }, save: () => new Promise((_, no) => { reject = no; }) });
+    ui.button(up).props.onPress();
+    assert.deepEqual(ui.calls, [['bar', 'alice', null]]);
+    assert.equal(ui.button(up).props.accessibilityState.busy, true);
+    reject(new Error('offline'));
+    await flush();
+    assert.equal(ui.button(up).props.accessibilityState.selected, true);
+    assert(text(ui.render()).includes('No hem pogut desar el vot.'));
+    ui.button(up).props.onPress();
+    assert.deepEqual(ui.calls, [['bar', 'alice', null], ['bar', 'alice', null]]);
 });
 
 test('signed-in thumbs stay visible while waiting and route each choice only once ready', () => {

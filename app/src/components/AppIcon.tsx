@@ -23,16 +23,24 @@ interface AppIconProps extends Omit<ImageProps, 'source' | keyof TextProps>, Omi
 }
 
 export default function AppIcon({ name, size = 24, color = EDITORIAL.ink, style, ...props }: AppIconProps) {
+    const decorative = !props.accessibilityLabel;
+    const accessibility = {
+        accessible: !decorative,
+        accessibilityElementsHidden: decorative,
+        importantForAccessibility: decorative ? 'no' as const : 'auto' as const,
+        'aria-hidden': decorative,
+    };
     const iconName = aliases[name] || name;
     if (!imageIcons.has(name)) {
         const Icon = name !== 'star-filled' && iconName in Feather.glyphMap ? Feather : MaterialCommunityIcons;
         const resolved = iconName in Icon.glyphMap ? iconName : 'help-circle';
-        return <Icon {...props} name={resolved as never} size={size} color={color} style={style as any} />;
+        return <Icon {...accessibility} {...props} name={resolved as never} size={size} color={color} style={style as any} />;
     }
     const source = ICON_SOURCES[name];
 
     return (
         <Image
+            {...accessibility}
             {...props}
             source={source}
             resizeMode="contain"

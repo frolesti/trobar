@@ -94,9 +94,8 @@ Les targetes de partits es poden arrossegar verticalment sense mantenir premut.
 Segueixen el dit i intercanvien l'ordre en superar 48 punts; tornar enrere
 abans de deixar-les anar desfà l'intercanvi. No surten animades del contenidor.
 Un gest curt o interromput les retorna al lloc; tocar-les només canvia el
-filtre. Les fletxes blanques al marge dret de la targeta davantera permeten
-canviar de partit sense gestos i només apareixen quan hi ha una alternativa,
-sense una columna lateral ni una etiqueta addicional. La targeta davantera
+filtre. L'acció «Canviar de partit» apareix fora de la targeta quan hi ha una
+alternativa i permet canviar sense gestos. La targeta davantera
 indica «Proper partit». Les targetes compartides del mapa i de Partits mostren
 la jornada rebuda del proveïdor o la fase eliminatòria, sense inferir-les per
 data o ordre. La sincronització conserva `matchday`. `node scripts/recoverMatchdays.cjs`
@@ -108,6 +107,12 @@ La Liga F s'enriqueix amb el calendari oficial de LaLiga: `gameweek.week`
 aporta la jornada i només el camp explícit `time` confirma l'hora, no `date`
 ni `STATUS:CONFIRMED` de l'ICS. Es conserva la procedència de cada dada.
 Les fases de Champions i Copa continuen venint dels proveïdors de fases.
+Quan el proveïdor identifica l'anada o la tornada, la sincronització en
+conserva el número. Només indica si el Barça passa o queda eliminat quan la
+font confirma l'eliminatòria acabada i un guanyador inequívoc; no ho dedueix
+del resultat d'un sol partit. `node scripts/recoverMatchStages.cjs` previsualitza
+aquestes dades per als partits antics; `--apply` les escriu amb precondició
+de versió.
 `node scripts/recoverWomenFixtureMetadata.cjs` previsualitza la reparació
 de jornades i certesa horària dels documents existents. `--apply` modifica
 només els camps previstos amb precondició de versió, sense canviar IDs,
@@ -472,10 +477,11 @@ Les puntuacions i ressenyes mantenen orígens independents:
 La pregunta «S’hi veu el Barça?» és independent de les ressenyes Premium:
 apareix a les targetes dels bars gratuïts, Premium i comunitaris, tant de
 visitant com amb la sessió iniciada. Cada polze té el seu comptador.
-Els visitants han d’iniciar sessió per votar. Cada compte
-identificat té un únic vot modificable per bar; el propietari i els locals de
-prova en queden exclosos. Un vot negatiu mostra un avís factual només a la
-targeta, sense percentatges, caducitats, canvis de pin ni retirada d'emissions.
+Els visitants han d’iniciar sessió per votar. Cada compte identificat té un
+únic vot per bar, que pot canviar o retirar prement de nou el polze seleccionat;
+el propietari i els locals de prova en queden exclosos. Si els vots negatius
+superen els positius, la icona d'avís obre una explicació, sense canvis de pin
+ni retirada d'emissions.
 Els vots individuals són privats (`bars/{barId}/votes/{uid}`); només el resum
 `voteStats/summary` és públic. Una transacció actualitza el vot i els increments
 dels dos comptadors, i les regles exigeixen exactament aquests deltes atòmics.

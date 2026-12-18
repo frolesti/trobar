@@ -1,8 +1,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, PanResponder, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { AccessibilityInfo, Animated, PanResponder, StyleSheet, View } from 'react-native';
+import AppAction from './AppAction';
+import Text from './AppText';
 import MatchCard from './MatchCard';
 import { Match } from '../models/Match';
+import { EDITORIAL } from '../theme/editorialTheme';
 
 type Props = {
     match: Match;
@@ -20,6 +22,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
     const [exchanged, setExchanged] = useState(false);
     const transitioning = useRef(false);
     const animationVersion = useRef(0);
+    const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const suppressTap = useRef(false);
     const dragCancelled = useRef(false);
     const dragging = useRef(false);
@@ -39,6 +42,8 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
 
     useLayoutEffect(() => {
         animationVersion.current += 1;
+        if (resetTimer.current) clearTimeout(resetTimer.current);
+        resetTimer.current = null;
         offset.stopAnimation();
         reveal.stopAnimation();
         offset.setValue(0);
@@ -48,6 +53,8 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
         dragCancelled.current = true;
         return () => {
             animationVersion.current += 1;
+            if (resetTimer.current) clearTimeout(resetTimer.current);
+            resetTimer.current = null;
             offset.stopAnimation();
             reveal.stopAnimation();
         };
@@ -61,12 +68,26 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
         Animated.timing(reveal, { toValue: 48, duration: latest.current.reduceMotion ? 0 : 160, useNativeDriver: false }).start();
         Animated.timing(offset, { toValue: -48, duration: latest.current.reduceMotion ? 0 : 160, useNativeDriver: false }).start(({ finished }) => {
             if (version !== animationVersion.current) return;
-            offset.setValue(0);
-            reveal.stopAnimation();
-            reveal.setValue(0);
-            setExchanged(false);
-            transitioning.current = false;
-            if (finished) latest.current.onSwitchMatch();
+            if (finished) {
+                // Keep the exchanged layers in place until the new IDs commit.
+                // Resetting first briefly brings the outgoing card back on top.
+                latest.current.onSwitchMatch();
+                resetTimer.current = setTimeout(() => {
+                    if (version !== animationVersion.current) return;
+                    offset.setValue(0);
+                    reveal.stopAnimation();
+                    reveal.setValue(0);
+                    setExchanged(false);
+                    transitioning.current = false;
+                    resetTimer.current = null;
+                }, 500);
+            } else {
+                offset.setValue(0);
+                reveal.stopAnimation();
+                reveal.setValue(0);
+                setExchanged(false);
+                transitioning.current = false;
+            }
         });
     }).current;
     const swipe = useMemo(() => {
@@ -77,6 +98,8 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
         };
         const reset = () => {
             animationVersion.current += 1;
+            if (resetTimer.current) clearTimeout(resetTimer.current);
+            resetTimer.current = null;
             offset.stopAnimation();
             reveal.stopAnimation();
             transitioning.current = false;
@@ -170,19 +193,19 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                     match={match}
                     compact
                     isNextMatch
-                    switchControl={alternativeMatch && <TouchableOpacity
-                        accessibilityRole="button"
-                        accessibilityLabel="Canviar de partit"
-                        accessibilityHint="Mostra l’altre partit disponible sense activar el filtre"
-                        onPressIn={() => { suppressTap.current = false; }}
-                        onPress={() => { if (!suppressTap.current) switchMatch(); }}
-                        style={styles.switchIcon}
-                    >
-                        <Feather name="chevrons-up" size={22} color="#FFFFFF" />
-                    </TouchableOpacity>}
                 />
             </Animated.View>
             </View>
+            {alternativeMatch && <AppAction
+                accessibilityRole="button"
+                accessibilityLabel="Canviar de partit"
+                accessibilityHint="Mostra l’altre partit disponible sense activar el filtre"
+                onPressIn={() => { suppressTap.current = false; }}
+                onPress={() => { if (!suppressTap.current) switchMatch(); }}
+                style={styles.switchAction}
+            >
+                <Text style={styles.switchText}>Canviar de partit</Text>
+            </AppAction>}
         </View>
     );
 }
@@ -191,5 +214,6 @@ const styles = StyleSheet.create({
     deck: { overflow: 'visible', flexShrink: 0, position: 'relative', isolation: 'isolate' },
     frontFrame: { position: 'relative', zIndex: 2 },
     backCard: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 },
-    switchIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+    switchAction: { alignSelf: 'flex-end', marginTop: 4, marginRight: 4, paddingHorizontal: 12, borderRadius: 6, backgroundColor: EDITORIAL.granaDeep, alignItems: 'center', justifyContent: 'center' },
+    switchText: { fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20, color: '#FFFFFF', textAlign: 'center' },
 });

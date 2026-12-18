@@ -158,18 +158,20 @@ service cloud.firestore {
         let votePath = /databases/$(database)/documents/bars/$(barId)/votes/$(request.auth.uid);
         let statsPath = /databases/$(database)/documents/bars/$(barId)/voteStats/summary;
         let before = exists(votePath) ? get(votePath).data.choice : '';
-        let after = getAfter(votePath).data.choice;
+        let after = existsAfter(votePath) ? getAfter(votePath).data.choice : '';
         let oldUp = exists(statsPath) ? get(statsPath).data.up : 0;
         let oldDown = exists(statsPath) ? get(statsPath).data.down : 0;
         let stats = getAfter(statsPath).data;
-        return after in ['up', 'down'] && after != before
+        return (exists(votePath) ? before in ['up', 'down'] : before == '')
+          && (existsAfter(votePath) ? after in ['up', 'down'] : after == '')
+          && after != before
           && stats.keys().hasAll(['up', 'down', 'updatedAt'])
           && stats.keys().hasOnly(['up', 'down', 'updatedAt'])
           && stats.up is int && stats.down is int && stats.up >= 0 && stats.down >= 0
           && stats.up == oldUp + (after == 'up' ? 1 : 0) - (before == 'up' ? 1 : 0)
           && stats.down == oldDown + (after == 'down' ? 1 : 0) - (before == 'down' ? 1 : 0)
           && stats.updatedAt == request.time
-          && getAfter(votePath).data.updatedAt == request.time;
+          && (after == '' || getAfter(votePath).data.updatedAt == request.time);
       }
       match /votes/{userId} {
         allow get: if request.auth != null && userId == request.auth.uid;
@@ -177,6 +179,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasAll(['choice', 'updatedAt'])
           && request.resource.data.keys().hasOnly(['choice', 'updatedAt'])
           && consistentVoteTotals();
+        allow delete: if canVote() && userId == request.auth.uid && consistentVoteTotals();
       }
       match /voteStats/{statsId} {
         allow read: if statsId == 'summary';
