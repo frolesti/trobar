@@ -24,7 +24,7 @@ LogBox.ignoreLogs([
   'InteractionManager has been deprecated',
 ]);
 
-// Web-only: estils globals + favicon
+// Web-only: estils globals
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   // CSS global mínim. Deixem que react-native-web gestioni els seus propis
   // ScrollViews. NO toquem `*` ni fem MutationObservers — això trencava el
@@ -40,57 +40,6 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
       #root { display: flex; flex-direction: column; }
     `;
     document.head.appendChild(style);
-  }
-
-  // Favicon rodó: dibuixem logo-nav.jpg retallat en cercle dins un canvas
-  //    i el posem com a data URL. Així la icona del navegador es veu rodona
-  //    encara que la imatge font sigui un JPG quadrat sense transparència.
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const faviconAsset = require('./assets/app/img/logo/logo-nav.jpg');
-    const faviconUri = typeof faviconAsset === 'string'
-      ? faviconAsset
-      : (faviconAsset?.uri || faviconAsset?.default?.uri || faviconAsset?.default || '');
-    if (faviconUri) {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        const SIZE = 128;
-        const canvas = document.createElement('canvas');
-        canvas.width = SIZE;
-        canvas.height = SIZE;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        // Cercle de retall
-        ctx.beginPath();
-        ctx.arc(SIZE / 2, SIZE / 2, SIZE / 2, 0, Math.PI * 2);
-        ctx.closePath();
-        ctx.clip();
-        // Dibuixar la imatge centrada cobrint tot el canvas (object-fit: cover)
-        const ratio = Math.max(SIZE / img.width, SIZE / img.height);
-        const w = img.width * ratio;
-        const h = img.height * ratio;
-        ctx.drawImage(img, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
-        const dataUrl = canvas.toDataURL('image/png');
-        document.querySelectorAll("link[rel~='icon']").forEach((el) => el.parentNode?.removeChild(el));
-        const link = document.createElement('link');
-        link.rel = 'icon';
-        link.type = 'image/png';
-        link.href = dataUrl;
-        document.head.appendChild(link);
-      };
-      img.onerror = () => {
-        // Fallback: posar la imatge directament encara que sigui quadrada
-        document.querySelectorAll("link[rel~='icon']").forEach((el) => el.parentNode?.removeChild(el));
-        const link = document.createElement('link');
-        link.rel = 'icon';
-        link.href = faviconUri;
-        document.head.appendChild(link);
-      };
-      img.src = faviconUri;
-    }
-  } catch {
-    /* ignore */
   }
 }
 

@@ -4,6 +4,7 @@
  */
 import { StyleSheet, Platform, TextStyle, ViewStyle } from 'react-native';
 import brandColors from './brandColors.json';
+import brandPalette from '../../../brand/palette.json';
 
 export const EDITORIAL = {
     // Palette
@@ -17,10 +18,13 @@ export const EDITORIAL = {
     grana: brandColors.primary,         // Barça grana — CTA primaris, accents, links
     granaSoft: 'rgba(165,0,68,0.08)',
     granaDeep: brandColors.background,
+    brandCream: brandPalette.cream,
     background: brandColors.background,
     onBackground: '#FFFFFF',
     onBackgroundMuted: '#F0CDD9',
     borderOnBackground: 'rgba(255,255,255,0.3)',
+    // Functional outlines only; decorative separators keep borderOnBackground.
+    controlOnBackground: 'rgba(255,255,255,0.65)',
     matchCard: '#96003E',
     matchDate: '#850037',
     masculine: '#8C003B',

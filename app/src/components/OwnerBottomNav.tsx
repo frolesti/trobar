@@ -21,7 +21,7 @@ export default function OwnerBottomNav({ active, onMap, onProfile, onSettings, s
                 <TouchableOpacity ref={tab.key === 'settings' ? settingsTarget : undefined} key={tab.key} accessibilityRole="tab" accessibilityLabel={tab.label}
                     accessibilityState={{ selected: active === tab.key }} onPress={tab.action} style={styles.item}>
                     <View style={[styles.icon, active === tab.key && styles.selected]}>
-                        <AppIcon name={tab.icon} size={23} color={EDITORIAL.onBackground} />
+                        <AppIcon name={tab.icon} size={tab.key === 'map' && active === 'map' ? 28 : 23} color={EDITORIAL.onBackground} />
                     </View>
                     <Text style={[styles.label, active === tab.key && styles.active]}>{tab.label}</Text>
                 </TouchableOpacity>

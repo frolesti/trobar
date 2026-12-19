@@ -49,6 +49,7 @@ function actionHarness({ fail = false } = {}) {
             if (fail) throw new Error('Cannot open URL');
         } } },
         './AppText': { __esModule: true, default: 'Text' },
+        './AppAction': { __esModule: true, default: 'Button' },
         '../theme/editorialTheme': { EDITORIAL: { matchday: '#F4D35E', background: '#7A0033' } },
         '../utils/barReservations': reservations, './AlertBanner': { showAlert: value => alerts.push(value) },
     }, { console: { info: (...args) => logs.push(args) } }).default;
@@ -75,6 +76,16 @@ test('booking is highlighted and opens the owner URL, but a full match cannot op
     const withoutLink = h.render({ bar: { ...premium, reservationUrl: '' }, matchId: 'full' });
     assert(withoutLink.some(node => node.props.children === 'Complet per a aquest partit'));
     assert.equal(button(withoutLink), undefined);
+});
+test('map reservations stay secondary and respect match capacity', () => {
+    const h = actionHarness();
+    for (const matchId of ['other', 'full']) {
+        const button = h.render({ mapCard: true, matchId }).find(node => node.props.testID === 'bar-reservation-button');
+        assert.equal(button.props.style.backgroundColor, undefined);
+        assert.equal(button.props.disabled, matchId === 'full');
+        button.props.onPress();
+    }
+    assert.deepEqual(h.links, [premium.reservationUrl]);
 });
 test('demo bookings never open an external site and failures give feedback', async () => {
     const demo = actionHarness();

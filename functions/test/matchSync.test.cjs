@@ -144,7 +144,7 @@ test('scheduled sync is idempotent and preserves ordinal IDs and confirmed resul
         assert.equal([...records.values()].filter(record => record.competition?.name === 'Copa del Rey').length, 1);
         const cup = [...records.values()].find(record => record.competition?.name === 'Copa del Rey');
         assert.equal(cup.awayTeam.badge, 'https://example.com/getafe.png');
-        assert.equal(cupRequests, 2, 'cached crests must not bypass phase enrichment on subsequent runs');
+        assert.equal(cupRequests, 3, 'explicit phases still require leg and progression enrichment on subsequent runs');
         assert.equal([...records.values()].find(record => record.competition?.name === 'Copa de la Reina').homeScore, 0);
         records.get('matches/464').homeTeam.customField = 'preserve';
         writtenPaths.length = 0;

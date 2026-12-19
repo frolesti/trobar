@@ -12,6 +12,8 @@ test('competition switches reset rendered history and restore the load-previous 
     let pendingPreferences = null;
     let championsUpcoming = true;
     let updateBars;
+    let fetchHistory = async () => [];
+    const alerts = [];
     const slots = [];
     let hookIndex = 0;
     let dirty = true;
@@ -48,6 +50,7 @@ test('competition switches reset rendered history and restore the load-previous 
         },
     };
     hooks.useCallback = (callback, dependencies) => hooks.useMemo(() => callback, dependencies);
+    hooks.useLayoutEffect = hooks.useEffect;
     const fixture = (id, league, date) => ({ id, league, competition: { id: league, name: league === '1' ? 'Primera Division' : 'Champions League' }, date, category: 'masculino', homeTeam: 'Barcelona', awayTeam: 'Opponent' });
     const champions = Array.from({ length: 15 }, (_, index) => fixture(`cl-${index}`, '2', new Date(2025, 0, index + 1)));
     champions.push(fixture('cl-next', '2', new Date('2070-01-01')));
@@ -62,12 +65,13 @@ test('competition switches reset rendered history and restore the load-previous 
     }).outputText, { module: competitionModule, exports: competitionModule.exports, require: name => name });
     vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true } }).outputText, {
         module: moduleStub, exports: moduleStub.exports, Date, Map, Set, console,
-        setTimeout: () => 0, requestAnimationFrame: callback => callback(),
+        setTimeout: () => 0, clearTimeout: () => {}, requestAnimationFrame: callback => callback(),
         require: name => {
             if (name === 'react') return hooks;
+            if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
             if (name === 'expo-image') return { Image: 'Image' };
             if (name.includes('utils/competition')) return competitionModule.exports;
-            if (name === 'react-native') return Object.fromEntries(['View', 'FlatList', 'TouchableOpacity', 'ActivityIndicator', 'RefreshControl', 'ScrollView'].map(key => [key, key]));
+            if (name === 'react-native') return { ...Object.fromEntries(['View', 'FlatList', 'TouchableOpacity', 'ActivityIndicator', 'RefreshControl', 'ScrollView'].map(key => [key, key])), Platform: { OS: 'web' } };
             if (name === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
             if (name === '@react-navigation/native') return { useIsFocused: () => focused };
             if (name === 'expo-status-bar') return { StatusBar: 'StatusBar' };
@@ -75,7 +79,7 @@ test('competition switches reset rendered history and restore the load-previous 
             if (name.includes('SplashContext')) return { useScreenLoading: () => {} };
             if (name.includes('TutorialContext')) return { useTutorialTarget: () => () => {} };
             if (name === 'firebase/firestore') return { collection: () => 'competitions', getDocs: async () => ({ forEach: callback => ['1', '2', '3', '4'].forEach(id => callback({ id, data: () => ({ name: id === '1' ? 'Primera Division' : id === '2' ? 'Champions League' : id === '4' ? "UEFA Women's Champions League" : 'Copa del Rey' }) })) }) };
-            if (name.includes('matchService')) return { fetchAllMatches: async () => ({ matches: [champions.at(-1), ...league.slice(1), female] }), subscribeToMatchUpdates: () => () => {}, fetchCompetitionMatches: async ids => ids.includes('2') ? championsUpcoming ? [...champions, ...(ids.includes('4') ? [womensChampions] : [])] : champions.slice(0, -1) : ids.includes('3') ? [] : league, fetchPastMatches: async () => [] };
+            if (name.includes('matchService')) return { fetchAllMatches: async () => ({ matches: [champions.at(-1), ...league.slice(1), female] }), subscribeToMatchUpdates: () => () => {}, fetchCompetitionMatches: async ids => ids.includes('2') ? championsUpcoming ? [...champions, ...(ids.includes('4') ? [womensChampions] : [])] : champions.slice(0, -1) : ids.includes('3') ? [] : league, fetchPastMatches: (...args) => fetchHistory(...args) };
             if (name.includes('barService')) return { subscribeToBars: callback => { updateBars = callback; callback([]); return () => {}; } };
             if (name.includes('matchBroadcast')) {
                 const helpers = { exports: {} };
@@ -86,7 +90,7 @@ test('competition switches reset rendered history and restore the load-previous 
             }
             if (name.includes('matchHistory')) return { previousMatchPage: (matches, before, count) => matches.filter(match => match.date < before).sort((first, second) => second.date - first.date).slice(0, count).reverse() };
             if (name.includes('editorialTheme')) return { EDITORIAL: { masculine: '#8C003B', feminine: '#AD2857' } };
-            if (name.includes('AlertBanner')) return { showAlert: error => { throw new Error(error.message); } };
+            if (name.includes('AlertBanner')) return { showAlert: alert => alerts.push(alert) };
             if (name.includes('userService')) return { getUserPreferences: async () => pendingPreferences || ({ display: { defaultCategory } }) };
             if (name.includes('webScreenStyles') || name.includes('config/firebase') || name.includes('userService')) return {};
             return { __esModule: true, default: name.endsWith('MatchCard') ? 'MatchCard' : name.endsWith('AppIcon') ? 'AppIcon' : 'Text' };
@@ -122,6 +126,7 @@ test('competition switches reset rendered history and restore the load-previous 
     const list = () => elements(tree).find(node => node.type === 'FlatList');
     const ids = () => Array.from(list().props.data).filter(item => !item.type).map(item => item.id);
     await settle();
+    assert(list().props.style.flat().some(style => style?.overflowAnchor === 'none'), 'web history must not double-compensate browser scroll anchoring');
     const card = id => list().props.renderItem({ item: list().props.data.find(item => item.id === id) });
     assert.equal(card('league-next').props.hasBroadcast, false);
     updateBars([{ id: 'test', ownerId: 'review', isTestData: true, broadcastingMatches: ['league-next'] }]);
@@ -142,7 +147,7 @@ test('competition switches reset rendered history and restore the load-previous 
     await pressCompetition('Lliga');
     assert.deepEqual(ids(), ['league-next', 'league-next-month']);
     const footer = list().props.ListFooterComponent;
-    assert.match(text(footer.type(footer.props)), /tots els partits programats a la Lliga/);
+    assert.match(text(footer.type(footer.props)), /No hi ha més partits programats/);
     assert.equal(elements(footer.type(footer.props)).some(node => node.type === 'AppIcon'), false);
     list().props.renderItem({ item: list().props.data.find(item => item.id === 'league-next') }).props.onPress();
     assert.deepEqual(JSON.parse(JSON.stringify(navigationCalls)), [['Map', { matchId: 'league-next' }]], 'returning with a filter must pop the existing Map rather than push a new screen');
@@ -163,13 +168,13 @@ test('competition switches reset rendered history and restore the load-previous 
     await pressCompetition('Champions');
     assert.deepEqual(ids(), []);
     const noUpcoming = list().props.ListEmptyComponent;
-    assert.match(text(noUpcoming.type(noUpcoming.props)), /No hi ha cap partit del Barça programat a la Champions/);
+    assert.match(text(noUpcoming.type(noUpcoming.props)), /No hi ha més partits programats/);
     assert.match(text(noUpcoming.type(noUpcoming.props)), /encreuaments.*confirmats/);
     await list().props.ListHeaderComponent.props.onPress();
     await settle();
     assert.equal(ids().length, 10);
     const historyFooter = list().props.ListFooterComponent;
-    assert.match(text(historyFooter.type(historyFooter.props)), /No hi ha cap partit del Barça programat a la Champions/);
+    assert.match(text(historyFooter.type(historyFooter.props)), /No hi ha més partits programats/);
     assert.equal(elements(historyFooter.type(historyFooter.props)).some(node => node.type === 'AppIcon'), false);
     championsUpcoming = true;
     await pressCompetition('Copa');
@@ -180,9 +185,9 @@ test('competition switches reset rendered history and restore the load-previous 
     assert.equal(historyControl.props.style.backgroundColor, undefined);
     assert.equal(historyControl.props.style.borderRadius, undefined);
     assert.equal(list().props.ListHeaderComponentStyle.minHeight, 54);
-    assert.equal(elements(historyControl).find(node => node.type === 'AppIcon').props.name, 'chevron-up');
+    assert.equal(elements(historyControl).find(node => node.type === 'AppIcon').props.name, 'chevrons-up');
     const empty = list().props.ListEmptyComponent.type(list().props.ListEmptyComponent.props);
-    assert.match(text(empty), /No hi ha cap partit del Barça programat a la Copa/);
+    assert.match(text(empty), /No hi ha més partits programats/);
     assert.match(text(empty), /encreuaments.*confirmats/);
     assert.equal(elements(empty).filter(node => node.type === 'AppIcon').length, 0);
     await pressCompetition('Copa');
@@ -240,9 +245,43 @@ test('competition switches reset rendered history and restore the load-previous 
     assert.equal(competitionButtons.length, 3);
     const genderButtons = elements(tree).filter(node => node.props.accessibilityRole === 'button' && ['Masculí', 'Femení'].includes(text(node)));
     assert(genderButtons.every(node => node.props.style.height === competitionButtons[0].props.style.height));
-    assert(competitionButtons.every(node => node.props.style.height === 40));
+    assert(competitionButtons.every(node => node.props.style.minHeight >= 44 && !node.props.style.height));
     assert(competitionButtons.every(node => elements(node).some(child => child.type === 'Image')));
     assert(competitionButtons.every(node => text(node) === ''), 'competition filters are logo-only with accessible names');
     await pressCompetition('Femení');
     assert.deepEqual(ids(), ['cl-next', 'wcl-next'], 'no gender means both competitions, not only the men');
+    await pressCompetition('Champions');
+    let rejectOld, resolveNew;
+    fetchHistory = () => new Promise((resolve, reject) => {
+        if (!rejectOld) rejectOld = reject;
+        else resolveNew = resolve;
+    });
+    const oldRequest = list().props.ListHeaderComponent.props.onPress();
+    await settle();
+    await pressCompetition('Femení');
+    await pressCompetition('Femení');
+    const newRequest = list().props.ListHeaderComponent.props.onPress();
+    await settle();
+    rejectOld(new Error('old scope failure'));
+    await oldRequest;
+    await settle();
+    assert.equal(alerts.length, 0, 'old failure cannot show an alert after A→B→A');
+    assert.equal(list().props.ListHeaderComponent.props.disabled, true, 'old completion cannot release the new request');
+    resolveNew([fixture('fresh-history', '1', new Date('2025-01-01'))]);
+    await newRequest;
+    await settle();
+    assert(ids().includes('fresh-history'));
+    assert.equal(list().props.ListHeaderComponent, undefined, 'a short page ends history normally');
+    await pressCompetition('Femení');
+    await pressCompetition('Femení');
+    fetchHistory = async () => { throw new Error('test network failure'); };
+    await list().props.ListHeaderComponent.props.onPress();
+    await settle();
+    assert.match(alerts.at(-1).message, /No hem pogut carregar els partits anteriors/);
+    assert.equal(list().props.ListHeaderComponent.props.disabled, false, 'failed load can be retried');
+    assert(ids().includes('cl-next'), 'failed load keeps existing matches');
+    fetchHistory = async () => [fixture('retry-history', '1', new Date('2025-01-02'))];
+    await list().props.ListHeaderComponent.props.onPress();
+    await settle();
+    assert(ids().includes('retry-history'), 'retry adds the successfully loaded page');
 });

@@ -87,9 +87,12 @@ test('official favicon variants are concrete deployable images with the advertis
     }
   }
   const document = fs.readFileSync(require.resolve('../web-app/pages/_document.tsx'), 'utf8');
-  assert.match(document, /href="\/favicon\.ico\?v=mascot-ball-2"/);
-  assert.match(document, /sizes="32x32" href="\/assets\/logos\/favicon-32\.png\?v=mascot-ball-2"/);
-  assert.match(document, /sizes="180x180" href="\/assets\/logos\/apple-touch-icon\.png\?v=mascot-ball-2"/);
+  assert.match(document, /href="\/favicon\.ico\?v=mascot-head-1"/);
+  assert.match(document, /sizes="32x32" href="\/assets\/logos\/favicon-32\.png\?v=mascot-head-1"/);
+  assert.match(document, /sizes="180x180" href="\/assets\/logos\/apple-touch-icon\.png\?v=mascot-head-1"/);
+  const { expo } = require('../app.json');
+  assert.deepEqual(fs.readFileSync(path.resolve(__dirname, '..', expo.web.favicon)),
+    fs.readFileSync(path.join(publicDir, 'assets', 'logos', 'favicon-32.png')));
 });
 
 test('download badges never link to generic stores and explain when the app is not published', () => {

@@ -4,6 +4,26 @@ const { sourceStages, planRecovery, auditRecovery } = require('../scripts/recove
 const event = (slug = 'final') => ({ id: 'source-1', date: '2025-04-26T20:00Z', season: { slug }, competitions: [{ competitors: [{ homeAway: 'home', team: { displayName: 'Barcelona' } }, { homeAway: 'away', team: { displayName: 'Real Madrid' } }] }] });
 const match = overrides => ({ id: '1', name: 'projects/example/matches/1', updateTime: 'version', timestamp: '2025-04-26T20:00:00Z', homeTeam: { name: 'FC Barcelona' }, awayTeam: { name: 'Real Madrid CF' }, competition: { name: 'Copa del Rey' }, ...overrides });
 
+test('recovery plans explicit leg and series winner independently from an already known phase', () => {
+    const semifinal = event('semifinals');
+    semifinal.competitions[0] = {
+        notes: [{ text: '2nd Leg - Real Madrid advance' }],
+        competitors: [
+            { homeAway: 'home', team: { id: '83', displayName: 'Barcelona' } },
+            { homeAway: 'away', team: { id: '86', displayName: 'Real Madrid' } },
+        ],
+        series: { completed: true, competitors: [{ id: '83', winner: false }, { id: '86', winner: true }] },
+    };
+    const stages = sourceStages('esp.copa_del_rey', [semifinal]);
+    const [planned] = planRecovery([match({ stage: 'SEMI_FINALS' })], stages);
+    assert.deepEqual(planned.fields, { knockoutLeg: 2, knockoutOutcome: 'eliminated' });
+    assert.equal(planned.updateTime, 'version');
+    assert.equal(planRecovery([match({ stage: 'SEMI_FINALS', knockoutLeg: '2', knockoutOutcome: 'eliminated' })], stages).length, 0);
+    const conflicting = structuredClone(semifinal);
+    conflicting.competitions[0].notes[0].text = '1st Leg';
+    assert.equal(planRecovery([match({ stage: 'SEMI_FINALS' })], sourceStages('esp.copa_del_rey', [semifinal, conflicting])).length, 0);
+});
+
 test('recovery uses explicit source round and matches both teams, day and competition', () => {
     const stages = sourceStages('esp.copa_del_rey', [event()]);
     const plan = planRecovery([match()], stages);

@@ -34,7 +34,7 @@ function harness(platform) {
       if (name === 'react') return react;
       if (name === 'react-native') return { View: 'NativeView', Text: 'NativeText', Platform: { OS: platform } };
       if (name === 'expo-image') return { Image: 'CachedImage' };
-      if (name.endsWith('editorialTheme')) return { EDITORIAL: { background: '#7a0033' } };
+      if (name.endsWith('editorialTheme')) return { EDITORIAL: { background: '#7a0033', brandCream: '#F4E6CC' } };
       if (name.endsWith('.gif')) return 'logo.gif';
       if (name.endsWith('wordmark-cream.png')) return 'wordmark.png';
       if (name.endsWith('.png')) return 'fallback.png';
@@ -97,6 +97,8 @@ test('native branding waits for both fonts and actual GIF display, on every appe
 });
 
 test('GIF failure is logged and a bundled fallback must display before the wordmark can appear', () => {
+  assert(source.includes("require('../../../assets/app/img/logo/LOGO_blanc.png')"));
+  assert(fs.existsSync(require.resolve('../assets/app/img/logo/LOGO_blanc.png')));
   const app = harness('android');
   const failedImage = nodes(app.render(), 'CachedImage')[0];
   failedImage.props.onError({ error: 'decode failed' });
@@ -105,6 +107,7 @@ test('GIF failure is logged and a bundled fallback must display before the wordm
   assert.equal(app.errors.length, 1);
   assert.equal(nodes(tree, 'CachedImage').filter(node => node.props.source === 'wordmark.png').length, 0);
   assert.equal(nodes(tree, 'CachedImage')[0].props.source, 'fallback.png');
+  assert.equal(nodes(tree, 'CachedImage')[0].props.tintColor, undefined);
   nodes(tree, 'CachedImage')[0].props.onDisplay();
   assert.equal(nodes(app.render(), 'CachedImage').filter(node => node.props.source === 'wordmark.png').length, 1);
 });
