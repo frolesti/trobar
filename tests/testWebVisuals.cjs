@@ -149,6 +149,7 @@ test('web headings share the application typography and light palette', () => {
   const app = fs.readFileSync(path.join(webRoot, 'pages', '_app.tsx'), 'utf8');
   assert.match(app, /brand\/palette\.json/);
   assert.match(app, /app\/src\/theme\/brandColors\.json/);
+  assert.match(app, /--brand-paper':\s*palette\.cream/);
   assert.match(css, /\.background-video\s*\{[^}]*position:\s*absolute;[^}]*object-fit:\s*cover;/);
 });
 
