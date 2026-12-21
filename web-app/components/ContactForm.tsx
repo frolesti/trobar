@@ -187,14 +187,14 @@ const sectionTitleStyle: React.CSSProperties = {
 }
 
 const buttonPrimary: React.CSSProperties = {
-  width: '100%', padding: 16, borderRadius: 14,
+  width: '100%', minHeight: 48, padding: 16, borderRadius: 999,
   background: 'var(--brand-accent)', color: 'var(--brand-cream)',
   fontWeight: 'bold', fontSize: 16, border: 'none',
   cursor: 'pointer', transition: 'background 0.2s, color 0.2s',
 }
 
 const buttonSecondary: React.CSSProperties = {
-  width: '100%', padding: 14, borderRadius: 14,
+  width: '100%', minHeight: 48, padding: 14, borderRadius: 999,
   background: 'transparent', color: 'var(--muted)',
   fontWeight: 600, fontSize: 16, border: '2px solid var(--border)',
   cursor: 'pointer', transition: 'background 0.2s, color 0.2s, border-color 0.2s', marginTop: 12,
@@ -783,18 +783,18 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
   ═══════════════════════════════════════════════════════════════════════ */
 
   const cardStyle: React.CSSProperties = {
-    background: 'var(--card)', padding: 'clamp(18px, 3vw, 28px)', borderRadius: 20,
-    boxShadow: '0 12px 40px rgba(0,0,0,0.08)',
+    background: 'transparent', padding: '24px 0 0',
     maxWidth: 480, margin: '0 auto', width: '100%',
     position: 'relative',
-    border: '1px solid var(--hairline)',
+    borderTop: '2px solid var(--brand-grana)',
   }
 
   const backButton = (onClick: () => void, label: string, disabled = loading) => disabled ? null : (
     <button type="button" onClick={onClick} aria-label={label} title={label} disabled={disabled} style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      minHeight: 44, marginBottom: 16, padding: '8px 12px', borderRadius: 4,
-      background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)',
+      minHeight: 44, marginBottom: 16, padding: '8px 0',
+      background: 'transparent', border: 0, color: 'var(--brand-grana)',
+      font: 'inherit', textDecoration: 'underline', textUnderlineOffset: 4,
       cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
     }}>
       Enrere
@@ -840,7 +840,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
       <div ref={cardRef} className="contact-form-card registration-form" style={cardStyle}>
         {backButton(handleBackToPage, 'Tornar a la pàgina anterior')}
         <div style={{ textAlign: 'center', marginBottom: 36, paddingTop: 4 }}>
-          <h2 style={{ margin: '0 0 6px', fontSize: 24, color: 'var(--text)', fontFamily: 'var(--font-ui)' }}>
+          <h2 style={{ margin: '0 0 6px', fontSize: 24, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
             Crea el teu compte
           </h2>
           <p style={{ color: 'var(--muted)', fontSize: 16, marginTop: 8, lineHeight: 1.5 }}>
@@ -924,15 +924,15 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
                 onClick={() => setShowPassword(v => !v)}
                 style={{
                   position: 'absolute',
-                  right: 10,
-                  top: 11,
+                  right: 2,
+                  top: 7,
                   border: 'none',
                   background: 'transparent',
                   color: formAccent,
                   cursor: 'pointer',
                   padding: 2,
-                  width: 28,
-                  height: 28,
+                  width: 44,
+                  height: 44,
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -993,13 +993,13 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
                 right: 0,
                 top: 20,
                 zIndex: 5,
-                background: 'rgba(17,17,17,0.96)',
+                background: 'var(--brand-cream)',
                 border: `1px solid ${formAccentBorder}`,
                 borderRadius: 10,
                 padding: '10px 12px',
                 fontSize: 16,
                 lineHeight: 1.55,
-                boxShadow: '0 10px 24px rgba(0,0,0,0.35)',
+                boxShadow: '0 8px 24px rgba(41,18,28,0.12)',
               }}>
                 <p style={{ margin: 0, color: 'var(--muted)' }}>
                   {'Tria una contrasenya de com a mínim '}
@@ -1043,7 +1043,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
       <div ref={cardRef} className="registration-form" style={cardStyle}>
         {backButton(handleBackToAccount, 'Tornar al compte')}
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <h2 style={{ margin: 0, fontSize: 24, color: 'var(--text)', fontFamily: 'var(--font-ui)' }}>
+          <h2 style={{ margin: 0, fontSize: 24, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
             Revisa el teu correu
           </h2>
           <p style={{ color: 'var(--muted)', fontSize: 16, marginTop: 8, lineHeight: 1.5 }}>
@@ -1092,7 +1092,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
       <div ref={cardRef} className="registration-form" style={{ ...cardStyle, maxWidth: 560 }}>
         {backButton(handleBackToAccount, 'Tornar al compte')}
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <h2 style={{ margin: 0, fontSize: 22, color: 'var(--text)', fontFamily: 'var(--font-ui)' }}>
+          <h2 style={{ margin: 0, fontSize: 22, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
             Troba el teu bar
           </h2>
           <p style={{ color: 'var(--muted)', fontSize: 16, marginTop: 6 }}>
@@ -1180,7 +1180,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
       <div ref={cardRef} className="registration-form" style={{ ...cardStyle, maxWidth: 600 }}>
         {backButton(() => { setStep(3); setStatus(null); setFieldErrors({}) }, 'Tornar a la cerca del bar', searching || loading)}
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <h2 style={{ margin: 0, fontSize: 22, color: 'var(--text)', fontFamily: 'var(--font-ui)' }}>
+          <h2 style={{ margin: 0, fontSize: 22, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
             Dades del teu bar
           </h2>
           <p style={{ color: 'var(--muted)', fontSize: 16, marginTop: 6 }}>
@@ -1320,7 +1320,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
       <div ref={cardRef} className="registration-form" style={cardStyle}>
         {backButton(() => { setStep(4); setStatus(null); setFieldErrors({}) }, 'Tornar a les dades del bar')}
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <h2 style={{ margin: 0, fontSize: 22, color: 'var(--text)', fontFamily: 'var(--font-ui)' }}>
+          <h2 style={{ margin: 0, fontSize: 22, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
             Tria la facturació
           </h2>
           <p style={{ color: 'var(--muted)', fontSize: 16, marginTop: 6 }}>
@@ -1347,7 +1347,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
                   border: active ? `2px solid ${formAccent}` : '2px solid var(--border)',
                   background: active ? formAccentSoft : 'transparent',
                   cursor: 'pointer', fontFamily: 'inherit',
-                  transition: 'all 0.2s',
+                  transition: 'background 0.2s, border-color 0.2s',
                 }}
               >
                 <div style={{ fontWeight: 700, fontSize: 16, color: 'var(--text)' }}>{c.label}</div>
@@ -1437,7 +1437,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
       {!subscription?.active && !checkingSubscription && !checkoutSucceeded &&
         backButton(() => { setStep(5); setStatus(null); setFieldErrors({}) }, 'Tornar a la subscripció')}
       <div style={{ textAlign: 'center' }}>
-        <h2 style={{ margin: 0, fontSize: 26, color: 'var(--text)', fontFamily: 'var(--font-ui)' }}>
+        <h2 style={{ margin: 0, fontSize: 26, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
           {loading ? 'Obrint Stripe…' : checkingSubscription ? 'Confirmant…'
             : subscription?.active ? 'El teu bar ja està activat!'
             : 'Continua amb Stripe'}

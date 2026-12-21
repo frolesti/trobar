@@ -71,9 +71,9 @@ export default function Pricing() {
                 flex: 1, padding: '20px 8px',
                 border: 'none',
                 background: 'transparent',
-                color: active ? 'var(--paper)' : 'var(--paper-faint)',
+                color: active ? 'var(--brand-grana)' : 'var(--paper-faint)',
                 fontFamily: 'var(--font-ui)',
-                fontStyle: active ? 'normal' : 'italic',
+                fontStyle: 'normal',
                 fontWeight: active ? 600 : 400,
                 fontSize: 16,
                 cursor: 'pointer',
@@ -88,7 +88,7 @@ export default function Pricing() {
                   display: 'block', fontSize: 16, marginTop: 4,
                   color: active ? 'var(--gold)' : 'var(--paper-faint)',
                   fontWeight: 500,
-                  letterSpacing: 0.5,
+                  letterSpacing: 0,
                 }}>
                   estalvia {c.saveYear}€/any
                 </span>
@@ -100,8 +100,9 @@ export default function Pricing() {
 
       <div className="pricing-card" aria-live="polite" aria-atomic="true" style={{
         maxWidth: 560, margin: '0 auto',
-        padding: '52px 44px 32px',
+        padding: '40px 32px 28px',
         border: '1px solid var(--hairline)',
+        borderRadius: 16,
         background: 'var(--brand-paper)',
         position: 'relative',
         fontVariantNumeric: 'tabular-nums',

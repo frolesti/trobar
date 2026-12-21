@@ -134,11 +134,29 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 .registration-form {
   scroll-margin-top: 110px;
 }
-.register-form-wrap {
-  padding: 0 16px 40px;
+.register-intro {
+  padding: 120px 24px 40px;
+  background: var(--brand-grana);
+  color: var(--brand-cream);
+  text-align: center;
 }
-.register-page--confirmation .register-form-wrap {
-  padding-top: 112px;
+.register-beta {
+  max-width: 720px;
+  margin: 0 auto 24px;
+  color: inherit;
+  line-height: 1.5;
+}
+.register-page--confirmation .register-beta { margin-bottom: 0; }
+.register-hero-inner { max-width: 720px; margin: 0 auto; }
+.register-hero h1 { margin-bottom: 16px; color: inherit; }
+.register-hero p {
+  max-width: 520px;
+  margin: 0 auto;
+  color: inherit;
+  font-size: 18px;
+}
+.register-form-wrap {
+  padding: 32px 24px 64px;
 }
 .registration-confirmation p {
   margin-bottom: 12px;
@@ -487,6 +505,35 @@ input:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 1000px var(--brand-cream) inset;
   -webkit-text-fill-color: var(--brand-ink);
 }
+.per-a-bars-hero {
+  background: var(--brand-grana);
+  color: var(--brand-cream);
+}
+.per-a-bars-hero::before,
+.per-a-bars-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.per-a-bars-hero::before {
+  background: url('/assets/img/bar-fallout.jpg') center / cover no-repeat;
+}
+.per-a-bars-hero::after { background: rgba(75, 0, 30, 0.88); }
+.per-a-bars-hero h1,
+.per-a-bars-hero p { color: inherit; }
+.per-a-bars-hero .btn-slab,
+.per-a-bars-hero .btn-ghost {
+  border-color: var(--brand-cream);
+  color: var(--brand-cream);
+}
+.per-a-bars-hero .btn-ghost:hover {
+  background: var(--brand-cream);
+  color: var(--brand-grana);
+}
+.pricing-section { scroll-margin-top: 100px; }
+.pricing-section h2, .per-a-bars-cta h2 { color: var(--brand-grana); }
+.per-a-bars-cta { border-top: 1px solid var(--brand-rule); }
+.pricing-selector button { min-width: 0; min-height: 64px; }
 .pricing-features { padding-left: 1.25em; margin: 0 0 40px; list-style: disc; }
 .pricing-features li { margin-bottom: 10px; padding-left: 6px; }
 .pricing-features li::marker { color: var(--brand-grana); }
@@ -660,19 +707,15 @@ ul.legal li::before {
   }
 
   .pricing-selector {
-    flex-direction: column !important;
     max-width: 100% !important;
-    border-left: 1px solid var(--hairline);
-    border-right: 1px solid var(--hairline);
   }
 
   .pricing-selector button {
-    width: 100%;
-    padding: 16px 12px !important;
+    padding: 12px 4px !important;
   }
 
   .pricing-card {
-    padding: 48px 18px 28px !important;
+    padding: 40px 18px 28px !important;
   }
 
   .pricing-included {
@@ -729,21 +772,8 @@ ul.legal li::before {
     font-size: 16px;
   }
 
-  .register-hero {
-    padding: 96px 14px 20px !important;
-  }
-
-  .register-form-wrap {
-    padding-left: 12px !important;
-    padding-right: 12px !important;
-  }
-  .register-page--confirmation .register-form-wrap {
-    padding-top: 96px;
-  }
-
-  .contact-form-card {
-    padding: 16px !important;
-  }
+  .register-intro { padding: 104px 24px 36px; }
+  .register-form-wrap { padding: 32px 24px 48px; }
 
   .contact-search-row,
   .contact-actions,
@@ -808,4 +838,9 @@ ul.legal li::before {
   #per-a-bars > div:last-child {
     padding: 36px 20px !important;
   }
+}
+
+@media (max-width: 380px) {
+  .pricing-selector { flex-direction: column; }
+  .pricing-selector button { width: 100%; }
 }
