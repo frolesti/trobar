@@ -36,26 +36,38 @@ test('header uses the mascot head and preserves its accessible navigation', () =
   assert.doesNotMatch(svg, /<text\b|font-family|Oi-Regular/);
 });
 
-test('mascot follows the scroll to the footer and returns to the header', () => {
+test('complete brand follows the scroll, adapts to its surface and returns to the header', () => {
   const module = { exports: {} };
   const jsx = (type, props) => ({ type, props });
   let footerTop = 1000;
   let reducedMotion = false;
+  let backgroundColor = 'rgb(244, 230, 204)';
   let scheduled;
   const listeners = {};
-  const traveller = { style: {}, remove() {} };
+  const created = [];
+  const makeElement = () => ({
+    dataset: {}, style: {}, children: [], setAttribute() {}, append(...children) { this.children.push(...children); }, remove() {},
+  });
   const head = {
-    dataset: {}, getBoundingClientRect: () => ({ left: 16, top: 10, width: 52, height: 52 }),
-    cloneNode: () => traveller,
+    getBoundingClientRect: () => ({ left: 41, top: 10, bottom: 46, width: 36, height: 36 }),
   };
-  const footerHead = {
-    dataset: {}, getBoundingClientRect: () => ({ left: 54, top: footerTop, width: 64 }),
+  const wordmark = {
+    getBoundingClientRect: () => ({ left: 16, top: 37, width: 86, height: 30 }),
   };
+  const brand = {
+    dataset: {}, getBoundingClientRect: () => ({ left: 16, top: 10, width: 86, height: 57 }),
+    querySelector: () => wordmark,
+  };
+  const footerBrand = {
+    dataset: {}, getBoundingClientRect: () => ({ left: 54, top: footerTop, width: 120 }),
+  };
+  const surface = { parentElement: null };
   const window = {
     innerHeight: 800, scrollY: 0,
     addEventListener: (event, callback) => { listeners[event] = callback; },
     removeEventListener() {},
     matchMedia: () => ({ get matches() { return reducedMotion; }, addEventListener() {}, removeEventListener() {} }),
+    getComputedStyle: () => ({ backgroundColor }),
   };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../web-app/components/Header.tsx'), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
@@ -63,9 +75,14 @@ test('mascot follows the scroll to the footer and returns to the header', () => 
     module, exports: module.exports, window,
     requestAnimationFrame: callback => { scheduled = callback; return 1; },
     cancelAnimationFrame() {},
-    document: { querySelector: selector => ({
-      '.site-header-head': head, '.site-footer-head': footerHead,
-    })[selector], body: { appendChild() {} } },
+    document: {
+      querySelector: selector => ({
+        '.site-header-brand': brand, '.site-header-head': head, '.footer-brand-lockup': footerBrand,
+      })[selector],
+      createElement: () => { const element = makeElement(); created.push(element); return element; },
+      elementFromPoint: () => ({ closest: () => surface }),
+      body: { appendChild() {} },
+    },
     require: name => {
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
       if (name === 'react') return { useState: initial => [initial, () => {}], useEffect: effect => effect() };
@@ -75,26 +92,35 @@ test('mascot follows the scroll to the footer and returns to the header', () => 
     },
   });
   module.exports.default();
-  assert.equal(head.dataset.footerVisible, 'false');
+  const [traveller, travellingHead, travellingWordmark] = created;
+  assert.deepEqual(traveller.children, [travellingHead, travellingWordmark]);
+  assert.equal(brand.dataset.footerVisible, 'false');
   assert.equal(traveller.hidden, true);
   footerTop = 680;
   listeners.scroll(); scheduled();
-  assert.equal(head.dataset.footerVisible, 'true');
-  assert.equal(footerHead.dataset.inTransit, 'true');
+  assert.equal(brand.dataset.footerVisible, 'true');
+  assert.equal(footerBrand.dataset.inTransit, 'true');
   assert.equal(traveller.hidden, false);
   assert.match(traveller.style.transform, /translate3d/);
+  assert.equal(travellingHead.style.width, '36px');
+  assert.equal(travellingWordmark.style.width, '86px');
+  assert.equal(travellingWordmark.style.marginTop, '-9px');
+  assert.equal(traveller.dataset.lightSurface, 'true');
+  backgroundColor = 'rgb(122, 0, 51)';
+  listeners.scroll(); scheduled();
+  assert.equal(traveller.dataset.lightSurface, 'false');
   footerTop = 500;
   listeners.scroll(); scheduled();
-  assert.equal(footerHead.dataset.inTransit, 'false');
+  assert.equal(footerBrand.dataset.inTransit, 'false');
   assert.equal(traveller.hidden, true);
   footerTop = 1000;
   listeners.scroll(); scheduled();
-  assert.equal(head.dataset.footerVisible, 'false');
+  assert.equal(brand.dataset.footerVisible, 'false');
   footerTop = 680;
   reducedMotion = true;
   listeners.scroll(); scheduled();
-  assert.equal(head.dataset.footerVisible, 'false');
-  assert.equal(footerHead.dataset.inTransit, 'false');
+  assert.equal(brand.dataset.footerVisible, 'false');
+  assert.equal(footerBrand.dataset.inTransit, 'false');
   assert.equal(traveller.hidden, true);
 });
 

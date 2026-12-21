@@ -34,32 +34,61 @@ export default function Header() {
   }, [menuOpen])
 
   useEffect(() => {
+    const headerBrand = document.querySelector<HTMLElement>('.site-header-brand')
     const headerHead = document.querySelector<HTMLImageElement>('.site-header-head')
-    const footerHead = document.querySelector<HTMLImageElement>('.site-footer-head')
-    if (!headerHead || !footerHead) return
+    const headerWordmark = headerBrand?.querySelector<HTMLImageElement>('img:not(.site-header-head)')
+    const footerBrand = document.querySelector<HTMLElement>('.footer-brand-lockup')
+    if (!headerBrand || !headerHead || !headerWordmark || !footerBrand) return
 
-    const traveller = headerHead.cloneNode() as HTMLImageElement
+    const traveller = document.createElement('div')
     traveller.className = 'mascot-flight'
+    traveller.setAttribute('aria-hidden', 'true')
+    const travellingHead = document.createElement('span')
+    travellingHead.className = 'mascot-flight-head'
+    const travellingWordmark = document.createElement('span')
+    travellingWordmark.className = 'mascot-flight-wordmark'
+    traveller.append(travellingHead, travellingWordmark)
     document.body.appendChild(traveller)
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
+
+    const isLightSurface = (x: number, y: number) => {
+      let surface: Element | null = document.elementFromPoint(x, y)?.closest('header, main, section, footer') ?? document.body
+      while (surface) {
+        const color = window.getComputedStyle(surface).backgroundColor
+        const match = color.match(/^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)$/)
+        if (match && (match[4] === undefined || Number(match[4]) >= 0.5)) {
+          return (Number(match[1]) * 0.2126 + Number(match[2]) * 0.7152 + Number(match[3]) * 0.0722) > 127.5
+        }
+        surface = surface.parentElement
+      }
+      return false
+    }
+
     const update = () => {
       frame = 0
-      const source = headerHead.getBoundingClientRect()
-      const destination = footerHead.getBoundingClientRect()
+      const source = headerBrand.getBoundingClientRect()
+      const head = headerHead.getBoundingClientRect()
+      const wordmark = headerWordmark.getBoundingClientRect()
+      const destination = footerBrand.getBoundingClientRect()
       const progress = Math.max(0, Math.min(1, (window.innerHeight - destination.top) / Math.min(240, window.innerHeight * 0.4)))
       const moving = progress > 0 && progress < 1 && !motion.matches
-      headerHead.dataset.footerVisible = String(progress > 0 && !motion.matches)
-      footerHead.dataset.inTransit = String(moving)
+      headerBrand.dataset.footerVisible = String(progress > 0 && !motion.matches)
+      footerBrand.dataset.inTransit = String(moving)
       traveller.hidden = !moving
       if (moving) {
         const eased = progress * progress * (3 - 2 * progress)
         const x = source.left + (destination.left - source.left) * eased
         const y = source.top + (destination.top - source.top) * eased - Math.sin(Math.PI * eased) * 20
         const scale = 1 + (destination.width / source.width - 1) * eased
+        travellingHead.style.width = `${head.width}px`
+        travellingHead.style.height = `${head.height}px`
+        travellingWordmark.style.width = `${wordmark.width}px`
+        travellingWordmark.style.height = `${wordmark.height}px`
+        travellingWordmark.style.marginTop = `${wordmark.top - head.bottom}px`
         traveller.style.width = `${source.width}px`
-        traveller.style.height = `${source.height}px`
         traveller.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`
+        traveller.dataset.lightSurface = String(isLightSurface(x + source.width * scale / 2, y + source.height * scale / 2))
       }
     }
     const schedule = () => {
@@ -75,8 +104,8 @@ export default function Header() {
       motion.removeEventListener('change', schedule)
       if (frame) cancelAnimationFrame(frame)
       traveller.remove()
-      delete headerHead.dataset.footerVisible
-      delete footerHead.dataset.inTransit
+      delete headerBrand.dataset.footerVisible
+      delete footerBrand.dataset.inTransit
     }
   }, [])
 
