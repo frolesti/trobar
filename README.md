@@ -224,11 +224,9 @@ El web públic es construeix des de `web-app`, no des de l'export d'Expo.
 d'`assets/web` a `web-app/public/assets`, fins i tot amb `next build` directe.
 Els directoris generats no es versionen; els originals sí.
 
-El disseny final del web està integrat a `main`, recuperat de la revisió del
-16 de novembre de `design/unified-brand`. No cal desplegar aquell worktree
-separadament: els canvis del web es publiquen des de `main`. La paleta prové
-de `brand/palette.json` i `app/src/theme/brandColors.json`; els titulars usen
-Lora i la marca Monofett, amb fonts locals i llicències a `assets/web/fonts`.
+La paleta prové de `brand/palette.json` i `app/src/theme/brandColors.json`.
+El web i l'app comparteixen Barlow, Barlow Condensed i Monofett, amb fonts
+locals i llicències a `assets/web/fonts`.
 El nom del logo és `TROBAR` en Monofett Regular, amb un espaiat del -1% i
 una corba còncava sota el cambrer. Els SVG `wordmark-cream.svg` i
 `wordmark-grana.svg` d'`assets/web/logos` contenen els glifs convertits a
