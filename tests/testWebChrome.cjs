@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-test('header uses the standardized negative lockup and preserves its accessible navigation', () => {
+test('header uses the mascot head and preserves its accessible navigation', () => {
   const module = { exports: {} };
   const jsx = (type, props) => ({ type, props });
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../web-app/components/Header.tsx'), 'utf8'), {
@@ -15,7 +15,6 @@ test('header uses the standardized negative lockup and preserves its accessible 
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
       if (name === 'react') return { useState: initial => [initial, () => {}], useEffect() {} };
       if (name === 'next/link') return { default: 'a' };
-      if (name === './BrandLockup') return { default: 'BrandLockup' };
       throw new Error(name);
     },
   });
@@ -23,13 +22,57 @@ test('header uses the standardized negative lockup and preserves its accessible 
   assert.equal(header.props.style.background, 'var(--brand-grana)');
   const [brand, burger, navigation] = header.props.children;
   assert.equal(brand.props['aria-label'], 'troBar — inici');
-  assert.equal(brand.props.children.props.variant, 'cream');
+  assert.equal(brand.props.children.props.src, '/assets/logos/apple-touch-icon.png');
+  assert.equal(brand.props.children.props.alt, '');
   assert.equal(burger.props['aria-controls'], navigation.props.id);
   const svg = fs.readFileSync(path.resolve(__dirname, '..', 'assets', 'web', 'logos', 'brand-lockup-cream.svg'), 'utf8');
   assert.match(svg, /Monofett/);
   assert.match(svg, /<image\b/);
   assert.match(svg, /<path\b/);
   assert.doesNotMatch(svg, /<text\b|font-family|Oi-Regular/);
+});
+
+test('mascot transition observes the stationary footer and restores the header when leaving', () => {
+  const module = { exports: {} };
+  const jsx = (type, props) => ({ type, props });
+  const head = { dataset: {}, getBoundingClientRect: () => ({ left: 16, top: 10, width: 52 }) };
+  const animations = [];
+  const footerHead = {
+    getBoundingClientRect: () => ({ left: 160, top: 600, width: 64 }),
+    animate: () => { const animation = { cancel() {} }; animations.push(animation); return animation; },
+  };
+  const footer = {};
+  let observer;
+  class IntersectionObserver {
+    constructor(callback) { this.callback = callback; observer = this; }
+    observe(target) { this.target = target; }
+    disconnect() {}
+  }
+  const window = {
+    IntersectionObserver, addEventListener() {}, removeEventListener() {},
+    matchMedia: () => ({ matches: false }), scrollY: 0,
+  };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../web-app/components/Header.tsx'), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, {
+    module, exports: module.exports, window, IntersectionObserver,
+    document: { querySelector: selector => ({
+      '.site-header-head': head, '.site-footer-head': footerHead, '.site-footer': footer,
+    })[selector] },
+    require: name => {
+      if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
+      if (name === 'react') return { useState: initial => [initial, () => {}], useEffect: effect => effect() };
+      if (name === 'next/link') return { default: 'a' };
+      throw new Error(name);
+    },
+  });
+  module.exports.default();
+  assert.equal(observer.target, footer);
+  observer.callback([{ isIntersecting: true }]);
+  assert.equal(head.dataset.footerVisible, 'true');
+  observer.callback([{ isIntersecting: false }]);
+  animations[1].onfinish();
+  assert.equal(head.dataset.footerVisible, 'false');
 });
 
 function footerHarness() {
@@ -122,7 +165,7 @@ test('official favicon variants are concrete deployable images with the advertis
     fs.readFileSync(path.join(publicDir, 'assets', 'logos', 'favicon-32.png')));
 });
 
-test('download badges never link to generic stores and explain when the app is not published', () => {
+test('download badges describe TestFlight invitations without linking to generic stores', () => {
   const render = env => {
     const module = { exports: {} };
     const jsx = (type, props) => ({ type, props });
@@ -136,14 +179,14 @@ test('download badges never link to generic stores and explain when the app is n
     });
     return JSON.stringify(module.exports.default({ center: true }));
   };
-  assert.match(render({}), /encara no està publicada/);
-  assert.doesNotMatch(render({}), /"href"/);
+  assert.match(render({}), /beta a l’iPhone amb invitació/);
+  assert.match(render({}), /\\?"href\\?":\\?"\/#descarrega/);
   const appStore = 'https://apps.apple.com/app/id0000000000';
   const googlePlay = 'https://play.google.com/store/apps/details?id=example.test.trobar';
   const configured = render({ NEXT_PUBLIC_APP_STORE_URL: appStore, NEXT_PUBLIC_GOOGLE_PLAY_URL: googlePlay });
   assert.ok(configured.includes(appStore));
   assert.ok(configured.includes(googlePlay));
-  assert.doesNotMatch(configured, /encara no està publicada/);
+  assert.doesNotMatch(configured, /beta a l’iPhone amb invitació/);
 });
 
 test('registration hides the marketing hero on confirmation and keeps it for editable steps', () => {

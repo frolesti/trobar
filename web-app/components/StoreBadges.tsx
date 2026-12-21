@@ -7,7 +7,7 @@ const S: React.CSSProperties = {
   color: 'var(--cream)',
   background: 'transparent',
   fontFamily: 'var(--font-body)',
-  fontSize: 14,
+  fontSize: 16,
   fontWeight: 500,
   textDecoration: 'none',
   transition: 'background .25s, color .25s',
@@ -47,7 +47,7 @@ function PlaySVG() {
   )
 }
 
-export default function StoreBadges({ center = false }: { center?: boolean }) {
+export default function StoreBadges({ center = false, hideBetaPrompt = false }: { center?: boolean, hideBetaPrompt?: boolean }) {
   const appStoreUrl = process.env.NEXT_PUBLIC_APP_STORE_URL
   const googlePlayUrl = process.env.NEXT_PUBLIC_GOOGLE_PLAY_URL
   const hover = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -60,9 +60,10 @@ export default function StoreBadges({ center = false }: { center?: boolean }) {
   }
 
   if (!appStoreUrl && !googlePlayUrl) {
+    if (hideBetaPrompt) return null
     return (
-      <p className="store-availability" style={{ fontSize: 14, margin: '12px 0 0', textAlign: center ? 'center' : 'left' }}>
-        L’app encara no està publicada a les botigues. Els enllaços de descàrrega estaran disponibles aquí quan es publiqui.
+      <p className="store-availability" style={{ fontSize: 16, margin: '12px 0 0', textAlign: center ? 'center' : 'left' }}>
+        Prova la beta a l’iPhone amb invitació. <a href="/#descarrega" style={{ textDecoration: 'underline' }}>Com instal·lar-la</a>
       </p>
     )
   }

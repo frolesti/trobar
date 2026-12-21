@@ -69,6 +69,17 @@ test('home alternates media columns on desktop while preserving media-first stac
   assert.match(css, /\.community \.media \{ grid-row: 1; \}/);
 });
 
+test('download section explains the invitation-based TestFlight flow', () => {
+  const Home = loadSource(path.join(webRoot, 'pages', 'index.tsx')).default;
+  const main = Home().props.children.find(child => child?.type === 'main');
+  const html = renderToStaticMarkup(main);
+  const download = html.match(/<section id="descarrega"[\s\S]*?<\/section>/)[0];
+  assert.match(download, /https:\/\/apps\.apple\.com\/app\/testflight\/id899247664/);
+  assert.match(download, /correu d’invitació/);
+  assert.match(download, /mailto:suport@trobar\.cat/);
+  assert.doesNotMatch(download, /testflight\.apple\.com\/join\//);
+});
+
 test('all background videos keep playback attributes and a real poster when playback is unavailable', () => {
   const Video = loadComponent('BackgroundVideo').default;
   for (const name of ['canopy', 'glasses-beer', 'community']) {
@@ -86,13 +97,13 @@ test('all background videos keep playback attributes and a real poster when play
   }
 });
 
-test('header uses the official brand lockup without the old magnified crop', () => {
+test('header uses the same mascot head as the app icon', () => {
   const Header = loadComponent('Header').default;
   const html = renderToStaticMarkup(webRequire('react').createElement(Header));
   assert.match(html, /aria-label="troBar — inici"/);
   assert.match(html, /class="site-header-brand"/);
-  assert.match(html, /src="\/assets\/logos\/brand-lockup-cream\.svg"/);
-  assert.match(html, /width="56" height="64"/);
+  assert.match(html, /src="\/assets\/logos\/apple-touch-icon\.png"/);
+  assert.match(html, /width="52" height="52"/);
   assert.doesNotMatch(html, /scale\(1\.42\)/);
 });
 
@@ -153,7 +164,7 @@ test('web headings share the application typography and light palette', () => {
   assert.match(css, /\.background-video\s*\{[^}]*position:\s*absolute;[^}]*object-fit:\s*cover;/);
 });
 
-test('fixed web text sizes stay at or above 14px', () => {
+test('fixed web text sizes stay at or above 16px', () => {
   const sourceFiles = []
   const visit = directory => {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -177,7 +188,7 @@ test('fixed web text sizes stay at or above 14px', () => {
     const source = fs.readFileSync(filename, 'utf8')
     for (const pattern of patterns) {
       for (const match of source.matchAll(pattern)) {
-        if (Number(match[1]) < 14) {
+        if (Number(match[1]) < 16) {
           violations.push(`${path.relative(webRoot, filename)}:${match[1]}`)
         }
       }

@@ -138,7 +138,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   margin-top: 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  font-size: 14px;
+  font-size: 16px;
 }
 .registration-billing-details p:last-child {
   margin-bottom: 0;
@@ -178,19 +178,19 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   display: block;
   margin-top: 6px;
   color: var(--brand-grana);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.5;
 }
 .registration-field-guide,
 .registration-optional {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 400;
 }
 .registration-step-label {
   color: var(--gold);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   margin-bottom: 10px;
 }
@@ -201,7 +201,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 }
 .registration-benefit {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.6;
 }
 .registration-form button:disabled {
@@ -220,7 +220,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 .eyebrow {
   display: block;
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   letter-spacing: 0;
   color: var(--gold);
@@ -240,7 +240,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   color: var(--brand-cream);
   background: var(--brand-accent);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -266,7 +266,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   color: var(--brand-cream);
   background: var(--brand-accent);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -280,7 +280,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   color: var(--brand-grana);
   background: transparent;
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -301,7 +301,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   box-shadow: inset 0 0 0 1px rgba(12,12,12,0.45);
   color: var(--cream-40);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: 0;
 }
@@ -329,6 +329,16 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   flex-shrink: 0;
 }
 .site-header-brand > span { flex-shrink: 0; }
+.site-header-head { transition: opacity .15s ease; }
+.site-header-head[data-footer-visible="true"] { opacity: 0; }
+.site-header-brand:focus-visible .site-header-head { opacity: 1; }
+.site-footer-head {
+  display: block;
+  margin: 0 auto 16px;
+  transform-origin: top left;
+  position: relative;
+  z-index: 1001;
+}
 .site-header-lockup {
   display: inline-flex;
   flex-direction: column;
@@ -349,7 +359,7 @@ input[type="number"] { appearance: textfield; }
 input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .site-header .site-header-nav a {
   color: var(--brand-cream) !important;
-  font-size: 14px !important;
+  font-size: 16px !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
   min-height: 44px;
@@ -376,6 +386,7 @@ main a:focus-visible { outline-color: var(--brand-accent) !important; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .fade-up { animation: none; }
+  .site-header-head { transition: none; }
 }
 
 .site-header-burger {
@@ -404,7 +415,7 @@ main a:focus-visible { outline-color: var(--brand-accent) !important; }
 .field-label {
   display: block;
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--cream-40);
   letter-spacing: 0;
@@ -501,14 +512,14 @@ ul.legal li::before {
     display: block;
     width: 100%;
     text-align: center;
-    font-size: 14px !important;
+    font-size: 16px !important;
     letter-spacing: 0 !important;
     padding: 10px 12px !important;
   }
 
   .site-header nav a,
   .site-header-cta {
-    font-size: 14px !important;
+    font-size: 16px !important;
     letter-spacing: 0 !important;
     padding: 10px 14px !important;
   }
@@ -644,7 +655,7 @@ ul.legal li::before {
 
   .per-a-bars-content p,
   .per-a-bars-content li {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .register-hero {

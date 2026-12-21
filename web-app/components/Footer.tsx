@@ -14,6 +14,7 @@ export default function Footer() {
       padding: '36px 32px 24px',
       background: 'var(--brand-grana)',
     }}>
+      <img className="site-footer-head" src="/assets/logos/apple-touch-icon.png" width={64} height={64} alt="" aria-hidden="true" />
       <div className="footer-top footer-desktop" style={{
         maxWidth: 1160,
         margin: '0 auto',
@@ -29,43 +30,43 @@ export default function Footer() {
           }}>
             <Wordmark width={140} variant="cream" />
           </div>
-          <p style={{ fontSize: 14, lineHeight: 1.8, maxWidth: 260, margin: 0 }}>
+          <p style={{ fontSize: 16, lineHeight: 1.8, maxWidth: 260, margin: 0 }}>
             El mapa col·laboratiu per trobar on veure el Barça, fet pels culers i per als culers.
           </p>
         </div>
 
         {/* Producte */}
         <div>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--gold)', margin: '0 0 20px' }}>
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--gold)', margin: '0 0 20px' }}>
             Producte
           </p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <li><Link href="/#com-funciona" style={{ fontSize: 14, color: 'var(--cream-70)' }}>Com funciona</Link></li>
-            <li><Link href="/per-a-bars" style={{ fontSize: 14, color: 'var(--cream-70)' }}>Per a bars</Link></li>
-            <li><Link href="/per-a-bars#preus" style={{ fontSize: 14, color: 'var(--cream-70)' }}>Preus</Link></li>
+            <li><Link href="/#com-funciona" style={{ fontSize: 16, color: 'var(--cream-70)' }}>Com funciona</Link></li>
+            <li><Link href="/per-a-bars" style={{ fontSize: 16, color: 'var(--cream-70)' }}>Per a bars</Link></li>
+            <li><Link href="/per-a-bars#preus" style={{ fontSize: 16, color: 'var(--cream-70)' }}>Preus</Link></li>
           </ul>
         </div>
 
         {/* Contacte */}
         <div>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--gold)', margin: '0 0 20px' }}>
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--gold)', margin: '0 0 20px' }}>
             Contacte
           </p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <li><a href={`mailto:${contactEmails.general}`} style={{ fontSize: 14, color: 'var(--cream-70)' }}>{contactEmails.general}</a></li>
-            <li><a href="https://www.instagram.com/trobarapp/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 14, color: 'var(--cream-70)' }}>Instagram</a></li>
-            <li><Link href="/contacte" style={{ fontSize: 14, color: 'var(--cream-70)' }}>Formulari</Link></li>
+            <li><a href={`mailto:${contactEmails.general}`} style={{ fontSize: 16, color: 'var(--cream-70)' }}>{contactEmails.general}</a></li>
+            <li><a href="https://www.instagram.com/trobarapp/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 16, color: 'var(--cream-70)' }}>Instagram</a></li>
+            <li><Link href="/contacte" style={{ fontSize: 16, color: 'var(--cream-70)' }}>Formulari</Link></li>
           </ul>
         </div>
 
         {/* Legal */}
         <div>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--gold)', margin: '0 0 20px' }}>
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--gold)', margin: '0 0 20px' }}>
             Legal
           </p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <li><Link href="/termes-condicions" style={{ fontSize: 14, color: 'var(--cream-70)' }}>Termes del servei</Link></li>
-            <li><Link href="/politica-privacitat" style={{ fontSize: 14, color: 'var(--cream-70)' }}>Política de privacitat</Link></li>
+            <li><Link href="/termes-condicions" style={{ fontSize: 16, color: 'var(--cream-70)' }}>Termes del servei</Link></li>
+            <li><Link href="/politica-privacitat" style={{ fontSize: 16, color: 'var(--cream-70)' }}>Política de privacitat</Link></li>
           </ul>
         </div>
       </div>
@@ -126,16 +127,16 @@ export default function Footer() {
       </div>
 
       <div className="footer-bottom" style={{ borderTop: '1px solid var(--hairline)', paddingTop: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <span style={{ fontSize: 14, color: 'var(--cream-40)' }}>
+        <span style={{ fontSize: 16, color: 'var(--cream-40)' }}>
           © {new Date().getFullYear()} troBar · Producte de{' '}
           <a href="https://frolesti.cat" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', fontWeight: 600 }}>
             frolesti
           </a>
         </span>
-        <span style={{ fontSize: 14, color: 'var(--cream-40)' }}>
+        <span style={{ fontSize: 16, color: 'var(--cream-40)' }}>
           troBar — Tots els drets reservats
         </span>
-        <span className="footer-bottom-mobile-single" style={{ fontSize: 14, color: 'var(--cream-40)', display: 'none' }}>
+        <span className="footer-bottom-mobile-single" style={{ fontSize: 16, color: 'var(--cream-40)', display: 'none' }}>
           © {new Date().getFullYear()} troBar · Producte de frolesti · Tots els drets reservats
         </span>
       </div>
@@ -159,7 +160,7 @@ export default function Footer() {
           text-align: left;
           padding: 4px 0;
           font-family: var(--font-body);
-          font-size: 14px;
+          font-size: 16px;
           letter-spacing: 0;
           color: var(--gold);
           cursor: pointer;
@@ -177,7 +178,7 @@ export default function Footer() {
         }
         :global(.footer-mobile-list li a) {
           color: var(--cream-70);
-          font-size: 14px;
+          font-size: 16px;
         }
         @media (max-width: 900px) {
           :global(.footer-top) {

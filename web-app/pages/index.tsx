@@ -5,6 +5,7 @@ import Hero from '../components/Hero'
 import Footer from '../components/Footer'
 import StoreBadges from '../components/StoreBadges'
 import BackgroundVideo from '../components/BackgroundVideo'
+import contactEmails from '../../app/src/data/contactEmails.json'
 import styles from '../styles/Home.module.css'
 
 const steps = [
@@ -58,7 +59,16 @@ export default function Home() {
         <section id="descarrega" className={styles.download}>
           <span className="eyebrow">Descarrega</span>
           <h2>L’app de troBar<br /><em>al teu mòbil</em></h2>
-          <StoreBadges center />
+          <StoreBadges center hideBetaPrompt />
+          <div className={styles.testflight}>
+            <h3>Prova la beta amb TestFlight</h3>
+            <ol>
+              <li>Instal·la <a href="https://apps.apple.com/app/testflight/id899247664">TestFlight</a> des de l’App Store al teu iPhone.</li>
+              <li>Obre el correu d’invitació al teu iPhone i accepta-la a TestFlight.</li>
+              <li>Prem «Instal·la» per descarregar troBar.</li>
+            </ol>
+            <p>Necessites una invitació? <a href={`mailto:${contactEmails.support}?subject=Invitaci%C3%B3%20a%20la%20beta%20de%20troBar`}>Escriu-nos</a>.</p>
+          </div>
         </section>
         <section id="per-a-bars" className={styles.bars}>
           <img src="/assets/img/bar-fallout.jpg" alt="Ambient de bar" />
