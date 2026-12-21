@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
+import Wordmark from './Wordmark'
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false)
@@ -21,34 +22,61 @@ export default function Header() {
   }, [])
 
   useEffect(() => {
-    const headerHead = document.querySelector<HTMLElement>('.site-header-head')
-    const footerHead = document.querySelector<HTMLElement>('.site-footer-head')
-    const footer = document.querySelector<HTMLElement>('.site-footer')
-    if (!headerHead || !footerHead || !footer || !('IntersectionObserver' in window)) return
+    if (!menuOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        document.querySelector<HTMLButtonElement>('.site-header-burger')?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
 
-    let animation: Animation | undefined
-    let wasVisible = false
-    const observer = new IntersectionObserver(([entry]) => {
-      const visible = entry.isIntersecting
-      if (visible === wasVisible) return
-      wasVisible = visible
+  useEffect(() => {
+    const headerHead = document.querySelector<HTMLImageElement>('.site-header-head')
+    const footerHead = document.querySelector<HTMLImageElement>('.site-footer-head')
+    if (!headerHead || !footerHead) return
+
+    const traveller = headerHead.cloneNode() as HTMLImageElement
+    traveller.className = 'mascot-flight'
+    document.body.appendChild(traveller)
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let frame = 0
+    const update = () => {
+      frame = 0
       const source = headerHead.getBoundingClientRect()
       const destination = footerHead.getBoundingClientRect()
-      animation?.cancel()
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        headerHead.dataset.footerVisible = String(visible)
-        return
+      const progress = Math.max(0, Math.min(1, (window.innerHeight - destination.top) / Math.min(240, window.innerHeight * 0.4)))
+      const moving = progress > 0 && progress < 1 && !motion.matches
+      headerHead.dataset.footerVisible = String(progress > 0)
+      footerHead.dataset.inTransit = String(moving)
+      traveller.hidden = !moving
+      if (moving) {
+        const eased = progress * progress * (3 - 2 * progress)
+        const x = source.left + (destination.left - source.left) * eased
+        const y = source.top + (destination.top - source.top) * eased - Math.sin(Math.PI * eased) * 20
+        const scale = 1 + (destination.width / source.width - 1) * eased
+        traveller.style.width = `${source.width}px`
+        traveller.style.height = `${source.height}px`
+        traveller.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`
       }
-      const start = { transform: `translate(${source.left - destination.left}px, ${source.top - destination.top}px) scale(${source.width / destination.width})` }
-      const end = { transform: 'translate(0, 0) scale(1)' }
-      headerHead.dataset.footerVisible = 'true'
-      animation = footerHead.animate(visible ? [start, end] : [end, start], { duration: 450, easing: 'ease-out' })
-      if (!visible) animation.onfinish = () => { headerHead.dataset.footerVisible = 'false' }
-    }, { threshold: 0.1 })
-    observer.observe(footer)
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    motion.addEventListener('change', schedule)
     return () => {
-      observer.disconnect()
-      animation?.cancel()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      motion.removeEventListener('change', schedule)
+      if (frame) cancelAnimationFrame(frame)
+      traveller.remove()
+      delete headerHead.dataset.footerVisible
+      delete footerHead.dataset.inTransit
     }
   }, [])
 
@@ -67,7 +95,8 @@ export default function Header() {
       transition: 'background .4s ease, border-color .4s ease',
     }}>
       <Link href="/" aria-label="troBar — inici" className="site-header-brand">
-        <img className="site-header-head" src="/assets/logos/apple-touch-icon.png" width={52} height={52} alt="" aria-hidden="true" />
+        <img className="site-header-head" src="/assets/logos/mascot-head-cream.svg" width={52} height={52} alt="" aria-hidden="true" />
+        <Wordmark width={104} variant="cream" decorative />
       </Link>
 
       <button
@@ -83,7 +112,7 @@ export default function Header() {
         <span />
       </button>
 
-      <nav id="site-navigation" className={`site-header-nav ${menuOpen ? 'open' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 28, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+      <nav id="site-navigation" aria-label="Navegació principal" className={`site-header-nav ${menuOpen ? 'open' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 28, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
         <Link href="/#qui-som" onClick={() => setMenuOpen(false)} style={{
           color: 'var(--cream-70)',
           fontFamily: 'var(--font-body)',

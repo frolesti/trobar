@@ -97,12 +97,13 @@ test('all background videos keep playback attributes and a real poster when play
   }
 });
 
-test('header uses the same mascot head as the app icon', () => {
+test('header combines the mascot head with the wordmark', () => {
   const Header = loadComponent('Header').default;
   const html = renderToStaticMarkup(webRequire('react').createElement(Header));
   assert.match(html, /aria-label="troBar — inici"/);
   assert.match(html, /class="site-header-brand"/);
-  assert.match(html, /src="\/assets\/logos\/apple-touch-icon\.png"/);
+  assert.match(html, /src="\/assets\/logos\/mascot-head-cream\.svg"/);
+  assert.match(html, /src="\/assets\/logos\/wordmark-cream\.svg"/);
   assert.match(html, /width="52" height="52"/);
   assert.doesNotMatch(html, /scale\(1\.42\)/);
 });
@@ -157,6 +158,10 @@ test('web headings share the application typography and light palette', () => {
   assert.match(css, /--font-heading: 'Barlow Condensed'/);
   assert.match(css, /--font-body:\s*'Barlow'/);
   assert.match(css, /--font-display:\s*'Monofett'/);
+  assert.match(css, /--font-editorial:\s*'Fraunces'/);
+  assert.match(homeCss, /\.home h1, \.home h2\s*\{\s*font-family:\s*var\(--font-editorial\)/);
+  assert.ok(fs.statSync(path.join(webRoot, '..', 'assets', 'web', 'fonts', 'Fraunces-Variable.ttf')).size > 0);
+  assert.match(fs.readFileSync(path.join(webRoot, '..', 'assets', 'web', 'fonts', 'Fraunces-OFL.txt'), 'utf8'), /SIL OPEN FONT LICENSE/);
   const app = fs.readFileSync(path.join(webRoot, 'pages', '_app.tsx'), 'utf8');
   assert.match(app, /brand\/palette\.json/);
   assert.match(app, /app\/src\/theme\/brandColors\.json/);

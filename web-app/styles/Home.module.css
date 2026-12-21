@@ -10,6 +10,7 @@
   overflow-wrap: normal;
   text-wrap: balance;
 }
+.home h1, .home h2 { font-family: var(--font-editorial); }
 .home h2 { font-size: clamp(30px, 3.5vw, 46px); line-height: 1.18; margin-bottom: 24px; }
 .home p { color: inherit; font-size: 17px; line-height: 1.7; }
 .home section { scroll-margin-top: 88px; }

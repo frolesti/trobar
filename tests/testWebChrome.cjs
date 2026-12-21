@@ -15,6 +15,7 @@ test('header uses the mascot head and preserves its accessible navigation', () =
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
       if (name === 'react') return { useState: initial => [initial, () => {}], useEffect() {} };
       if (name === 'next/link') return { default: 'a' };
+      if (name === './Wordmark') return { __esModule: true, default: 'Wordmark' };
       throw new Error(name);
     },
   });
@@ -22,8 +23,11 @@ test('header uses the mascot head and preserves its accessible navigation', () =
   assert.equal(header.props.style.background, 'var(--brand-grana)');
   const [brand, burger, navigation] = header.props.children;
   assert.equal(brand.props['aria-label'], 'troBar — inici');
-  assert.equal(brand.props.children.props.src, '/assets/logos/apple-touch-icon.png');
-  assert.equal(brand.props.children.props.alt, '');
+  const [head, wordmark] = brand.props.children;
+  assert.equal(head.props.src, '/assets/logos/mascot-head-cream.svg');
+  assert.equal(head.props.alt, '');
+  assert.equal(wordmark.type, 'Wordmark');
+  assert.equal(wordmark.props.variant, 'cream');
   assert.equal(burger.props['aria-controls'], navigation.props.id);
   const svg = fs.readFileSync(path.resolve(__dirname, '..', 'assets', 'web', 'logos', 'brand-lockup-cream.svg'), 'utf8');
   assert.match(svg, /Monofett/);
@@ -32,47 +36,65 @@ test('header uses the mascot head and preserves its accessible navigation', () =
   assert.doesNotMatch(svg, /<text\b|font-family|Oi-Regular/);
 });
 
-test('mascot transition observes the stationary footer and restores the header when leaving', () => {
+test('mascot follows the scroll to the footer and returns to the header', () => {
   const module = { exports: {} };
   const jsx = (type, props) => ({ type, props });
-  const head = { dataset: {}, getBoundingClientRect: () => ({ left: 16, top: 10, width: 52 }) };
-  const animations = [];
-  const footerHead = {
-    getBoundingClientRect: () => ({ left: 160, top: 600, width: 64 }),
-    animate: () => { const animation = { cancel() {} }; animations.push(animation); return animation; },
+  let footerTop = 1000;
+  let reducedMotion = false;
+  let scheduled;
+  const listeners = {};
+  const traveller = { style: {}, remove() {} };
+  const head = {
+    dataset: {}, getBoundingClientRect: () => ({ left: 16, top: 10, width: 52, height: 52 }),
+    cloneNode: () => traveller,
   };
-  const footer = {};
-  let observer;
-  class IntersectionObserver {
-    constructor(callback) { this.callback = callback; observer = this; }
-    observe(target) { this.target = target; }
-    disconnect() {}
-  }
+  const footerHead = {
+    dataset: {}, getBoundingClientRect: () => ({ left: 54, top: footerTop, width: 64 }),
+  };
   const window = {
-    IntersectionObserver, addEventListener() {}, removeEventListener() {},
-    matchMedia: () => ({ matches: false }), scrollY: 0,
+    innerHeight: 800, scrollY: 0,
+    addEventListener: (event, callback) => { listeners[event] = callback; },
+    removeEventListener() {},
+    matchMedia: () => ({ get matches() { return reducedMotion; }, addEventListener() {}, removeEventListener() {} }),
   };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../web-app/components/Header.tsx'), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, {
-    module, exports: module.exports, window, IntersectionObserver,
+    module, exports: module.exports, window,
+    requestAnimationFrame: callback => { scheduled = callback; return 1; },
+    cancelAnimationFrame() {},
     document: { querySelector: selector => ({
-      '.site-header-head': head, '.site-footer-head': footerHead, '.site-footer': footer,
-    })[selector] },
+      '.site-header-head': head, '.site-footer-head': footerHead,
+    })[selector], body: { appendChild() {} } },
     require: name => {
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
       if (name === 'react') return { useState: initial => [initial, () => {}], useEffect: effect => effect() };
       if (name === 'next/link') return { default: 'a' };
+      if (name === './Wordmark') return { default: 'Wordmark' };
       throw new Error(name);
     },
   });
   module.exports.default();
-  assert.equal(observer.target, footer);
-  observer.callback([{ isIntersecting: true }]);
-  assert.equal(head.dataset.footerVisible, 'true');
-  observer.callback([{ isIntersecting: false }]);
-  animations[1].onfinish();
   assert.equal(head.dataset.footerVisible, 'false');
+  assert.equal(traveller.hidden, true);
+  footerTop = 680;
+  listeners.scroll(); scheduled();
+  assert.equal(head.dataset.footerVisible, 'true');
+  assert.equal(footerHead.dataset.inTransit, 'true');
+  assert.equal(traveller.hidden, false);
+  assert.match(traveller.style.transform, /translate3d/);
+  footerTop = 500;
+  listeners.scroll(); scheduled();
+  assert.equal(footerHead.dataset.inTransit, 'false');
+  assert.equal(traveller.hidden, true);
+  footerTop = 1000;
+  listeners.scroll(); scheduled();
+  assert.equal(head.dataset.footerVisible, 'false');
+  footerTop = 680;
+  reducedMotion = true;
+  listeners.scroll(); scheduled();
+  assert.equal(traveller.hidden, true);
+  assert.equal(footerHead.dataset.inTransit, 'false');
 });
 
 function footerHarness() {

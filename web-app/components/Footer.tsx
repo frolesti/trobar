@@ -14,8 +14,7 @@ export default function Footer() {
       padding: '36px 32px 24px',
       background: 'var(--brand-grana)',
     }}>
-      <img className="site-footer-head" src="/assets/logos/apple-touch-icon.png" width={64} height={64} alt="" aria-hidden="true" />
-      <div className="footer-top footer-desktop" style={{
+      <div className="footer-top" style={{
         maxWidth: 1160,
         margin: '0 auto',
         display: 'grid',
@@ -24,19 +23,18 @@ export default function Footer() {
         marginBottom: 24,
       }}>
         {/* Marca */}
-        <div>
-          <div style={{
-            margin: '0 0 16px',
-          }}>
-            <Wordmark width={140} variant="cream" />
+        <div className="footer-brand">
+          <div className="footer-brand-lockup">
+            <img className="site-footer-head" src="/assets/logos/mascot-head-cream.svg" width={64} height={64} alt="" aria-hidden="true" />
+            <Wordmark width={140} variant="cream" decorative />
           </div>
-          <p style={{ fontSize: 16, lineHeight: 1.8, maxWidth: 260, margin: 0 }}>
+          <p className="footer-brand-description" style={{ fontSize: 16, lineHeight: 1.8, maxWidth: 260, margin: 0 }}>
             El mapa col·laboratiu per trobar on veure el Barça, fet pels culers i per als culers.
           </p>
         </div>
 
         {/* Producte */}
-        <div>
+        <div className="footer-desktop">
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--gold)', margin: '0 0 20px' }}>
             Producte
           </p>
@@ -48,7 +46,7 @@ export default function Footer() {
         </div>
 
         {/* Contacte */}
-        <div>
+        <div className="footer-desktop">
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--gold)', margin: '0 0 20px' }}>
             Contacte
           </p>
@@ -60,7 +58,7 @@ export default function Footer() {
         </div>
 
         {/* Legal */}
-        <div>
+        <div className="footer-desktop">
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--gold)', margin: '0 0 20px' }}>
             Legal
           </p>
@@ -190,8 +188,15 @@ export default function Footer() {
           footer {
             padding: 28px 20px 20px !important;
           }
+          :global(.footer-top) {
+            display: block !important;
+            margin-bottom: 16px !important;
+          }
           :global(.footer-desktop) {
             display: none !important;
+          }
+          :global(.footer-brand-description) {
+            display: none;
           }
           :global(.footer-mobile) {
             display: block;

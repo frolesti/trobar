@@ -56,8 +56,8 @@ mascota amb pilota visible i text corbat Monofett en una sola imatge
 transparent. El SVG conserva les lletres com a traçats i el PNG de 3x serveix
 per a correu; no depenen de fonts instal·lades. Es regeneren amb
 `node scripts/generateBrandLockup.cjs` a partir de la mascota i del wordmark
-Monofett existents. El header del web utilitza la versió crema sobre grana;
-el menú mòbil conserva el mateix contrast.
+Monofett existents. El header del web combina el cap de la mascota amb el
+wordmark crema sobre grana; el menú mòbil conserva el mateix contrast.
 
 Els 18 correus utilitzen la carta càlida, sense les imatges provisionals,
 amb cantonades suaus i ombra difusa com a millora progressiva. La jerarquia
@@ -225,8 +225,9 @@ d'`assets/web` a `web-app/public/assets`, fins i tot amb `next build` directe.
 Els directoris generats no es versionen; els originals sí.
 
 La paleta prové de `brand/palette.json` i `app/src/theme/brandColors.json`.
-El web i l'app comparteixen Barlow, Barlow Condensed i Monofett, amb fonts
-locals i llicències a `assets/web/fonts`.
+El web i l'app comparteixen Barlow, Barlow Condensed i Monofett; els títols
+grossos del web també utilitzen Fraunces. Les fonts són locals i les llicències
+es troben a `assets/web/fonts`.
 El nom del logo és `TROBAR` en Monofett Regular, amb un espaiat del -1% i
 una corba còncava sota el cambrer. Els SVG `wordmark-cream.svg` i
 `wordmark-grana.svg` d'`assets/web/logos` contenen els glifs convertits a
