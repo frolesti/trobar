@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { renderLifecycleEmail, kinds, date, money } = require('../emails/lifecycle.cjs');
 const { renderPreview, previewInput, previewKinds } = require('../emails/renderPreview.cjs');
-const { designs, imageSlots, getEmailDesign, imageUrl } = require('../emails/artDirection.cjs');
+const { getEmailDesign } = require('../emails/artDirection.cjs');
 
 test('all 18 designs share a semantic, compact hierarchy, a discreet logo and an equivalent plain-text body', () => {
   assert.equal(previewKinds.length, 18);
@@ -12,10 +12,11 @@ test('all 18 designs share a semantic, compact hierarchy, a discreet logo and an
     const { html, text, from, replyTo } = renderLifecycleEmail(kind, previewInput());
     assert.equal((html.match(/<h1\b/g) || []).length, 1, kind);
     assert.ok((html.match(/data-email-action/g) || []).length <= 1, kind);
-    assert.match(html, /width="32" height="52"/);
+    assert.match(html, /width="84" height="96"/);
+    assert.doesNotMatch(html, /wordmark-brand\.png|wordmark-email(?:-oi)?\.png/);
     assert.doesNotMatch(html, /email-header-pattern|<script|<iframe|<form/);
     assert.doesNotMatch(html + text, /Correu automàtic|T’enviem aquesta benvinguda una sola vegada|Aquest correu confirma|Aquest correu no confirma|Aquest resum no acredita|El botó no s’obre/);
-    assert.match(html, /BarlowCondensed-Bold\.ttf/);
+    assert.match(html, /font-family:Georgia,'Times New Roman',serif/);
     assert.doesNotMatch(html, /border-left:3px|letter-spacing:2px/);
     assert.ok(Buffer.byteLength(html) < 102400, 'HTML stays below Gmail clipping size');
     assert.ok(html.indexOf('<h1') < html.indexOf('data-email-summary') || !html.includes('data-email-summary'));
@@ -94,10 +95,12 @@ test('welcome is a short invitation, not an account-status report; only financia
 test('every email uses an editorial frame, centered action and external website/social footer', () => {
   for (const kind of kinds) {
     const mail = renderLifecycleEmail(kind, { ...previewInput(), logoUrl: 'https://www.trobar.cat/assets/logos/logo-red.png' });
-    assert.match(mail.html, /logo-email-open-cloche\.png/);
+    assert.match(mail.html, /brand-lockup-grana\.png/);
     assert.doesNotMatch(mail.html, /src="[^"]*logo-(?:red|brand)\.png"/);
     assert.match(mail.html, /data-email-header align="center"/);
-    assert.doesNotMatch(mail.html, /box-shadow|border-radius:16px/);
+    assert.match(mail.html, /box-shadow:0 16px 48px/);
+    assert.match(mail.html, /border-radius:42px 18px 42px 18px/);
+    assert.doesNotMatch(mail.html, /data-email-hero|data-email-gallery/);
     assert.match(mail.html, /data-email-content[^>]*align="left"/);
     assert.doesNotMatch(mail.html, /href="https:\/\/www\.trobar\.cat\/(?:contacte|politica-privacitat)"/);
     assert.match(mail.html, /href="https:\/\/www\.instagram\.com\/trobarapp\/"/);
@@ -109,40 +112,75 @@ test('every email uses an editorial frame, centered action and external website/
       assert.match(mail.html, /align="center"[^>]*style="max-width:100%;margin:0 auto 12px/);
       assert.match(mail.html, /data-email-action[^>]*display:block/);
     }
-    assert.match(mail.html, /<\/table>\s*<table data-email-footer role="presentation"/);
+    assert.match(mail.html, /<tr><td style="padding:0 16px 16px;">\s*<table data-email-footer/);
     assert.doesNotMatch(mail.html, /data-email-content[^>]*(?:max-height:|overflow:\s*hidden)/);
   }
 });
 
-test('art direction varies by purpose, with real replaceable image files and no stock watermarks', () => {
-  assert.equal(new Set(previewKinds.map(kind => getEmailDesign(kind).layout)).size, 5);
-  const used = new Set();
+test('every purpose shares the warm letter without photographic placeholders or remote font dependencies', () => {
   for (const kind of previewKinds) {
     const composition = getEmailDesign(kind);
     const preview = renderPreview(kind);
     assert.match(preview, new RegExp(`data-email-layout="${composition.layout}"`));
-    for (const key of [composition.hero, ...(composition.gallery || [])].filter(Boolean)) {
-      used.add(key);
-      assert.match(preview, new RegExp(`assets/web/img/emails/${key}\\.png`));
-      const image = fs.readFileSync(path.join(__dirname, '..', 'assets', 'web', 'img', 'emails', `${key}.png`));
-      assert.equal(image.readUInt32BE(16), imageSlots[key].width);
-      assert.equal(image.readUInt32BE(20), imageSlots[key].height);
-      assert.ok(image.length < 200000, key);
-      assert.match(imageUrl(key), /^https:\/\/www\.trobar\.cat\/assets\/img\/emails\//);
-    }
-    if (composition.gallery) {
-      assert.ok(preview.indexOf('data-email-action') < preview.indexOf('data-email-gallery'), 'the primary action comes before the decorative gallery');
-    }
-    assert.doesNotMatch(preview, /community-poster|canopy-poster|glasses-beer-poster|allbirds|Artlist/i);
+    assert.match(preview, /box-shadow:0 16px 48px/);
+    assert.doesNotMatch(preview, /data-email-hero|data-email-gallery|img\/emails\/|@font-face|Artlist/i);
   }
-  assert.deepEqual([...used].sort(), Object.keys(imageSlots).sort());
-  for (const kind of ['password-reset', 'email-verification', 'payment-received', 'payment-failed', 'security-alert']) {
-    assert.equal(designs[kind].hero, undefined, 'urgent account and billing actions are not pushed below photography');
-  }
-  assert.notEqual(designs.welcome.hero, designs['bar-onboarding'].hero);
-  assert.notEqual(designs['trial-reminder-7'].hero, designs['trial-reminder-1'].hero);
   assert.throws(() => getEmailDesign('missing'), /Unknown email design/);
-  assert.throws(() => imageUrl('../missing'), /Unknown email image/);
+});
+
+test('all 18 emails use spacing and typography instead of separators, with a secondary social footer', () => {
+  for (const kind of previewKinds) {
+    const html = renderPreview(kind);
+    assert.doesNotMatch(html, /<hr\b|border-(?:top|bottom|left|right):|email-rule/, kind);
+    const footer = html.match(/<table data-email-footer[^>]*>/)[0];
+    assert.match(footer, /bgcolor="#F4E6CC"/i, kind);
+    assert.doesNotMatch(footer, /bgcolor="#7a0033"/i, kind);
+    if (html.includes('data-email-action-hint')) {
+      assert.match(html, /data-email-action-hint[^>]*text-align:center/);
+      assert(html.indexOf('data-email-action') < html.indexOf('data-email-action-hint'));
+      assert(html.indexOf('data-email-action-hint') < html.indexOf('data-email-notice'));
+    }
+    if (html.includes('data-email-details')) {
+      const details = html.match(/<table data-email-details[\s\S]+?<\/table>/)[0];
+      assert.match(details, /<p class="email-detail-label email-muted"[^>]*font-size:12px/);
+      assert.match(details, /<p class="email-detail-value email-value"/);
+      assert.doesNotMatch(details, /align="right"|width="38%"/);
+    }
+  }
+});
+
+test('financial amounts, real deadlines and security changes get distinct emphasis without adding facts', () => {
+  const input = previewInput();
+  for (const kind of ['payment-received', 'refund-confirmed', 'payment-failed', 'payment-action-required', 'subscription-updated', 'trial-reminder-7', 'trial-reminder-1']) {
+    const mail = renderLifecycleEmail(kind, input);
+    const summary = mail.html.match(/<table data-email-summary[\s\S]+?<\/table>/)[0];
+    assert.match(summary, /data-email-priority="amount"/, kind);
+    assert.match(summary, /font-size:42px;line-height:48px/);
+    assert(summary.includes(money(input.amount, input.currency)));
+  }
+  for (const kind of ['bar-activated', 'subscription-cancelled']) {
+    const mail = renderLifecycleEmail(kind, input);
+    const summary = mail.html.match(/<table data-email-summary[\s\S]+?<\/table>/)[0];
+    assert.match(summary, /data-email-priority="date"/);
+    assert.match(summary, /font-family:Georgia/);
+    assert(summary.includes(date(kind === 'bar-activated' ? input.trialEnd : input.periodEnd)));
+    if (kind === 'bar-activated') assert.match(mail.html, /data-email-featured-detail[\s\S]*?Primer import previst/);
+  }
+  const reminder = renderLifecycleEmail('trial-reminder-1', input);
+  assert.match(reminder.html, /data-email-featured-detail[\s\S]*?Final de la prova/);
+  const security = renderLifecycleEmail('security-alert', input);
+  assert.match(security.html, /data-email-priority="change"/);
+  assert(security.html.includes(input.securityChange));
+  assert.doesNotMatch(security.html, /font-size:42px|data-email-action/);
+});
+
+test('support replies highlight the actual reply safely and keep the reference secondary', () => {
+  const mail = renderLifecycleEmail('support-reply', { ...previewInput(), replyText: 'Gràcies, <Laia> & equip.' });
+  assert.match(mail.html, /data-email-message class="email-copy email-message-panel"/);
+  assert.match(mail.html, /Gràcies, &lt;Laia&gt; &amp; equip\./);
+  assert.match(mail.text, /Gràcies, <Laia> & equip\./);
+  assert(mail.html.indexOf('data-email-message') < mail.html.indexOf('data-email-details'));
+  assert.doesNotMatch(mail.html, /data-email-action|<Laia>/);
 });
 
 test('onboarding has a benefit-led heading and one editing action without a redundant establishment row', () => {

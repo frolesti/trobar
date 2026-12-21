@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import TouchableOpacity from './AppAction';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import Text from './AppText';
@@ -111,13 +112,13 @@ export default function LegalConsentGate() {
 const styles = StyleSheet.create({
     screen: { flex: 1, backgroundColor: EDITORIAL.background },
     content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', padding: 24, gap: 20 },
-    eyebrow: { color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 13 },
+    eyebrow: { color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 14 },
     title: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 32, lineHeight: 38 },
     description: { color: EDITORIAL.onBackgroundMuted, fontSize: 16, lineHeight: 24 },
     document: { borderWidth: 1, borderColor: EDITORIAL.borderOnBackground, borderRadius: 16, padding: 14 },
     readButton: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
     documentTitle: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 16 },
-    caption: { color: EDITORIAL.onBackgroundMuted, fontSize: 13, lineHeight: 19 },
+    caption: { color: EDITORIAL.onBackgroundMuted, fontSize: 14, lineHeight: 20 },
     readLink: { color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 14, textDecorationLine: 'underline' },
     acceptRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, marginTop: 10 },
     acceptText: { flex: 1, color: EDITORIAL.onBackground, fontSize: 14, lineHeight: 20 },

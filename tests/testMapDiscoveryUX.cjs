@@ -32,6 +32,7 @@ function ownerMapHarness() {
     const context = {
         user: { id: 'owner', role: 'bar_owner' }, ownerBar: null, mapReady: false, userLocation: null,
         ownerEntryHandledRef: { current: false }, lastRegionRef: { current: null }, routeRequestId: { current: 0 },
+        hiddenBarsRef: { current: [] },
         MAP_REGION_DELTA: 0.008, useCallback: callback => callback, ownerDemoCopy: bar => bar,
         mapRefNative: { current: { animateToRegion: region => cameras.push(region) } },
         setCenterLocation: value => { context.centerLocation = value; }, setVisibleBounds() {}, setCurrentZoom() {}, setSearchQuery() {},
@@ -76,13 +77,15 @@ test('owner entry waits for real map readiness then centers and selects only the
 
 test('late owner lookup cannot override explicit GPS choice, blurred screens or invalid coordinates', async () => {
     const bar = { id: 'owned', latitude: 41, longitude: 2 };
-    for (const choice of ['gps', 'blur', 'invalid']) {
+    for (const choice of ['gps', 'blur', 'invalid', 'hidden', 'hidden-before-subscription']) {
         const { context, cameras, requests, notices } = ownerMapHarness();
         const cleanup = context.load();
         context.mapReady = true;
         if (choice === 'gps') context.ownerEntryHandledRef.current = true;
         if (choice === 'blur') cleanup();
-        requests[0](choice === 'invalid' ? { ...bar, latitude: 91 } : bar);
+        if (choice === 'hidden') context.hiddenBarsRef.current = [bar];
+        requests[0](choice === 'invalid' ? { ...bar, latitude: 91 }
+            : choice === 'hidden-before-subscription' ? { ...bar, moderationHidden: true } : bar);
         await Promise.resolve();
         context.apply();
         assert.equal(cameras.length, 0);
@@ -160,6 +163,7 @@ test('web Google map initializes with supported stable options, without resettin
         exports: module.exports, process: { env: { EXPO_PUBLIC_GOOGLE_MAPS_API_KEY: 'test-key' } },
         window: { google: { maps: { ControlPosition: { LEFT_BOTTOM: 6 }, event: { trigger: (_map, event) => resizes.push(event) } } } },
         require(name) {
+            if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
             if (name === 'react') return hooks;
             if (name === 'react-native') return { View: 'View', StyleSheet: require('react-native-web').StyleSheet };
             if (name === '@react-google-maps/api') return { GoogleMap: 'GoogleMap', OverlayView: 'OverlayView', useJsApiLoader: () => ({ isLoaded: true }) };
@@ -427,6 +431,7 @@ test('discovery renders one readable loading panel over the entire map, not a se
         require(name) {
             if (name === 'react-native') return native;
             if (name === './brandColors.json') return require('../app/src/theme/brandColors.json');
+            if (name === '../../../brand/palette.json') return require('../brand/palette.json');
             throw new Error(`Unexpected theme import: ${name}`);
         },
     });
@@ -499,6 +504,7 @@ test('manual discovery shows the same results for partial coverage and retains a
         setTimeout: callback => { timers.set(++timerId, callback); return timerId; },
         clearTimeout: id => timers.delete(id),
         visibleBounds: null, bars: [], OSMSearchError,
+        hiddenBarsRef: { current: [] },
         setIsScanning: value => busy.push(value), setScanMessage: value => messages.push(value),
         setScanFailed() {}, showAlert: value => alerts.push(value), dismissAlert() {},
         discoverMapBars: async () => { if (failure) throw failure; return discovery; },
@@ -604,6 +610,7 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
             if (name.endsWith('AppText')) return { __esModule: true, default: 'Text' };
             if (name.endsWith('BarCard')) return { __esModule: true, default: 'BarCard' };
             if (name.endsWith('UserNotice')) return { __esModule: true, default: 'UserNotice' };
+            if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
             throw new Error(`Unexpected dependency ${name}`);
         },
     });

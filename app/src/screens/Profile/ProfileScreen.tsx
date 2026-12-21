@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Image, TouchableOpacity, Platform, TextInput, ActivityIndicator, ScrollView, KeyboardAvoidingView, AppState } from 'react-native';
+import { View, Image, Platform, ActivityIndicator, ScrollView, KeyboardAvoidingView, AppState } from 'react-native';
+import TextInput from '../../components/AppInput';
+import TouchableOpacity from '../../components/AppAction';
 import Text from '../../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
@@ -214,9 +216,9 @@ export default function ProfileScreen() {
               <View ref={detailsTarget} collapsable={false} onLayout={event => { detailsTop.current = event.nativeEvent.layout.y; }} style={styles.formContainer}>
                 <Text accessibilityRole="header" style={styles.sectionTitle}>Dades personals</Text>
                 <Text style={styles.label}>Nom</Text>
-                <TextInput accessibilityLabel="Nom" style={styles.input} value={name} editable={!isLoggingOut} onChangeText={value => changeField('name', value)} onEndEditing={() => { void saveData(); }} placeholder="El teu nom" placeholderTextColor="rgba(255,255,255,0.6)" autoCapitalize="words" autoComplete="given-name" textContentType="givenName" selectionColor={EDITORIAL.matchday} />
+                <TextInput surface="dark" accessibilityLabel="Nom" style={styles.input} value={name} editable={!isLoggingOut} onChangeText={value => changeField('name', value)} onEndEditing={() => { void saveData(); }} placeholder="El teu nom" placeholderTextColor="rgba(255,255,255,0.6)" autoCapitalize="words" autoComplete="given-name" textContentType="givenName" selectionColor={EDITORIAL.matchday} />
                 <Text style={styles.label}>Cognoms</Text>
-                <TextInput accessibilityLabel="Cognoms" style={styles.input} value={surname} editable={!isLoggingOut} onChangeText={value => changeField('surname', value)} onEndEditing={() => { void saveData(); }} placeholder="Els teus cognoms" placeholderTextColor="rgba(255,255,255,0.6)" autoCapitalize="words" autoComplete="family-name" textContentType="familyName" selectionColor={EDITORIAL.matchday} />
+                <TextInput surface="dark" accessibilityLabel="Cognoms" style={styles.input} value={surname} editable={!isLoggingOut} onChangeText={value => changeField('surname', value)} onEndEditing={() => { void saveData(); }} placeholder="Els teus cognoms" placeholderTextColor="rgba(255,255,255,0.6)" autoCapitalize="words" autoComplete="family-name" textContentType="familyName" selectionColor={EDITORIAL.matchday} />
                 <Text style={styles.label}>Correu electrònic</Text>
                 <Text selectable style={styles.value}>{user.email}</Text>
                 {(isSaving || !!saveStatus) && <View style={styles.saveStatusRow}>
@@ -225,6 +227,9 @@ export default function ProfileScreen() {
                 </View>}
               </View>
               <View onLayout={event => { settingsTop.current = event.nativeEvent.layout.y; }}>
+                {user.canModerateBars === true && <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Admin')} style={{ minHeight: 48, justifyContent: 'center', paddingVertical: 12 }}>
+                  <Text style={styles.label}>Administració</Text>
+                </TouchableOpacity>}
                 <ProfileSettings visible={isFocused} onLogout={() => { void handleLogout(); }} accountBusy={isLoading || isSaving || isLoggingOut}
                   tutorialBusy={hasChanges}
                   onTutorialSection={y => tutorialScroll.current?.scrollTo({ y: Math.max(0, settingsTop.current + y - 16), animated: false })} />

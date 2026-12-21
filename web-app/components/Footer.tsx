@@ -36,7 +36,7 @@ export default function Footer() {
 
         {/* Producte */}
         <div>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 10, letterSpacing: '3px', textTransform: 'uppercase', color: 'var(--gold)', margin: '0 0 20px' }}>
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--gold)', margin: '0 0 20px' }}>
             Producte
           </p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -48,7 +48,7 @@ export default function Footer() {
 
         {/* Contacte */}
         <div>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 10, letterSpacing: '3px', textTransform: 'uppercase', color: 'var(--gold)', margin: '0 0 20px' }}>
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--gold)', margin: '0 0 20px' }}>
             Contacte
           </p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -60,7 +60,7 @@ export default function Footer() {
 
         {/* Legal */}
         <div>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 10, letterSpacing: '3px', textTransform: 'uppercase', color: 'var(--gold)', margin: '0 0 20px' }}>
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--gold)', margin: '0 0 20px' }}>
             Legal
           </p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -126,16 +126,16 @@ export default function Footer() {
       </div>
 
       <div className="footer-bottom" style={{ borderTop: '1px solid var(--hairline)', paddingTop: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <span style={{ fontSize: 12, color: 'var(--cream-40)' }}>
+        <span style={{ fontSize: 14, color: 'var(--cream-40)' }}>
           © {new Date().getFullYear()} troBar · Producte de{' '}
           <a href="https://frolesti.cat" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', fontWeight: 600 }}>
             frolesti
           </a>
         </span>
-        <span style={{ fontSize: 12, color: 'var(--cream-40)' }}>
+        <span style={{ fontSize: 14, color: 'var(--cream-40)' }}>
           troBar — Tots els drets reservats
         </span>
-        <span className="footer-bottom-mobile-single" style={{ fontSize: 12, color: 'var(--cream-40)', display: 'none' }}>
+        <span className="footer-bottom-mobile-single" style={{ fontSize: 14, color: 'var(--cream-40)', display: 'none' }}>
           © {new Date().getFullYear()} troBar · Producte de frolesti · Tots els drets reservats
         </span>
       </div>
@@ -159,9 +159,8 @@ export default function Footer() {
           text-align: left;
           padding: 4px 0;
           font-family: var(--font-body);
-          font-size: 10px;
-          letter-spacing: 3px;
-          text-transform: uppercase;
+          font-size: 14px;
+          letter-spacing: 0;
           color: var(--gold);
           cursor: pointer;
         }

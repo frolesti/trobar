@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, TextInput, TouchableOpacity, ScrollView, Image, ActivityIndicator, StyleSheet, Linking, Platform, Switch, AppState, Modal, Animated, Easing, AccessibilityInfo, useWindowDimensions } from 'react-native';
+import { View, ScrollView, Image, ActivityIndicator, StyleSheet, Linking, Platform, AppState, Modal, Animated, Easing, AccessibilityInfo, useWindowDimensions } from 'react-native';
+import Switch from '../../components/AppToggle';
+import TextInput from '../../components/AppInput';
+import TouchableOpacity from '../../components/AppAction';
 import Constants from 'expo-constants';
 import Text from '../../components/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -615,7 +618,7 @@ export default function BarDashboardScreen() {
                             <Text style={styles.planName}>  {currentTier === 'premium' ? 'Premium' : 'Gratuït'}</Text>
                         </View>
                         <View style={{ backgroundColor: subscriptionActive ? 'rgba(255,215,0,0.2)' : 'rgba(165,0,68,0.2)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                            <Text style={{ color: subscriptionActive ? '#B6F1C3' : EDITORIAL.onBackground, fontSize: 12, fontWeight: '700' }}>
+                            <Text style={{ color: subscriptionActive ? '#B6F1C3' : EDITORIAL.onBackground, fontSize: 14, fontWeight: '700' }}>
                                 {bar?.isTestData ? 'PREMIUM' : !subscriptionLoaded ? 'PENDENT' : subscriptionDetails?.cancelAtPeriodEnd ? 'NO ES RENOVA' : subscriptionActive ? 'ACTIU' : 'INACTIU'}
                             </Text>
                         </View>
@@ -682,14 +685,14 @@ export default function BarDashboardScreen() {
                                         activeOpacity={0.7}
                                     >
                                         <Text style={{ color: EDITORIAL.ink, fontWeight: '700', fontSize: 14 }}>{BILLING_PLANS[key].label}</Text>
-                                        <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, marginTop: 2 }}>{BILLING_PLANS[key].priceLabel}</Text>
+                                        <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 2 }}>{BILLING_PLANS[key].priceLabel}</Text>
                                         {BILLING_PLANS[key].save && (
-                                            <Text style={{ color: EDITORIAL.onBackground, fontSize: 12, fontWeight: '700', marginTop: 1 }}>{BILLING_PLANS[key].save}</Text>
+                                            <Text style={{ color: EDITORIAL.onBackground, fontSize: 14, fontWeight: '700', marginTop: 1 }}>{BILLING_PLANS[key].save}</Text>
                                         )}
                                     </TouchableOpacity>
                                 ))}
                             </View>
-                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, textAlign: 'center', marginTop: 6 }}>
+                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, textAlign: 'center', marginTop: 6 }}>
                                 {BILLING_PLANS[billingCycle].totalLabel}
                             </Text>
                             {!bar.isTestData && !subscriptionActive && <Text style={styles.profileSectionHint}>Selecciona una periodicitat per iniciar Premium. Stripe confirmarà les condicions i els 14 dies de prova.</Text>}
@@ -739,7 +742,7 @@ export default function BarDashboardScreen() {
                         disabled={isDeleting}
                         style={{ alignSelf: 'center', padding: 10, marginTop: 4, opacity: isDeleting ? 0.4 : 0.7 }}
                     >
-                        <Text style={{ color: '#66707D', fontWeight: '600', fontSize: 12, textDecorationLine: 'underline' }}>
+                        <Text style={{ color: '#66707D', fontWeight: '600', fontSize: 14, textDecorationLine: 'underline' }}>
                             {isDeleting ? 'Eliminant...' : 'Eliminar el compte'}
                         </Text>
                     </TouchableOpacity>
@@ -841,7 +844,7 @@ export default function BarDashboardScreen() {
                                     />
                                 </View>
                                 {socials[net.key]?.trim() ? (
-                                    <TouchableOpacity style={styles.socialClear}
+                                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Esborrar ${net.label}`} style={styles.socialClear}
                                         onPress={() => setSocials(prev => ({ ...prev, [net.key]: '' }))}>
                                         <AppIcon name="x" size={14} color="rgba(255,255,255,0.5)" />
                                     </TouchableOpacity>
@@ -1002,7 +1005,7 @@ export default function BarDashboardScreen() {
                                         {compLogo ? (
                                             <Image source={compLogo} style={styles.matchCompLogo} resizeMode="contain" />
                                         ) : (
-                                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, marginHorizontal: 2 }}>vs</Text>
+                                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginHorizontal: 2 }}>vs</Text>
                                         )}
                                         {away.crest ? (
                                             <Image source={{ uri: away.crest }} style={styles.matchCrest} resizeMode="contain" />
@@ -1027,7 +1030,7 @@ export default function BarDashboardScreen() {
                                     }}>
                                         <View style={{ flex: 1 }}>
                                             <Text style={{ color: fullMatchIds.has(match.id) ? EDITORIAL.granaDeep : EDITORIAL.ink, fontFamily: EDITORIAL.fontBold, fontSize: 14 }}>Complet</Text>
-                                            <Text style={{ color: fullMatchIds.has(match.id) ? EDITORIAL.granaDeep : EDITORIAL.inkMuted, fontSize: 12, lineHeight: 16 }}>
+                                            <Text style={{ color: fullMatchIds.has(match.id) ? EDITORIAL.granaDeep : EDITORIAL.inkMuted, fontSize: 14, lineHeight: 20 }}>
                                                 {fullMatchIds.has(match.id) ? 'Reserves tancades per a aquest partit' : 'Marca’l quan no quedin places'}
                                             </Text>
                                         </View>
@@ -1082,12 +1085,12 @@ export default function BarDashboardScreen() {
                         {notifications.length > 0 && (
                             <View style={{
                                 position: 'absolute', top: 2, right: 2,
-                                minWidth: 16, height: 16, borderRadius: 8,
+                                minWidth: 20, height: 20, borderRadius: 10,
                                 backgroundColor: '#a50044',
                                 alignItems: 'center', justifyContent: 'center',
                                 paddingHorizontal: 4,
                             }}>
-                                <Text style={{ color: EDITORIAL.ink, fontSize: 12, fontWeight: '700' }}>
+                                <Text style={{ color: EDITORIAL.ink, fontSize: 14, fontWeight: '700' }}>
                                     {notifications.length > 99 ? '99+' : notifications.length}
                                 </Text>
                             </View>
@@ -1154,7 +1157,7 @@ export default function BarDashboardScreen() {
                         <Text style={{ color: EDITORIAL.ink, fontSize: 16, fontWeight: '700' }}>Notificacions</Text>
                         {notifications.length > 0 && (
                             <TouchableOpacity onPress={() => setNotifications([])}>
-                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12 }}>Esborrar tot</Text>
+                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14 }}>Esborrar tot</Text>
                             </TouchableOpacity>
                         )}
                     </View>
@@ -1175,7 +1178,7 @@ export default function BarDashboardScreen() {
                                 }}>
                                     <Text style={{ color: EDITORIAL.ink, fontSize: 14, fontWeight: '600' }}>{n.title}</Text>
                                     <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 2 }}>{n.body}</Text>
-                                    <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, marginTop: 4 }}>
+                                    <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 4 }}>
                                         {n.time.toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' })}
                                     </Text>
                                 </View>
@@ -1250,7 +1253,7 @@ export default function BarDashboardScreen() {
                                     >
                                         <View style={{ flex: 1 }}>
                                             <Text style={{ color: EDITORIAL.ink, fontSize: 16, fontWeight: '600' }}>{opt.label}</Text>
-                                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, marginTop: 1 }}>{opt.desc}</Text>
+                                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 1 }}>{opt.desc}</Text>
                                         </View>
                                         {/* Toggle */}
                                         <View style={{
@@ -1347,7 +1350,7 @@ export default function BarDashboardScreen() {
                                     borderWidth: 1, borderColor: EDITORIAL.hairline,
                                     alignItems: 'center',
                                 }}>
-                                    <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, fontWeight: '600', marginBottom: 4 }}>PLA ACTUAL</Text>
+                                    <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>PLA ACTUAL</Text>
                                     <Text style={{ color: EDITORIAL.ink, fontSize: 16, fontWeight: '700' }}>{BILLING_PLANS[billingCycle].label}</Text>
                                     <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 2 }}>{BILLING_PLANS[billingCycle].priceLabel}</Text>
                                 </View>
@@ -1358,7 +1361,7 @@ export default function BarDashboardScreen() {
                                     borderWidth: 1, borderColor: 'rgba(237,187,0,0.3)',
                                     alignItems: 'center',
                                 }}>
-                                    <Text style={{ color: EDITORIAL.ink, fontSize: 12, fontWeight: '600', marginBottom: 4 }}>NOU PLA</Text>
+                                    <Text style={{ color: EDITORIAL.ink, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>NOU PLA</Text>
                                     <Text style={{ color: EDITORIAL.ink, fontSize: 16, fontWeight: '700' }}>{BILLING_PLANS[pendingBillingCycle].label}</Text>
                                     <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 2 }}>{BILLING_PLANS[pendingBillingCycle].priceLabel}</Text>
                                 </View>
@@ -1374,7 +1377,7 @@ export default function BarDashboardScreen() {
                                     <AppIcon name="info" size={14} color="rgba(255,255,255,0.5)" style={{ marginRight: 8 }} />
                                     <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, fontWeight: '600' }}>Detalls del canvi</Text>
                                 </View>
-                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, lineHeight: 18 }}>
+                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, lineHeight: 20 }}>
                                     {`• Nou preu: ${BILLING_PLANS[pendingBillingCycle].totalLabel}\n`}
                                     {BILLING_PLANS[pendingBillingCycle].saveYear > 0
                                         ? `• Estalvies ${BILLING_PLANS[pendingBillingCycle].saveYear}€/any respecte al pla mensual\n`
@@ -1388,7 +1391,7 @@ export default function BarDashboardScreen() {
                             {/* Icona de seguretat Stripe */}
                             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 16 }}>
                                 <AppIcon name="lock" size={12} color="rgba(255,255,255,0.35)" />
-                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12 }}>{bar.isTestData ? 'Sense cap càrrec' : 'Pagament segur via Stripe'}</Text>
+                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14 }}>{bar.isTestData ? 'Sense cap càrrec' : 'Pagament segur via Stripe'}</Text>
                             </View>
 
                             {/* Botons */}
@@ -1530,6 +1533,7 @@ export default function BarDashboardScreen() {
                                     Per confirmar l'eliminació, escriu <Text style={{ color: '#a50044', fontWeight: '700' }}>ELIMINAR</Text> al camp de sota:
                                 </Text>
                                 <TextInput
+                                    accessibilityLabel="Escriu ELIMINAR per confirmar l’eliminació"
                                     style={{
                                         width: '100%', padding: 14, borderRadius: 8,
                                         backgroundColor: EDITORIAL.card,

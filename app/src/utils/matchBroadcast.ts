@@ -1,10 +1,10 @@
 import { Bar } from '../models/Bar';
 import { Match } from '../models/Match';
 
-type BroadcastBar = Pick<Bar, 'id' | 'source' | 'ownerId' | 'verifiedAt' | 'broadcastingMatches' | 'isTestData'> & { status?: string };
+type BroadcastBar = Pick<Bar, 'id' | 'source' | 'ownerId' | 'verifiedAt' | 'broadcastingMatches' | 'isTestData'> & { status?: string; moderationHidden?: boolean };
 
 export function isRegisteredBar(bar: BroadcastBar): boolean {
-    return bar.status !== 'pending_checkout' && bar.isTestData !== true &&
+    return bar.moderationHidden !== true && bar.status !== 'pending_checkout' && bar.isTestData !== true &&
         typeof bar.ownerId === 'string' && bar.ownerId.trim().length > 0;
 }
 

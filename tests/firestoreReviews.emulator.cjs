@@ -57,6 +57,33 @@ test('Firestore authorizes premium reviews and subscriptions without trusting cl
         const legacy = env.authenticatedContext('legacy').firestore();
         const admin = env.authenticatedContext('admin', { role: 'admin' }).firestore();
         const review = (userId, extra = {}) => ({ userId, userName: 'Visitor', rating: 5, createdAt: serverTimestamp(), ...extra });
+        await t.test('moderators can read reports and history but cannot edit flags, audits, billing or user roles directly', async () => {
+            await env.withSecurityRulesDisabled(async context => {
+                await setDoc(doc(context.firestore(), 'bars', 'hidden'), { name: 'Hidden', moderationHidden: true, usuallyShowsBarca: false, ownerId: 'owner' });
+                await setDoc(doc(context.firestore(), 'barModeration', 'hidden', 'events', 'event'), { reason: 'Local tancat', actorId: 'moderator' });
+            });
+            const moderator = env.authenticatedContext('moderator', { barModerator: true }).firestore();
+            await assertSucceeds(getDoc(doc(moderator, 'contactMessages', 'private-message')));
+            await assertSucceeds(getDocs(collection(moderator, 'contactMessages')));
+            await assertSucceeds(getDoc(doc(moderator, 'barModeration', 'hidden', 'events', 'event')));
+            for (const db of [guest, alice, owner]) {
+                await assertFails(getDoc(doc(db, 'barModeration', 'hidden', 'events', 'event')));
+                await assertFails(getDocs(collection(db, 'contactMessages')));
+            }
+            for (const db of [guest, alice, owner, moderator]) {
+                await assertFails(updateDoc(doc(db, 'bars', 'hidden'), { moderationHidden: false }));
+                await assertFails(updateDoc(doc(db, 'bars', 'hidden'), { usuallyShowsBarca: true }));
+                await assertFails(deleteDoc(doc(db, 'bars', 'hidden')));
+                await assertFails(setDoc(doc(db, 'barModeration', 'hidden', 'events', 'forged'), { reason: 'Forged' }));
+                await assertFails(updateDoc(doc(db, 'barModeration', 'hidden', 'events', 'event'), { reason: 'Forged' }));
+            }
+            await assertFails(getDoc(doc(moderator, 'barOwners', 'owner')));
+            await assertFails(updateDoc(doc(moderator, 'users', 'owner'), { role: 'admin' }));
+            await assertFails(updateDoc(doc(moderator, 'contactMessages', 'private-message'), { status: 'closed' }));
+            await assertFails(votingService(alice).saveBarVote('hidden', 'alice', 'up'));
+            await assertSucceeds(updateDoc(doc(owner, 'bars', 'hidden'), { description: 'Owner edit' }));
+            assert.equal((await getDoc(doc(guest, 'bars', 'hidden'))).data().moderationHidden, true);
+        });
         await t.test('one private vote per account works identically on Premium, free and community bars, including concurrent voters', async () => {
             const bob = env.authenticatedContext('bob').firestore();
             const carol = env.authenticatedContext('carol').firestore();
@@ -105,6 +132,51 @@ test('Firestore authorizes premium reviews and subscriptions without trusting cl
             const before = (await getDoc(statsRef)).data();
             assert.equal(before.up, 2);
             assert.equal(before.down, 1);
+        });
+        await t.test('withdrawing votes deletes only the caller vote and atomically adjusts the correct total', async () => {
+            const service = votingService(alice);
+            const voteRef = doc(alice, 'bars', 'community', 'votes', 'alice');
+            const statsRef = doc(alice, 'bars', 'community', 'voteStats', 'summary');
+            for (const [choice, initial, removed] of [
+                ['down', { up: 2, down: 1 }, { up: 2, down: 0 }],
+                ['up', { up: 3, down: 0 }, { up: 2, down: 0 }],
+            ]) {
+                await assertSucceeds(service.saveBarVote('community', 'alice', choice));
+                const summary = async () => {
+                    const { up, down } = (await getDoc(statsRef)).data();
+                    return { up, down };
+                };
+                assert.deepEqual(await summary(), initial);
+                const batch = writeBatch(alice);
+                batch.delete(voteRef);
+                batch.set(statsRef, { up: 10, down: 10, updatedAt: serverTimestamp() });
+                await assertFails(batch.commit());
+                await assertFails(deleteDoc(voteRef));
+                await assertSucceeds(service.saveBarVote('community', 'alice', null));
+                assert.equal((await getDoc(voteRef)).exists(), false);
+                assert.deepEqual(await summary(), removed);
+                await assertSucceeds(service.saveBarVote('community', 'alice', null));
+                assert.deepEqual(await summary(), removed);
+            }
+            const batch = writeBatch(alice);
+            batch.delete(doc(alice, 'bars', 'community', 'votes', 'bob'));
+            batch.set(statsRef, { up: 1, down: 0, updatedAt: serverTimestamp() });
+            await assertFails(batch.commit());
+            await assertSucceeds(service.saveBarVote('community', 'alice', 'up'));
+            const forged = writeBatch(alice);
+            forged.set(voteRef, { choice: '', updatedAt: serverTimestamp() });
+            forged.set(statsRef, { up: 2, down: 0, updatedAt: serverTimestamp() });
+            await assertFails(forged.commit());
+            await assertSucceeds(service.saveBarVote('community', 'alice', null));
+            const bobService = votingService(env.authenticatedContext('bob').firestore());
+            await Promise.all([
+                bobService.saveBarVote('community', 'bob', null),
+                service.saveBarVote('community', 'alice', 'down'),
+            ]);
+            const { up, down } = (await getDoc(statsRef)).data();
+            assert.deepEqual({ up, down }, { up: 1, down: 1 });
+            await assertSucceeds(bobService.saveBarVote('community', 'bob', 'up'));
+            await assertSucceeds(service.saveBarVote('community', 'alice', null));
         });
         await t.test('owners, anonymous sessions, missing venues and demo venues cannot vote, even with raw atomic writes', async () => {
             const anonymous = env.authenticatedContext('anon', { firebase: { sign_in_provider: 'anonymous' } }).firestore();

@@ -25,6 +25,7 @@ function load(segments, mocks = {}) {
       if (name === 'react') return { useState: initial => [initial, () => {}], useRef: initial => ({ current: initial }) };
       if (name === 'next/head' || name === 'next/link') return { __esModule: true, default: name === 'next/link' ? 'a' : 'head' };
       if (name === '../components/Header' || name === '../components/Footer') return { __esModule: true, default: name };
+      if (name === './Wordmark' || name.endsWith('/AppAction')) return { __esModule: true, default: name === './Wordmark' ? 'Wordmark' : 'TouchableOpacity' };
       throw new Error(`Unexpected dependency ${name} in ${filename}`);
     },
   });

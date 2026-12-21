@@ -56,10 +56,10 @@
 
 ## Favicon, peu de pàgina i progrés de Checkout (5 de novembre de 2026)
 
-- Actualització local del 16 de novembre: les tres variants del favicon
-  utilitzen la mascota amb la pilota fora de la campana, derivada de
-  `assets/app/img/logo/mascot-open-cloche.png`, en crema sobre un disc grana.
-  Les tres rutes declarades a `_document.tsx` porten `?v=mascot-ball-2` per
+- Les icones del navegador i d’iOS mostren només el cap amb gorra en crema
+  sobre grana. `node scripts/generateMascotIcons.cjs` genera les variants
+  petites amb traços més gruixuts i la icona Apple amb fons opac.
+  Les tres rutes declarades a `_document.tsx` porten `?v=mascot-head-1` per
   invalidar la memòria cau de les icones anteriors en publicar el web.
   Aquesta correcció no modifica el disseny de la portada ni activa correus.
 - El logo oficial identifica totes les pestanyes: ICO de 16/32/48 px,

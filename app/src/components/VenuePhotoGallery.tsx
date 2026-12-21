@@ -55,12 +55,12 @@ export default function VenuePhotoGallery({ name, photos, height, photoWidth, lo
                 <View accessibilityLabel={loading ? 'Carregant fotos' : 'Sense fotos disponibles'} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                     {loading ? <ActivityIndicator accessibilityLabel="Carregant fotos" size="small" color={EDITORIAL.onBackground} />
                         : <Feather name="image" size={22} color={EDITORIAL.onBackgroundMuted} />}
-                    {!loading && <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12 }}>Sense fotos</Text>}
+                    {!loading && <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 }}>Sense fotos</Text>}
                 </View>
             )}
             {photos.length > 1 && (
                 <View pointerEvents="none" style={{ position: 'absolute', top: 6, right: 6, backgroundColor: EDITORIAL.background, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }}>
-                    <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 10 }}>{photos.length} fotos</Text>
+                    <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20 }}>{photos.length} fotos</Text>
                 </View>
             )}
         </View>

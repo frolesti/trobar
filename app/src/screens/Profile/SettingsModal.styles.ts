@@ -58,6 +58,9 @@ export default StyleSheet.create({
         flexWrap: 'wrap',
     },
     pill: {
+        flexDirection: 'row',
+        gap: 8,
+        maxWidth: '100%',
         flexGrow: 1,
         alignItems: 'center',
         paddingHorizontal: 14,
@@ -66,7 +69,7 @@ export default StyleSheet.create({
         justifyContent: 'center',
         borderRadius: 4,
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.4)',
+        borderColor: EDITORIAL.controlOnBackground,
         backgroundColor: 'transparent',
     },
     pillActive: {
@@ -74,6 +77,12 @@ export default StyleSheet.create({
         borderColor: '#FFFFFF',
     },
     pillText: {
+        flexShrink: 1,
+        flexGrow: 1,
+        flexBasis: 0,
+        minWidth: 0,
+        maxWidth: '100%',
+        textAlign: 'center',
         fontFamily: EDITORIAL.fontRegular,
         fontSize: 14,
         color: '#FFFFFF',
@@ -115,7 +124,7 @@ export default StyleSheet.create({
     versionText: {
         fontFamily: EDITORIAL.fontRegular,
         textAlign: 'center',
-        fontSize: 12,
+        fontSize: 14,
         color: '#F0CDD9',
         letterSpacing: 0,
         marginTop: 0,

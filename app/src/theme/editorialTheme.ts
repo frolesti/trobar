@@ -4,28 +4,32 @@
  */
 import { StyleSheet, Platform, TextStyle, ViewStyle } from 'react-native';
 import brandColors from './brandColors.json';
+import brandPalette from '../../../brand/palette.json';
 
 export const EDITORIAL = {
     // Palette
-    ink: '#202631',
-    inkMuted: '#66707D',
-    paper: '#F5F7FA',
-    paperAlt: '#EAF0F5',
+    ink: brandPalette.ink,
+    inkMuted: brandPalette.muted,
+    paper: brandPalette.paper,
+    paperAlt: brandPalette.cream,
     card: '#FFFFFF',          // targetes sobre paper
-    hairline: 'rgba(15,27,45,0.12)',
-    hairlineStrong: 'rgba(15,27,45,0.22)',
+    hairline: brandPalette.rule,
+    hairlineStrong: 'rgba(41,18,28,0.22)',
     grana: brandColors.primary,         // Barça grana — CTA primaris, accents, links
     granaSoft: 'rgba(165,0,68,0.08)',
     granaDeep: brandColors.background,
+    brandCream: brandPalette.cream,      // Color de tinta dels wordmarks de marca
     background: brandColors.background,
-    onBackground: '#FFFFFF',
-    onBackgroundMuted: '#F0CDD9',
-    borderOnBackground: 'rgba(255,255,255,0.3)',
-    matchCard: '#96003E',
-    matchDate: '#850037',
+    onBackground: brandPalette.paper,
+    onBackgroundMuted: brandPalette.cream,
+    borderOnBackground: 'rgba(244,230,204,0.3)',
+    // Functional outlines only; decorative separators keep borderOnBackground.
+    controlOnBackground: 'rgba(244,230,204,0.65)',
+    matchCard: brandColors.background,
+    matchDate: brandColors.primary,
     masculine: '#8C003B',
     feminine: '#AD2857',
-    danger: '#db0030',
+    danger: brandColors.primary,
     success: '#1f7a3a',
     blue: '#328BC7',
     blueSoft: '#E5F3FB',
@@ -64,7 +68,7 @@ export const EDITORIAL = {
 export const ED_TYPE = StyleSheet.create({
     eyebrow: {
         fontFamily: EDITORIAL.fontBold,
-        fontSize: 12,
+        fontSize: 14,
         color: EDITORIAL.grana,
         letterSpacing: 0,
         textTransform: 'uppercase',
@@ -116,8 +120,8 @@ export const ED_TYPE = StyleSheet.create({
     } as TextStyle,
     caption: {
         fontFamily: EDITORIAL.fontRegular,
-        fontSize: 12,
-        lineHeight: 18,
+        fontSize: 14,
+        lineHeight: 20,
         color: EDITORIAL.inkMuted,
     } as TextStyle,
     italic: {
@@ -166,6 +170,7 @@ export const ED_LAYOUT = StyleSheet.create({
 export const ED_BUTTON = StyleSheet.create({
     base: {
         flexDirection: 'row',
+        minHeight: Platform.OS === 'android' ? 48 : 44,
         width: '100%',
         paddingVertical: 16,
         paddingHorizontal: 18,
@@ -188,12 +193,16 @@ export const ED_BUTTON = StyleSheet.create({
         borderColor: EDITORIAL.ink,
     } as ViewStyle,
     primaryText: {
+        flexShrink: 1,
+        textAlign: 'center',
         color: '#FFFFFF',
         fontSize: 16,
         fontFamily: EDITORIAL.fontBold,
         letterSpacing: 0,
     } as TextStyle,
     secondaryText: {
+        flexShrink: 1,
+        textAlign: 'center',
         color: EDITORIAL.ink,
         fontSize: 16,
         fontFamily: EDITORIAL.fontBold,

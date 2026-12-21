@@ -44,6 +44,16 @@ function memoryStore(tokens = [token(0)]) {
 const ok = data => ({ ok: true, status: 200, json: async () => ({ data }) });
 const tickets = async (_url, init) => ok(JSON.parse(init.body).map((_value, index) => ({ status: 'ok', id: `ticket-${index}` })));
 
+test('hidden bars cannot generate nearby or promotion notifications, and restoring preserves eligibility', () => {
+    const hidden = bar({ moderationHidden: true });
+    assert.equal(newlyVerified({}, hidden), false);
+    assert.equal(nearbyEligible(user(), hidden, 'newBarNearby', NOW), false);
+    assert.equal(nearbyEligible(user(), hidden, 'barPromotions', NOW), false);
+    const promotion = { status: 'published', title: 'Un partit', body: 'Vine a veure el partit', expiresAt: NOW + MINUTE };
+    assert.equal(promotionEligible(promotion, hidden, NOW), false);
+    assert.equal(promotionEligible(promotion, { ...hidden, moderationHidden: false }, NOW), true);
+});
+
 test('preference defaults, partial defaults and invalid values fail closed', () => {
     assert.deepEqual(preferences({}), { matchReminder: 60, liveResults: true, newBarNearby: false, barPromotions: false });
     assert.equal(preferences({ preferences: { notifications: { liveResults: false } } }).matchReminder, 60);

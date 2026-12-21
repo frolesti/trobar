@@ -53,7 +53,7 @@ function harness({ reducedMotion = false } = {}) {
     } });
     const props = {
         name: 'Bar', screenWidth: 390, screenHeight: 844,
-        collapsedTop: 280, collapsedLeft: 12, collapsedWidth: 366, collapsedHeight: 300, expanded: false,
+        collapsedTop: 280, collapsedLeft: 16, collapsedWidth: 358, collapsedHeight: 300, expanded: false,
         compactContent: 'Summary', renderExpanded: () => 'Full profile',
         onExpandedChange: value => { props.expanded = value; }, onCollapsedHeightChange: value => { props.collapsedHeight = value; },
     };
@@ -130,6 +130,32 @@ test('premium measurements belong to the selected venue, not to the previous rep
     assert.equal(calculate('registered:new', { id: 'discovered:new', height: 650 }), 280);
 });
 
+test('collapsed and expanded map cards retain 16px screen insets at mobile widths', () => {
+    const sheet = harness();
+    const collapsed = sheet.render().find(node => node.props.testID === 'premium-bar-sheet').props.style;
+    assert.equal(collapsed.left.current(), 16);
+    assert.equal(collapsed.width.current(), 358);
+
+    sheet.handle().onOpen();
+    let expanded = sheet.frame();
+    assert.equal(expanded.left.current(), 16);
+    assert.equal(expanded.width.current(), 358);
+    assert.equal(expanded.height.current(), 844 - 844 * 0.06 - 16);
+    const content = sheet.render().find(node => node.props.testID === 'static-premium-map-card');
+    assert.equal(content.props.style.left, 16);
+    assert.equal(content.props.style.right, 16);
+
+    sheet.props.screenWidth = 320;
+    sheet.props.expanded = false;
+    sheet.handle().onCollapse();
+    sheet.props.collapsedWidth = 288;
+    sheet.render();
+    sheet.handle().onOpen();
+    expanded = sheet.frame();
+    assert.equal(expanded.left.current(), 16);
+    assert.equal(expanded.width.current(), 288);
+});
+
 test('free and discovered venues use the same intrinsic frame without premium-only interactions', () => {
     const sheet = harness();
     sheet.props.expandable = false;
@@ -184,7 +210,7 @@ test('the directions tutorial highlights navigation, never the close action', ()
             compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true },
         }).outputText, { module, exports: module.exports, require(dependency) {
             if (dependency === 'react') return React;
-            if (dependency === 'react-native') return { View: 'View', Text: 'Text', TouchableOpacity: 'Button', StyleSheet: { create: value => value } };
+            if (dependency === 'react-native') return { View: 'View', Text: 'Text', TouchableOpacity: 'Button', useWindowDimensions: () => ({ fontScale: 1 }), StyleSheet: { create: value => value } };
             if (dependency.includes('editorialTheme')) return { EDITORIAL: {} };
             if (dependency.includes('vector-icons')) return { Feather: 'Icon', MaterialCommunityIcons: 'Icon' };
             return { __esModule: true, default: dependency };

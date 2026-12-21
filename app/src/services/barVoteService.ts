@@ -34,7 +34,7 @@ export function subscribeToBarVotes(barId: string, userId: string | undefined,
     return () => subscriptions.forEach(unsubscribe => unsubscribe());
 }
 
-export async function saveBarVote(barId: string, userId: string, choice: BarVote): Promise<void> {
+export async function saveBarVote(barId: string, userId: string, choice: BarVote | null): Promise<void> {
     const barRef = doc(db, 'bars', barId);
     const voteRef = doc(db, 'bars', barId, 'votes', userId);
     const statsRef = doc(db, 'bars', barId, 'voteStats', 'summary');
@@ -48,7 +48,8 @@ export async function saveBarVote(barId: string, userId: string, choice: BarVote
         const oldChoice = previous.exists() ? previous.data().choice : null;
         if (oldChoice !== null && oldChoice !== 'up' && oldChoice !== 'down') throw new Error('Invalid existing bar vote');
         if (oldChoice === choice) return;
-        transaction.set(voteRef, { choice, updatedAt: serverTimestamp() });
+        if (choice === null) transaction.delete(voteRef);
+        else transaction.set(voteRef, { choice, updatedAt: serverTimestamp() });
         transaction.set(statsRef, {
             up: increment(Number(choice === 'up') - Number(oldChoice === 'up')),
             down: increment(Number(choice === 'down') - Number(oldChoice === 'down')),

@@ -1,15 +1,29 @@
 @font-face {
-  font-family: 'Monofett';
-  src: url('/assets/fonts/Monofett-Regular.ttf') format('truetype');
+  font-family: 'Barlow';
+  src: url('/assets/fonts/Barlow_400Regular.ttf') format('truetype');
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Lora';
-  src: url('/assets/fonts/Lora-SemiBold.ttf') format('truetype');
+  font-family: 'Barlow';
+  src: url('/assets/fonts/Barlow_600SemiBold.ttf') format('truetype');
   font-style: normal;
   font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('/assets/fonts/BarlowCondensed-Bold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Monofett';
+  src: url('/assets/fonts/Monofett-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
   font-display: swap;
 }
 
@@ -26,9 +40,9 @@
   --grana:      var(--brand-accent);
   --hairline:   var(--brand-rule);
 
-  --font-display: 'Monofett', Georgia, 'Times New Roman', serif;
-  --font-heading: 'Lora', Georgia, 'Times New Roman', serif;
-  --font-body:    Arial, Helvetica, sans-serif;
+  --font-display: 'Monofett', cursive;
+  --font-heading: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body:    'Barlow', Arial, sans-serif;
 
   /* Retrocompat per a LegalBody, ContactForm, Pricing, etc. */
   --paper:       var(--brand-ink);
@@ -164,19 +178,19 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   display: block;
   margin-top: 6px;
   color: var(--brand-grana);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
 }
 .registration-field-guide,
 .registration-optional {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
 }
 .registration-step-label {
   color: var(--gold);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   margin-bottom: 10px;
 }
@@ -206,10 +220,9 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 .eyebrow {
   display: block;
   font-family: var(--font-body);
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 500;
-  letter-spacing: 4px;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--gold);
   margin-bottom: 16px;
 }
@@ -288,10 +301,9 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   box-shadow: inset 0 0 0 1px rgba(12,12,12,0.45);
   color: var(--cream-40);
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 3px;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 /* ── Animació ── */
@@ -336,8 +348,8 @@ select { appearance: none; }
 input[type="number"] { appearance: textfield; }
 input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .site-header .site-header-nav a {
-  color: var(--brand-grana) !important;
-  font-size: 13px !important;
+  color: var(--brand-cream) !important;
+  font-size: 14px !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
   min-height: 44px;
@@ -345,20 +357,20 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
   align-items: center;
 }
 .site-header .site-header-nav a.site-header-cta {
-  background: var(--brand-accent);
-  color: var(--brand-cream) !important;
-  border-color: var(--brand-accent);
+  background: var(--brand-cream);
+  color: var(--brand-grana) !important;
+  border-color: var(--brand-cream);
 }
-.site-header .site-header-cta:hover { background: var(--brand-grana); }
+.site-header .site-header-cta:hover { background: var(--brand-cream); opacity: .85; }
 .site-header .site-header-burger {
   background: transparent;
-  border-color: var(--brand-grana);
+  border-color: var(--brand-cream);
   width: 44px;
   height: 44px;
 }
-.site-header .site-header-burger span { background: var(--brand-grana); }
-.site-header .site-header-nav.open { background: var(--brand-cream); backdrop-filter: none; }
-.site-header :focus-visible { outline-color: var(--brand-grana) !important; }
+.site-header .site-header-burger span { background: var(--brand-cream); }
+.site-header .site-header-nav.open { background: var(--brand-grana); backdrop-filter: none; }
+.site-header :focus-visible { outline-color: var(--brand-cream) !important; }
 main a:focus-visible { outline-color: var(--brand-accent) !important; }
 .store-badges a { color: inherit !important; border-color: currentColor !important; }
 @media (prefers-reduced-motion: reduce) {
@@ -392,11 +404,10 @@ main a:focus-visible { outline-color: var(--brand-accent) !important; }
 .field-label {
   display: block;
   font-family: var(--font-body);
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--cream-40);
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  letter-spacing: 0;
   margin-bottom: 8px;
 }
 .field-input {
@@ -490,15 +501,15 @@ ul.legal li::before {
     display: block;
     width: 100%;
     text-align: center;
-    font-size: 10px !important;
-    letter-spacing: 2px !important;
+    font-size: 14px !important;
+    letter-spacing: 0 !important;
     padding: 10px 12px !important;
   }
 
   .site-header nav a,
   .site-header-cta {
-    font-size: 10px !important;
-    letter-spacing: 2px !important;
+    font-size: 14px !important;
+    letter-spacing: 0 !important;
     padding: 10px 14px !important;
   }
 

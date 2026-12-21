@@ -59,6 +59,8 @@ export interface Bar {
     /** Tier del bar: 'premium' = perfil de pagament amb pin destacat, 'free' = per defecte */
     tier?: 'free' | 'premium';
     isTestData?: boolean;
+    /** Server-managed visibility; only moderation can hide or restore a venue. */
+    moderationHidden?: boolean;
 
     // ── Camps premium ──────────────────────────────────
     /** Xarxes socials del bar */

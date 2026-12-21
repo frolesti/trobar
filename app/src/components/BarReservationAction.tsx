@@ -1,5 +1,6 @@
 import React from 'react';
-import { Linking, TouchableOpacity, View } from 'react-native';
+import { Linking, View } from 'react-native';
+import TouchableOpacity from './AppAction';
 import Text from './AppText';
 import { EDITORIAL } from '../theme/editorialTheme';
 import type { Bar } from '../models/Bar';
@@ -10,9 +11,10 @@ type Props = {
     bar: Pick<Bar, 'tier' | 'reservationUrl' | 'fullMatchIds'>;
     matchId?: string;
     demo?: boolean;
+    mapCard?: boolean;
 };
 
-export default function BarReservationAction({ bar, matchId, demo = false }: Props) {
+export default function BarReservationAction({ bar, matchId, demo = false, mapCard = false }: Props) {
     if (bar.tier !== 'premium') return null;
     const url = reservationUrl(bar.reservationUrl);
     const full = isBarFullForMatch(bar, matchId);
@@ -29,7 +31,7 @@ export default function BarReservationAction({ bar, matchId, demo = false }: Pro
         });
     };
     return (
-        <View testID="bar-reservation" style={{ gap: 8 }}>
+        <View testID="bar-reservation" style={{ gap: 8, marginBottom: mapCard ? 8 : 0 }}>
             {full && <Text accessibilityRole="text" style={{
                 color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20,
             }}>Complet per a aquest partit</Text>}
@@ -40,14 +42,19 @@ export default function BarReservationAction({ bar, matchId, demo = false }: Pro
                 accessibilityState={{ disabled: full }}
                 disabled={full}
                 onPress={openReservation}
-                style={{
+                style={mapCard ? {
+                    minHeight: 48, minWidth: 48, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10,
+                    alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: full ? 'rgba(255,255,255,0.08)' : EDITORIAL.grana,
+                    borderWidth: 1, borderColor: full ? EDITORIAL.borderOnBackground : EDITORIAL.grana,
+                } : {
                     minHeight: 48, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10,
                     alignItems: 'center', justifyContent: 'center',
                     backgroundColor: full ? 'rgba(255,255,255,0.08)' : EDITORIAL.matchday,
                     borderWidth: 1, borderColor: full ? EDITORIAL.borderOnBackground : EDITORIAL.matchday,
                 }}
             >
-                <Text style={{ color: full ? EDITORIAL.onBackgroundMuted : EDITORIAL.background, fontFamily: EDITORIAL.fontBold, fontSize: 15 }}>
+                <Text style={{ flexShrink: 1, textAlign: 'center', color: full ? EDITORIAL.onBackgroundMuted : mapCard ? '#FFFFFF' : EDITORIAL.background, textDecorationLine: 'none', fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 22 }}>
                     {full ? 'Reserves tancades' : 'Reservar'}
                 </Text>
             </TouchableOpacity>}

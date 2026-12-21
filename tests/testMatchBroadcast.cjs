@@ -25,6 +25,7 @@ test('only real owner profiles enable filters and broadcasts, independently of s
         { id: 'seed', source: 'verified', verifiedAt: new Date() },
         { id: 'test', ownerId: 'review', isTestData: true },
         { id: 'pending', ownerId: 'owner', status: 'pending_checkout' }, { id: 'blank', ownerId: ' ' },
+        { id: 'hidden', ownerId: 'owner', moderationHidden: true },
     ]) {
         assert.equal(isRegisteredBar(bar), false);
         assert.equal(barShowsMatch({ ...bar, broadcastingMatches: ['confirmed'] }, 'confirmed'), false);
@@ -43,21 +44,37 @@ test('Firestore service and map eligibility agree on explicit real-owner broadca
     const bars = [
         { id: 'free', ownerId: 'owner', tier: 'free', latitude: 41.4, longitude: 2.1, usuallyShowsBarca: true, broadcastingMatches: ['confirmed'] },
         { id: 'osm_123', source: 'user_reported', latitude: 41.4, longitude: 2.1, broadcastingMatches: ['unconfirmed'] },
+        { id: 'hidden', ownerId: 'owner', moderationHidden: true, latitude: 41.4, longitude: 2.1, broadcastingMatches: ['hidden-match'] },
     ];
+    let snapshotListener;
     const source = fs.readFileSync(require('node:path').join(__dirname, '../app/src/services/barService.ts'), 'utf8');
     vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, {
         module: serviceModule, exports: serviceModule.exports, console,
         require: name => {
-            if (name === 'firebase/firestore') return { collection: () => 'bars', getDocs: async () => ({ forEach: callback => bars.forEach(bar => callback({ id: bar.id, data: () => bar })) }) };
+            if (name === 'firebase/firestore') return {
+                collection: () => 'bars',
+                getDocs: async () => ({ forEach: callback => bars.forEach(bar => callback({ id: bar.id, data: () => bar })) }),
+                onSnapshot: (_collection, next) => { snapshotListener = next; return () => {}; },
+            };
             if (name.includes('api/core')) return { executeRequest: async operation => ({ success: true, data: await operation() }) };
             if (name.includes('matchBroadcast')) return moduleStub.exports;
             if (name.includes('barNavigation')) return { getBarCoordinates: data => ({ latitude: data.latitude, longitude: data.longitude }) };
             return {};
         },
     });
-    const ids = await serviceModule.exports.fetchBroadcastMatchIds(['next', 'confirmed', 'unconfirmed', 'other']);
+    const ids = await serviceModule.exports.fetchBroadcastMatchIds(['next', 'confirmed', 'unconfirmed', 'other', 'hidden-match']);
     assert.deepEqual([...ids].sort(), ['confirmed']);
     assert.deepEqual(Array.from(await serviceModule.exports.fetchBarsForMatch('next'), bar => bar.id), []);
     assert.deepEqual(Array.from(await serviceModule.exports.fetchBarsForMatch('confirmed'), bar => bar.id), ['free']);
     assert.equal((await serviceModule.exports.fetchBarsForMatch('other')).length, 0);
+    assert.equal((await serviceModule.exports.fetchBarsForMatch('hidden-match')).length, 0);
+    let visible, hidden;
+    serviceModule.exports.subscribeToBars(value => { visible = value; }, error => { throw error; }, value => { hidden = value; });
+    snapshotListener({ forEach: callback => bars.forEach(bar => callback({ id: bar.id, data: () => bar })) });
+    assert.deepEqual(Array.from(visible, bar => bar.id), ['free', 'osm_123']);
+    assert.deepEqual(Array.from(hidden, bar => bar.id), ['hidden'], 'suppressed identity is retained separately for cross-provider discovery');
+    bars[2].moderationHidden = false;
+    snapshotListener({ forEach: callback => bars.forEach(bar => callback({ id: bar.id, data: () => bar })) });
+    assert.equal(hidden.length, 0);
+    assert.equal(visible.length, 3, 'restore returns the original venue without recreating its document');
 });

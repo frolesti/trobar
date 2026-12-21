@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { ScrollView, StyleSheet, View, TouchableOpacity, Linking } from 'react-native';
+import { ScrollView, StyleSheet, View, Linking } from 'react-native';
+import TouchableOpacity from '../../components/AppAction';
 import Text from '../../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EDITORIAL, ED_TYPE } from '../../theme/editorialTheme';
@@ -71,14 +72,14 @@ export const LegalDocument = ({ doc, onBack, onReadComplete }: LegalScreenProps 
                 onContentSizeChange={(_width, height) => { contentHeight.current = height; checkRead(); }}
                 onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y; checkRead(); }}
             >
-                <Text style={styles.title}>
+                <Text accessibilityRole="header" style={styles.title}>
                     {doc.title} {doc.titleAccent}
                 </Text>
                 <Text style={styles.lastUpdated}>Última actualització — {doc.lastUpdated}</Text>
 
                 {doc.sections.map((section, i) => (
                     <View key={i} style={styles.section}>
-                        <Text style={styles.sectionTitle}>{section.title}</Text>
+                        <Text accessibilityRole="header" style={styles.sectionTitle}>{section.title}</Text>
                         {section.blocks.map((block, j) => {
                             if (block.kind === 'p') {
                                 return (

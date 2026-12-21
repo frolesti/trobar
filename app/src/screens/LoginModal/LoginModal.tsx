@@ -1,6 +1,8 @@
 import { EDITORIAL } from '../../theme/editorialTheme';
 import React, { useEffect, useState, useRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, TouchableOpacity, View, PanResponder, Image } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View, PanResponder, Image } from 'react-native';
+import TextInput from '../../components/AppInput';
+import TouchableOpacity from '../../components/AppAction';
 import Text from '../../components/AppText';
 import { LoadingIndicator } from '../../components/LoadingIndicator';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -8,7 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import AppIcon from '../../components/AppIcon';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { useAuth } from '../../context/AuthContext';
-import { ensureLoraOnWeb, SKETCH_THEME } from '../../theme/sketchTheme';
+import { SKETCH_THEME } from '../../theme/sketchTheme';
 import { getUserFriendlyError, STANDARD_MESSAGES } from '../../utils/errorHandler';
 import { auth as fbAuth } from '../../config/firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
@@ -66,7 +68,6 @@ const LoginModal = ({ navigation }: Props) => {
     const [lastName, setLastName] = useState('');
 
     useEffect(() => {
-        ensureLoraOnWeb();
     }, []);
 
     /** Redirecció post-login: bar_owner → BarDashboard, resta → goBack */
@@ -235,6 +236,9 @@ const LoginModal = ({ navigation }: Props) => {
             {isRegistering && (
                 <>
                     <TextInput
+                        label="Nom"
+                        surface="dark"
+                        accessibilityLabel="Nom"
                         style={styles.input}
                         placeholder="Nom"
                         placeholderTextColor={SKETCH_THEME.colors.textMuted}
@@ -244,6 +248,9 @@ const LoginModal = ({ navigation }: Props) => {
                         autoComplete="name-given" // Suggeriment d'autocompletar per a iOS/Android
                     />
                     <TextInput
+                        label="Cognoms"
+                        surface="dark"
+                        accessibilityLabel="Cognoms"
                         style={styles.input}
                         placeholder="Cognoms"
                         placeholderTextColor={SKETCH_THEME.colors.textMuted}
@@ -256,6 +263,11 @@ const LoginModal = ({ navigation }: Props) => {
             )}
 
             <TextInput
+                label="Correu electrònic"
+                surface="dark"
+                accessibilityLabel="Correu electrònic"
+                autoComplete="email"
+                autoCorrect={false}
                 style={styles.input}
                 placeholder="Correu electrònic"
                 placeholderTextColor={SKETCH_THEME.colors.textMuted}
@@ -266,6 +278,10 @@ const LoginModal = ({ navigation }: Props) => {
             />
 
             <TextInput
+                label="Contrasenya"
+                surface="dark"
+                accessibilityLabel="Contrasenya"
+                autoComplete={isRegistering ? 'new-password' : 'current-password'}
                 style={styles.input}
                 placeholder="Contrasenya"
                 placeholderTextColor={SKETCH_THEME.colors.textMuted}
@@ -277,6 +293,8 @@ const LoginModal = ({ navigation }: Props) => {
             <TouchableOpacity
                 style={[styles.button, styles.primaryButton]}
                 onPress={handleEmailSubmit}
+                accessibilityLabel={isRegistering ? 'Registrar-se' : 'Entrar'}
+                accessibilityState={{ busy: isLoading || authInProgress, disabled: isLoading || authInProgress || resetBusy }}
                 disabled={isLoading || authInProgress || resetBusy}
             >
                 {isLoading || authInProgress ? (

@@ -6,13 +6,25 @@ const ts = require('typescript');
 
 const root = path.resolve(__dirname, '..');
 const assets = path.join(root, 'assets', 'app');
+const webAssets = path.join(root, 'assets', 'web');
 const isAsset = filename => /\.(png|jpe?g|gif|webp|svg|mp4)$/i.test(filename);
 
 function assertCanonicalAsset(origin, reference) {
     const resolved = path.resolve(path.dirname(origin), reference);
-    const relative = path.relative(assets, resolved);
-    assert(relative && !relative.startsWith('..') && !path.isAbsolute(relative), `${origin}: ${reference} must resolve inside assets/app, not a local junction`);
-    let current = assets;
+    const appJson = path.join(root, 'app.json');
+    const sharedBrandAssets = new Set([
+        path.join(webAssets, 'logos', 'wordmark-cream.png'),
+        path.join(webAssets, 'logos', 'logo-white.png'),
+    ]);
+    const webFavicon = path.join(webAssets, 'logos', 'favicon-32.png');
+    const appRelative = path.relative(assets, resolved);
+    const isAppAsset = appRelative && !appRelative.startsWith('..') && !path.isAbsolute(appRelative);
+    const isSharedBrandAsset = sharedBrandAssets.has(resolved);
+    const isWebConfigAsset = path.resolve(origin) === appJson && resolved === webFavicon;
+    assert(isAppAsset || isSharedBrandAsset || isWebConfigAsset, `${origin}: ${reference} must resolve to an approved asset`);
+    const rootAsset = isAppAsset ? assets : webAssets;
+    const relative = path.relative(rootAsset, resolved);
+    let current = rootAsset;
     for (const segment of relative.split(path.sep)) {
         assert(fs.readdirSync(current).includes(segment), `${reference}: missing asset or incorrect filename case: ${segment}`);
         current = path.join(current, segment);

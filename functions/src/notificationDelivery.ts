@@ -70,7 +70,7 @@ export function coordinates(value: RecordData): { latitude: number; longitude: n
 
 export function paidBar(bar: RecordData): boolean {
     return bar.source === 'verified' && typeof bar.ownerId === 'string' && !!bar.ownerId.trim()
-        && bar.tier === 'premium' && !bar.deleted && !!coordinates(bar.location ?? bar);
+        && bar.tier === 'premium' && !bar.deleted && bar.moderationHidden !== true && !!coordinates(bar.location ?? bar);
 }
 
 export function newlyVerified(before: RecordData, after: RecordData): boolean {

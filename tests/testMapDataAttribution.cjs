@@ -18,7 +18,7 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../app/sr
             openURL: async url => { calls.push(url); if (url.endsWith('broken')) throw Error('Link unavailable'); },
         } };
         if (name.endsWith('AppText')) return { __esModule: true, default: 'Text' };
-        if (name.endsWith('editorialTheme')) return { EDITORIAL: { background: '#7a0033', onBackground: '#fff', fontRegular: 'Barlow_400Regular' } };
+        if (name.endsWith('editorialTheme')) return { EDITORIAL: { ink: '#29121c', fontRegular: 'Barlow_400Regular' } };
         throw Error(name);
     },
 });
@@ -48,9 +48,10 @@ test('required credits remain readable links without a popup surface or a touch-
     assert(row.props.style.every(style => !style?.backgroundColor && !style?.borderRadius));
     for (const link of links(tree)) {
         const label = nodes(link).find(node => node.type === 'Text');
-        assert.equal(label.props.style.color, '#fff');
-        assert.equal(label.props.style.fontSize, 12);
+        assert.equal(label.props.style.color, '#29121c');
+        assert.equal(label.props.style.fontSize, 14);
         assert.equal(label.props.style.fontFamily, 'Barlow_400Regular');
+        assert(link.props.style.minHeight >= 44);
     }
 });
 
@@ -90,8 +91,8 @@ test('provider credits appear only in an active search dropdown; clearing the qu
         MapDataAttribution: moduleStub.exports.default, EDITORIAL: {}, styles: {}, Platform: { OS: 'ios', select: options => options.ios },
         ScrollView: 'ScrollView', searchTarget() {}, isDesktop: false, mobileDropdownTop: 115, height: 844,
         searchInputRef: { current: { focus() { focusCalls++; } } }, searchTimerRef: { current: null }, searchRequestRef: { current: 0 },
-        activeFilters: new Set(), showFiltersPanel: false, searchFocused: false, searchQuery: 'Barcelona', handleSearchInput() {},
-        centerMapToGPS() { gpsCalls++; }, setSearchQuery: value => { context.searchQuery = value; }, setGeoSuggestions() {},
+        activeFilters: new Set(), canFilterBars: false, showFiltersPanel: false, searchFocused: false, searchQuery: 'Barcelona', locationSearchState: 'idle', handleSearchInput() {},
+        centerMapToGPS() { gpsCalls++; }, setSearchQuery: value => { context.searchQuery = value; }, setGeoSuggestions() {}, setLocationSearchState: value => { context.locationSearchState = value; },
         renderFiltersPanel: () => null,
         scannedBars: [{ source: 'google' }], geoSuggestions: [], placeDetails: null, discoveredGoogleDetails: false,
         setSearchBarHeight: height => { measuredHeight = height; },
@@ -122,7 +123,7 @@ test('provider credits appear only in an active search dropdown; clearing the qu
         bar.props.onLayout({ nativeEvent: { layout: { height } } });
         assert.equal(measuredHeight, height);
         const top = vm.runInNewContext(dropdownTop, { mobileHeaderTop: 55, searchBarHeight: measuredHeight });
-        assert.equal(top - 55 - height, 4, 'results must follow the actual input height');
+        assert.equal(top - 55 - height, 16, 'results keep a 16px gap after the actual input height');
     }
 });
 

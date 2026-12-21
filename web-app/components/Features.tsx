@@ -33,9 +33,8 @@ export default function Features() {
         }}>
           <p style={{
             fontFamily: 'var(--font-body)',
-            fontSize: 10,
-            letterSpacing: '3px',
-            textTransform: 'uppercase',
+            fontSize: 14,
+            letterSpacing: 0,
             color: 'var(--gold)',
             margin: '0 0 20px',
           }}>

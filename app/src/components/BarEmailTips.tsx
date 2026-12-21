@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Switch, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import Switch from './AppToggle';
 import { httpsCallable } from 'firebase/functions';
 import Text from './AppText';
 import { functions } from '../config/firebase';

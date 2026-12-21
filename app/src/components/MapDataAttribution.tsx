@@ -22,9 +22,9 @@ export default function MapDataAttribution({ venues, googleDetails = false, osmG
     const unique = [...new Map(credits.map(credit => [`${credit.name}:${credit.uri}`, credit])).values()];
     if (!unique.length) return null;
     const textStyle = {
-        color: EDITORIAL.onBackground,
+        color: EDITORIAL.ink,
         fontFamily: EDITORIAL.fontRegular,
-        fontSize: 12,
+        fontSize: 14,
     };
     return (
         <View testID="map-data-attribution" pointerEvents="box-none" style={[{
@@ -36,7 +36,7 @@ export default function MapDataAttribution({ venues, googleDetails = false, osmG
                     <TouchableOpacity
                         accessibilityRole="link"
                         accessibilityLabel={credit.name}
-                        style={{ minHeight: 24, justifyContent: 'center' }}
+                        style={{ minHeight: 48, justifyContent: 'center' }}
                         onPress={() => {
                             if (credit.uri.startsWith('https://')) {
                                 void Linking.openURL(credit.uri).catch(error => console.info('[MapDataAttribution] Attribution link failed', error));

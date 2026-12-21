@@ -159,6 +159,9 @@ function modalHarness({ user = { id: 'visitor', name: 'Visitor' }, fetchReviews,
         Animated: { View: 'AnimatedView', Value: class {}, spring: () => ({ start() {} }), timing: () => ({ start() {} }) },
     });
     const component = load('app/src/components/BarProfileModal.tsx', name => {
+        if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
+        if (name.endsWith('AppInput')) return { __esModule: true, default: 'TextInput' };
+        if (name.endsWith('BarCommunityVotes')) return { __esModule: true, default: 'BarCommunityVotes' };
         if (name === 'react') return hooks;
         if (name === 'react-native') return native;
         if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ top: 0, bottom: 34 }) };

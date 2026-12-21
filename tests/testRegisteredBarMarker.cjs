@@ -9,13 +9,19 @@ function renderBarCard(tier, overrides = {}) {
     const source = fs.readFileSync(require.resolve('../app/src/components/BarCard.tsx'), 'utf8');
     const moduleStub = { exports: {} };
     const calls = [];
+    const fontScale = overrides.fontScale ?? 1;
     vm.runInNewContext(ts.transpileModule(source, {
         compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true },
     }).outputText, {
         exports: moduleStub.exports,
         require: name => {
             if (name === 'react') return React;
-            if (name === 'react-native') return Object.fromEntries(['View', 'Text', 'TouchableOpacity', 'Image', 'ScrollView', 'ActivityIndicator'].map(value => [value, value]));
+            if (name.endsWith('AppText')) return { __esModule: true, default: 'Text' };
+            if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
+            if (name === 'react-native') return {
+                ...Object.fromEntries(['View', 'Text', 'TouchableOpacity', 'Image', 'ScrollView', 'ActivityIndicator'].map(value => [value, value])),
+                useWindowDimensions: () => ({ fontScale }),
+            };
             if (name === '@expo/vector-icons') return { Feather: 'Feather', MaterialCommunityIcons: 'MaterialCommunityIcons' };
             if (name.endsWith('sketchTheme')) return { sketchShadow: () => ({}) };
             if (name.endsWith('editorialTheme')) return { EDITORIAL: { background: '#7a0033', onBackground: '#FFFFFF', onBackgroundMuted: '#F0CDD9', borderOnBackground: 'rgba(255,255,255,0.3)', matchday: '#EDBB00', ink: '#202631', inkMuted: '#66707D', grana: '#a50044', paperAlt: '#EAF0F5', hairline: '#ddd', fontBold: 'Barlow', fontRegular: 'Barlow' } };
@@ -50,9 +56,70 @@ function renderBarCard(tier, overrides = {}) {
     return { nodes, calls, text: nodes.filter(node => typeof node === 'string').join(' ') };
 }
 
+test('registered map cards keep one voting section; unconfirmed venues keep registration instead', () => {
+    const communityFeedback = React.createElement('BarCommunityVotes');
+    for (const tier of ['free', 'premium']) {
+        for (const verified of [true, false]) {
+            const { nodes } = renderBarCard(tier, { verified, communityFeedback });
+            assert.equal(nodes.filter(node => node.type === 'BarCommunityVotes').length, verified ? 1 : 0);
+            const directions = nodes.filter(node => node.props?.accessibilityLabel === 'Com arribar a Bar del barri');
+            assert.equal(directions.length, verified ? 1 : 0);
+            const status = nodes.find(node => node.props?.children === 'Obert');
+            assert.equal(status.props.style.borderWidth ?? 0, verified ? 0 : 1);
+            if (verified) {
+                const grid = nodes.find(node => node.props?.testID === 'venue-card-community-grid');
+                const address = nodes.find(node => node.props?.testID === 'venue-card-details');
+                const votes = nodes.find(node => node.props?.testID === 'venue-card-votes-column');
+                assert(grid && address && votes, 'registered non-demo bars use side-by-side location and community columns');
+                assert.equal(grid.props.style.flexWrap, 'wrap');
+                assert.equal(address.props.style.flexBasis, 128);
+                assert.equal(address.props.style.minWidth, 0);
+                assert.equal(votes.props.style.flexBasis, 128);
+                assert(nodes.indexOf(communityFeedback) < nodes.indexOf(directions[0]));
+                assert.equal(nodes.filter(node => node.type === 'TouchableOpacity').at(-1), directions[0]);
+            } else {
+                assert(!nodes.some(node => node.props?.testID === 'venue-card-community-grid'));
+            }
+        }
+    }
+});
+
+test('registered map card columns reflow long location text and keep directions last', () => {
+    const feedback = React.createElement('BarCommunityVotes', { mapCard: true });
+    const card = renderBarCard('premium', {
+        address: 'Plaça de Catalunya, 1, Barcelona, Barcelona',
+        distanceText: '12 minuts caminant (1,2 km)',
+        communityFeedback: feedback,
+        promotionalText: 'Oferta de partit',
+        reservationUrl: 'https://bar.example/reservar',
+    });
+    const grid = card.nodes.find(node => node.props?.testID === 'venue-card-community-grid');
+    const address = card.nodes.find(node => node.props?.accessibilityLabel === 'Plaça de Catalunya, 1, Barcelona, Barcelona');
+    const feedbackColumn = card.nodes.find(node => node.props?.testID === 'venue-card-votes-column');
+    assert.equal(grid.props.style.flexWrap, 'wrap');
+    assert.equal(address.props.style.minWidth, 0);
+    assert.equal(feedbackColumn.props.style.minWidth, 0);
+    const directions = card.nodes.find(node => node.props?.accessibilityLabel === 'Com arribar a Bar del barri');
+    assert(directions.props.style.minHeight >= 48);
+    assert.equal(card.nodes.filter(node => node.type === 'TouchableOpacity').at(-1), directions);
+});
+
+test('registered map card stacks address and community controls at enlarged text scale', () => {
+    const card = renderBarCard('free', { communityFeedback: React.createElement('BarCommunityVotes'), fontScale: 2 });
+    const grid = card.nodes.find(node => node.props?.testID === 'venue-card-community-grid');
+    const details = card.nodes.find(node => node.props?.testID === 'venue-card-details');
+    const votes = card.nodes.find(node => node.props?.testID === 'venue-card-votes-column');
+    assert.equal(grid.props.style.flexDirection, 'column');
+    assert.equal(grid.props.style.flexWrap, 'nowrap');
+    assert.equal(grid.props.style.alignItems, 'stretch');
+    assert.equal(details.props.style.flexBasis, 'auto');
+    assert.equal(votes.props.style.flexBasis, 'auto');
+});
+
 test('premium map card forwards the chosen match and capacity state to its reservation action', () => {
     const card = renderBarCard('premium', { reservationUrl: 'https://bar.example/reservar', fullMatchIds: ['match'], matchId: 'match' });
     const action = card.nodes.find(node => node.type === 'BarReservationAction');
+    assert.equal(action.props.mapCard, true);
     assert.equal(action.props.matchId, 'match');
     assert.deepEqual(action.props.bar.fullMatchIds, ['match']);
     assert.equal(action.props.bar.reservationUrl, 'https://bar.example/reservar');
@@ -61,7 +128,7 @@ test('premium map card forwards the chosen match and capacity state to its reser
 
 test('discovered, free and premium profiles share the header and details template with profile-specific actions', () => {
     for (const [tier, verified] of [['free', false], ['free', true], ['premium', true]]) {
-        const card = renderBarCard(tier, { verified });
+        const card = renderBarCard(tier, verified ? { verified } : { verified, onClose: undefined });
         for (const id of ['venue-card-header', 'venue-card-status', 'venue-card-details']) {
             assert.equal(card.nodes.filter(node => node.props?.testID === id).length, 1);
         }
@@ -70,13 +137,13 @@ test('discovered, free and premium profiles share the header and details templat
         assert.equal(card.text.includes('Es poden veure partits aquí?'), !verified);
         assert.equal(card.text.includes('Com arribar-hi'), verified);
         if (!verified) {
-            const primary = card.nodes.find(node => node.type === 'TouchableOpacity' && node.props.onPress && node.props.style.backgroundColor === '#FFFFFF');
-            const secondary = card.nodes.find(node => node.type === 'TouchableOpacity' && node.props.style.borderWidth === 1);
+            const primary = card.nodes.find(node => node.type === 'TouchableOpacity' && node.props.onPress && node.props.style.backgroundColor === '#a50044');
+            const secondary = card.nodes.find(node => node.props?.accessibilityLabel === 'Tancar la fitxa de Bar del barri');
             assert(primary && secondary);
             primary.props.onPress();
             secondary.props.onPress();
             assert.deepEqual(card.calls, ['confirm', 'cancel']);
-            assert(primary.props.style.minHeight >= 44 && secondary.props.style.minHeight >= 44);
+            assert(primary.props.style.minHeight >= 48 && secondary.props.style.height >= 48 && secondary.props.style.width >= 48);
         }
     }
 });

@@ -182,8 +182,8 @@ const labelStyle: React.CSSProperties = {
 }
 
 const sectionTitleStyle: React.CSSProperties = {
-  fontSize: 14, fontWeight: 700, color: formAccent, textTransform: 'uppercase',
-  letterSpacing: 1, marginBottom: 16, marginTop: 8,
+  fontSize: 14, fontWeight: 600, color: formAccent,
+  marginBottom: 16, marginTop: 8,
 }
 
 const buttonPrimary: React.CSSProperties = {
@@ -666,7 +666,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
           <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>
             {result.primaryText}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{result.secondaryText}</div>
+          <div style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>{result.secondaryText}</div>
         </button>
       ))}
     </div>
@@ -891,17 +891,17 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
             />
             {fieldError('email')}
             {emailError && (
-              <span style={{ fontSize: 12, color: formAccent, marginTop: 6, display: 'block' }}>
+              <span style={{ fontSize: 14, color: formAccent, marginTop: 6, display: 'block' }}>
                 Introdueix un email vàlid (p. ex. nom@domini.cat)
               </span>
             )}
             {!emailError && checkingEmail && (
-              <span style={{ fontSize: 12, color: 'var(--muted)', marginTop: 6, display: 'block' }}>
+              <span style={{ fontSize: 14, color: 'var(--muted)', marginTop: 6, display: 'block' }}>
                 Comprovant disponibilitat…
               </span>
             )}
             {!emailError && existingAccountMessage && (
-              <span style={{ fontSize: 12, color: formAccent, marginTop: 6, display: 'block', lineHeight: 1.4 }}>
+              <span style={{ fontSize: 14, color: formAccent, marginTop: 6, display: 'block', lineHeight: 1.4 }}>
                 {existingAccountMessage}
               </span>
             )}
@@ -982,7 +982,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
               />
             </div>
             {state.password && (
-              <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--muted)' }}>
+              <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--muted)' }}>
                 Seguretat: <strong style={{ color: formAccent }}>{passwordStrength.label}</strong>
               </p>
             )}
@@ -997,7 +997,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
                 border: `1px solid ${formAccentBorder}`,
                 borderRadius: 10,
                 padding: '10px 12px',
-                fontSize: 12,
+                fontSize: 14,
                 lineHeight: 1.55,
                 boxShadow: '0 10px 24px rgba(0,0,0,0.35)',
               }}>
@@ -1052,18 +1052,18 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
           </p>
         </div>
 
-        <p style={{ color: 'var(--muted)', fontSize: 13, textAlign: 'center', lineHeight: 1.5 }}>
+        <p style={{ color: 'var(--muted)', fontSize: 14, textAlign: 'center', lineHeight: 1.5 }}>
           Obre el missatge de troBar i prem el botó de confirmació.
           Aquesta pàgina continuarà automàticament quan el correu estigui confirmat.
         </p>
-        <p style={{ color: 'var(--muted)', fontSize: 13, textAlign: 'center', lineHeight: 1.5 }}>
+        <p style={{ color: 'var(--muted)', fontSize: 14, textAlign: 'center', lineHeight: 1.5 }}>
           Si no el trobes, revisa el <strong>correu brossa</strong> o demana&apos;n un altre.
         </p>
 
         {/* Reenviar */}
         <div style={{ textAlign: 'center', marginTop: 16 }}>
           {cooldown > 0 ? (
-            <p style={{ color: 'var(--muted)', fontSize: 13 }}>
+            <p style={{ color: 'var(--muted)', fontSize: 14 }}>
               Reenviar en {cooldown}s
             </p>
           ) : (
@@ -1142,16 +1142,16 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
             autoFocus
           />
         </div>
-        {(searching || loading) && <p role="status" style={{ fontSize: 13, color: 'var(--muted)' }}>
+        {(searching || loading) && <p role="status" style={{ fontSize: 14, color: 'var(--muted)' }}>
           {loading ? 'Carregant les dades del local…' : 'Cercant coincidències…'}
         </p>}
-        {!searchQuery.trim() && <p style={{ fontSize: 13, color: 'var(--muted)' }}>
+        {!searchQuery.trim() && <p style={{ fontSize: 14, color: 'var(--muted)' }}>
           Les coincidències apareixeran aquí mentre escrius.
         </p>}
 
         {/* Search results */}
         {locationResults()}
-        <p style={{ fontSize: 12, color: 'var(--muted)' }}>
+        <p style={{ fontSize: 14, color: 'var(--muted)' }}>
           Resultats de <a href="https://maps.google.com" target="_blank" rel="noreferrer">Google Maps</a>.
         </p>
         {statusMessage}
@@ -1164,7 +1164,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
             ...buttonSecondary,
             marginTop: 4,
             textAlign: 'center',
-            fontSize: 13,
+            fontSize: 14,
           }}
         >
           Introduir les dades manualment
@@ -1227,7 +1227,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
           {searching ? 'Localitzant…' : state.location ? 'Tornar a localitzar l’adreça' : 'Localitza l’adreça al mapa'}
         </button>
         {fieldError('location')}
-        <p style={{ fontSize: 12, color: 'var(--muted)' }}>
+        <p style={{ fontSize: 14, color: 'var(--muted)' }}>
           {state.location ? 'Ubicació seleccionada. Si canvies l’adreça, cal tornar-la a localitzar.' : 'Cerca l’adreça i selecciona el resultat correcte per situar el bar al mapa.'}
           {' '}Resultats de <a href="https://maps.google.com" target="_blank" rel="noreferrer">Google Maps</a>.
         </p>
@@ -1351,21 +1351,21 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
                 }}
               >
                 <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>{c.label}</div>
-                <div style={{ fontWeight: 800, fontSize: 20, color: 'var(--text)', marginTop: 4 }}>{c.price}€<span style={{ fontSize: 13, fontWeight: 400, color: 'var(--muted)' }}>/mes</span></div>
-                {c.saveYear && <div style={{ fontSize: 11, fontWeight: 700, color: formAccent, marginTop: 4 }}>Estalvia {c.saveYear}€/any</div>}
+                <div style={{ fontWeight: 600, fontSize: 20, color: 'var(--text)', marginTop: 4 }}>{c.price}€<span style={{ fontSize: 14, fontWeight: 400, color: 'var(--muted)' }}>/mes</span></div>
+                {c.saveYear && <div style={{ fontSize: 14, fontWeight: 600, color: formAccent, marginTop: 4 }}>Estalvia {c.saveYear}€/any</div>}
               </button>
             )
           })}
         </div>
 
-        <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--muted)', marginBottom: 24 }}>
+        <p style={{ textAlign: 'center', fontSize: 14, color: 'var(--muted)', marginBottom: 24 }}>
           Facturat com <strong style={{ color: 'var(--text)' }}>{totalLabel}</strong> · 14 dies de prova gratis
         </p>
 
         {/* Acceptació */}
         <label style={{
           display: 'flex', alignItems: 'flex-start', gap: 10,
-          cursor: 'pointer', fontSize: 13, color: 'var(--muted)', marginBottom: 20,
+          cursor: 'pointer', fontSize: 14, color: 'var(--muted)', marginBottom: 20,
         }}>
           <input
             {...fieldProps('acceptTerms', true)}
@@ -1394,12 +1394,12 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
           background: 'rgba(0,0,0,0.02)', borderRadius: 12, padding: 16, marginBottom: 20,
           border: '1px solid var(--border)',
         }}>
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)', marginBottom: 8, fontWeight: 600 }}>Resum</p>
+          <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)', marginBottom: 8, fontWeight: 600 }}>Resum</p>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 4 }}>
             <span style={{ color: 'var(--text)' }}>{state.businessName || '—'}</span>
             <span style={{ fontWeight: 700, color: 'var(--text)' }}>{totalLabel}</span>
           </div>
-          <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+          <div style={{ fontSize: 14, color: 'var(--muted)' }}>
             {state.address}{state.city ? `, ${state.city}` : ''} · {email}
           </div>
         </div>
@@ -1499,7 +1499,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
           <p style={{ margin: 0, fontSize: 14, color: 'var(--text)', fontWeight: 600 }}>
             Gestiona el teu bar des de l&apos;app
           </p>
-          <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+          <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--muted)' }}>
             Inicia sessió amb <strong>{email}</strong> i la contrasenya que has creat.
           </p>
           <StoreBadges center />

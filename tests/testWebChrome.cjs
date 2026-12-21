@@ -5,6 +5,33 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
+test('header uses the standardized negative lockup and preserves its accessible navigation', () => {
+  const module = { exports: {} };
+  const jsx = (type, props) => ({ type, props });
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../web-app/components/Header.tsx'), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, { module, exports: module.exports,
+    require(name) {
+      if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
+      if (name === 'react') return { useState: initial => [initial, () => {}], useEffect() {} };
+      if (name === 'next/link') return { default: 'a' };
+      if (name === './BrandLockup') return { default: 'BrandLockup' };
+      throw new Error(name);
+    },
+  });
+  const header = module.exports.default();
+  assert.equal(header.props.style.background, 'var(--brand-grana)');
+  const [brand, burger, navigation] = header.props.children;
+  assert.equal(brand.props['aria-label'], 'troBar — inici');
+  assert.equal(brand.props.children.props.variant, 'cream');
+  assert.equal(burger.props['aria-controls'], navigation.props.id);
+  const svg = fs.readFileSync(path.resolve(__dirname, '..', 'assets', 'web', 'logos', 'brand-lockup-cream.svg'), 'utf8');
+  assert.match(svg, /Monofett/);
+  assert.match(svg, /<image\b/);
+  assert.match(svg, /<path\b/);
+  assert.doesNotMatch(svg, /<text\b|font-family|Oi-Regular/);
+});
+
 function footerHarness() {
   let state = null;
   const module = { exports: {} };
@@ -87,9 +114,12 @@ test('official favicon variants are concrete deployable images with the advertis
     }
   }
   const document = fs.readFileSync(require.resolve('../web-app/pages/_document.tsx'), 'utf8');
-  assert.match(document, /href="\/favicon\.ico\?v=mascot-ball-2"/);
-  assert.match(document, /sizes="32x32" href="\/assets\/logos\/favicon-32\.png\?v=mascot-ball-2"/);
-  assert.match(document, /sizes="180x180" href="\/assets\/logos\/apple-touch-icon\.png\?v=mascot-ball-2"/);
+  assert.match(document, /href="\/favicon\.ico\?v=mascot-head-1"/);
+  assert.match(document, /sizes="32x32" href="\/assets\/logos\/favicon-32\.png\?v=mascot-head-1"/);
+  assert.match(document, /sizes="180x180" href="\/assets\/logos\/apple-touch-icon\.png\?v=mascot-head-1"/);
+  const { expo } = require('../app.json');
+  assert.deepEqual(fs.readFileSync(path.resolve(__dirname, '..', expo.web.favicon)),
+    fs.readFileSync(path.join(publicDir, 'assets', 'logos', 'favicon-32.png')));
 });
 
 test('download badges never link to generic stores and explain when the app is not published', () => {

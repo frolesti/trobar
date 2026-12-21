@@ -28,6 +28,10 @@ export interface Fixture {
     stage?: string;
     stageSource?: string;
     stageSourceEventId?: string;
+    knockoutLeg?: 1 | 2 | null;
+    knockoutOutcome?: 'advanced' | 'eliminated' | null;
+    knockoutSource?: 'espn' | 'uefa';
+    knockoutSourceEventId?: string;
     group?: string | null;
     round?: string;
     matchday?: number;
@@ -224,7 +228,7 @@ export async function supplementStages(fixtures: Fixture[]): Promise<void> {
     const requests = new Map<string, Fixture[]>();
     for (const fixture of fixtures) {
         const normalized = normalizeStage(fixture.stage) || normalizeStage(fixture.round);
-        if (normalized) { fixture.stage = normalized; continue; }
+        if (normalized) fixture.stage = normalized;
         const source = stageSource(fixture.competition.name, fixture.category);
         if (!source) continue;
         const key = `${source}|${fixture.utcDate.slice(0, 4)}`;
@@ -237,10 +241,16 @@ export async function supplementStages(fixtures: Fixture[]): Promise<void> {
             const records = await fetchStageRecords(source as NonNullable<ReturnType<typeof stageSource>>, year);
             for (const fixture of pending) {
                 const record = matchingStageRecord(fixture.utcDate, fixture.homeTeam.name, fixture.awayTeam.name, records);
-                if (!record?.stage) continue;
-                fixture.stage = record.stage;
-                fixture.stageSource = record.provider || 'espn';
-                fixture.stageSourceEventId = record.eventId;
+                if (!record) continue;
+                if (!fixture.stage && record.stage) {
+                    fixture.stage = record.stage;
+                    fixture.stageSource = record.provider || 'espn';
+                    fixture.stageSourceEventId = record.eventId;
+                }
+                fixture.knockoutLeg = record.knockoutLeg ?? null;
+                fixture.knockoutOutcome = record.knockoutOutcome ?? null;
+                fixture.knockoutSource = record.provider || 'espn';
+                fixture.knockoutSourceEventId = record.eventId;
             }
         } catch { failures.push(key); }
     }
@@ -433,6 +443,9 @@ async function persistFixtures(db: admin.firestore.Firestore, fixtures: Fixture[
                 category: fixture.category,
                 ...(normalizeStage(fixture.stage) ? { stage: normalizeStage(fixture.stage) } : {}),
                 ...(fixture.stageSource ? { stageSource: fixture.stageSource, stageSourceEventId: fixture.stageSourceEventId } : {}),
+                ...(fixture.knockoutLeg !== undefined ? { knockoutLeg: fixture.knockoutLeg } : {}),
+                ...(fixture.knockoutOutcome !== undefined ? { knockoutOutcome: fixture.knockoutOutcome } : {}),
+                ...(fixture.knockoutSourceEventId ? { knockoutSource: fixture.knockoutSource, knockoutSourceEventId: fixture.knockoutSourceEventId } : {}),
                 ...(fixture.group ? { group: fixture.group } : {}),
                 ...(fixture.round ? { round: fixture.round } : {}),
                 ...(Number.isInteger(fixture.matchday) && fixture.matchday! > 0 ? { matchday: fixture.matchday } : {}),

@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, TouchableOpacity, Switch, Alert, Platform, Linking, ActivityIndicator } from 'react-native';
+import { View, Alert, Platform, Linking, ActivityIndicator, useWindowDimensions } from 'react-native';
+import Switch from '../../components/AppToggle';
+import TouchableOpacity from '../../components/AppAction';
 import Slider from '@react-native-community/slider';
 import Constants from 'expo-constants';
 import { registerPushNotifications, requestNotificationPermission, saveNotificationArea, clearNotificationArea } from '../../services/notificationService';
 import Text from '../../components/AppText';
+import AppIcon from '../../components/AppIcon';
 import { SKETCH_THEME } from '../../theme/sketchTheme';
 import { EDITORIAL } from '../../theme/editorialTheme';
 import { showAlert } from '../../components/AlertBanner';
@@ -71,6 +74,8 @@ const RADIUS_OPTIONS: { label: string; value: DisplayPreferences['searchRadius']
 // ── Component ──────────────────────────────────────────
 
 const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLogout, accountBusy = false, onTutorialSection, tutorialBusy = false }) => {
+    const { fontScale } = useWindowDimensions();
+    const [enlargedText, setEnlargedText] = useState(false);
     const { user, deleteAccount } = useAuth();
     const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
 
@@ -215,7 +220,7 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                 return (
                     <TouchableOpacity
                         key={String(opt.value)}
-                        style={[styles.pill, { minWidth: options.length === 4 ? 96 : 72, flexBasis: options.length === 4 ? '46%' : '28%' }, active && styles.pillActive]}
+                        style={[styles.pill, { minWidth: options.length === 4 ? 96 : 72, flexBasis: enlargedText || fontScale >= 1.5 ? '100%' : options.length === 4 ? '46%' : '28%' }, active && styles.pillActive]}
                         disabled={!loaded || busy}
                         accessibilityRole="radio"
                         aria-checked={active}
@@ -223,6 +228,7 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                         onPress={() => onChange(opt.value)}
                         activeOpacity={0.7}
                     >
+                        {active && <AppIcon name="check" size={16} color={EDITORIAL.granaDeep} />}
                         <Text style={[styles.pillText, active && styles.pillTextActive]}>{opt.label}</Text>
                     </TouchableOpacity>
                 );
@@ -239,7 +245,7 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                     </View>}
                     {/* ═══════════ NOTIFICACIONS ═══════════ */}
                     <View style={styles.section} onLayout={event => { notificationTop.current = event.nativeEvent.layout.y; }}>
-                        <View ref={notificationTarget} collapsable={false}><Text style={styles.sectionTitle}>Notificacions</Text></View>
+                        <View ref={notificationTarget} collapsable={false}><Text onLayout={event => setEnlargedText(event.nativeEvent.layout.height > 30)} style={styles.sectionTitle}>Notificacions</Text></View>
 
                         {/* Recordatori de partit */}
                         <View style={styles.selectorRow}>
@@ -266,6 +272,7 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                                 </View>
                             </View>
                             <Switch
+                                surface="dark"
                                 accessibilityLabel="Resultats en directe"
                                 disabled={!loaded || busy}
                                 value={prefs.notifications.liveResults}
@@ -285,6 +292,7 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                                 </View>
                             </View>
                             <Switch
+                                surface="dark"
                                 accessibilityLabel="Nous bars a prop"
                                 disabled={!loaded || busy}
                                 value={prefs.notifications.newBarNearby}
@@ -304,6 +312,7 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                                 </View>
                             </View>
                             <Switch
+                                surface="dark"
                                 accessibilityLabel="Promocions de bars"
                                 disabled={!loaded || busy}
                                 value={prefs.notifications.barPromotions}

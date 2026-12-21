@@ -67,8 +67,9 @@ export function mapMarkerSize(zoom: number, selected: boolean) {
 
 export function mapBubbleLayout(pin: { x: number; y: number }, height: number, width: number, topInset: number, bottomInset: number, cardHeight: number, markerHeight = 64) {
     const bottom = height - bottomInset;
-    const aboveEnd = Math.max(topInset, Math.min(bottom, pin.y - markerHeight - 12));
-    const belowStart = Math.min(bottom, Math.max(topInset, pin.y + 12));
+    const pointerClearance = 16 + 9;
+    const aboveEnd = Math.max(topInset, Math.min(bottom, pin.y - markerHeight - pointerClearance));
+    const belowStart = Math.min(bottom, Math.max(topInset, pin.y + pointerClearance));
     const above = Math.max(0, aboveEnd - topInset);
     const below = Math.max(0, bottom - belowStart);
     const placement = above >= Math.min(cardHeight, 120) || above >= below ? 'above' : 'below';

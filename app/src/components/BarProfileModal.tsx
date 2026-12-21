@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { View, TouchableOpacity, Image, ScrollView, Linking, Animated, useWindowDimensions, Platform, Modal, TextInput, Alert } from 'react-native';
+import { View, Image, ScrollView, Linking, Animated, useWindowDimensions, Platform, Modal, Alert } from 'react-native';
+import TextInput from './AppInput';
+import TouchableOpacity from './AppAction';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Text from './AppText';
 import AppIcon from './AppIcon';
@@ -296,7 +298,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
     const broadcastSection = (
         <View testID="premium-broadcasts" style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: P.separator }}>
             <Text style={sectionTitleStyle}>Partits que emet</Text>
-            {isZuritoDevelopmentPreview(bar) && <Text style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, marginBottom: 8 }}>Exemples d’emissió · no confirmats pel local</Text>}
+            {isZuritoDevelopmentPreview(bar) && <Text style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: embedded ? 14 : 12, lineHeight: embedded ? 20 : undefined, marginBottom: 8 }}>Exemples d’emissió · no confirmats pel local</Text>}
             {broadcastMatches.length ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, alignItems: 'stretch' }}>
                     {broadcastMatches.map((match, index) => (
@@ -363,7 +365,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                 paddingVertical: 3,
                                 flexDirection: 'row', alignItems: 'center',
                             }}>
-                                <Text style={{ fontSize: 11, color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, letterSpacing: 0.5 }}>
+                                <Text style={{ fontSize: embedded ? 14 : 11, lineHeight: embedded ? 20 : undefined, color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, letterSpacing: 0.5 }}>
                                     PREMIUM
                                 </Text>
                             </View>
@@ -389,7 +391,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                     activeOpacity={0.7}
                                 >
                                     <Text style={{
-                                        fontSize: 13, lineHeight: 18, fontFamily: EDITORIAL.fontBold,
+                                        fontSize: embedded ? 14 : 13, lineHeight: embedded ? 20 : 18, fontFamily: EDITORIAL.fontBold,
                                         color: P.text,
                                     }}>
                                         {togglingSubscription ? 'Desant…' : isSubscribed ? 'Deixar de seguir' : 'Seguir el bar'}
@@ -427,7 +429,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                             )}
                         </View>
 
-                    {isZuritoDevelopmentPreview(bar) && <Text testID="zurito-preview-notice" style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 17 }}>{ZURITO_PREVIEW_NOTICE}</Text>}
+                    {isZuritoDevelopmentPreview(bar) && <Text testID="zurito-preview-notice" style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: embedded ? 14 : 12, lineHeight: embedded ? 20 : 17 }}>{ZURITO_PREVIEW_NOTICE}</Text>}
                     {broadcastSection}
 
                     {/* ── SEPARADOR ── */}
@@ -725,7 +727,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                             ) : (
                                                 <AppIcon name={config.icon as any} size={22} color={P.text} />
                                             )}
-                                            <Text style={{ color: P.text, fontSize: 13, fontFamily: EDITORIAL.fontRegular }}>{config.label}</Text>
+                                            <Text style={{ color: P.text, fontSize: embedded ? 14 : 13, lineHeight: embedded ? 20 : undefined, fontFamily: EDITORIAL.fontRegular }}>{config.label}</Text>
                                         </TouchableOpacity>
                                     );
                                 })}
@@ -741,7 +743,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
 
                     <GoogleRatingSection enabled={bar?.showGoogleRating === true} placeDetails={pd} isDemo={isDemo} />
 
-                    {bar && !isDemo && !bar.isTestData && onReportProblem && <BarCommunityVotes
+                    {bar && !isDemo && !bar.isTestData && (user || onReportProblem) && <BarCommunityVotes
                         key={bar.id} barId={bar.id} ownerId={bar.ownerId}
                         readOnly={readOnly}
                         onRequestLogin={() => onRequestLogin ? onRequestLogin() : showAlert({ tone: 'info', message: 'Inicia sessió per votar.' })}
@@ -814,6 +816,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                 {/* Camp de comentari */}
                                 <Text style={{ fontSize: 14, color: P.textMuted, fontFamily: EDITORIAL.fontRegular, marginBottom: 8 }}>Comentari (opcional)</Text>
                                 <TextInput
+                                    surface="dark"
                                     placeholder="Què t'ha semblat aquest bar?"
                                     placeholderTextColor={P.textMuted}
                                     value={newComment}
@@ -883,7 +886,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                                     {[1, 2, 3, 4, 5].map(s => (
                                                         <AppIcon key={s} name="star-filled" size={12} color={s <= review.rating ? EDITORIAL.matchday : P.separator} style={{ marginRight: 1 }} />
                                                     ))}
-                                                    <Text style={{ fontSize: 12, color: P.textMuted, fontFamily: EDITORIAL.fontRegular, marginLeft: 6 }}>
+                                                    <Text style={{ fontSize: embedded ? 14 : 12, lineHeight: embedded ? 20 : undefined, color: P.textMuted, fontFamily: EDITORIAL.fontRegular, marginLeft: 6 }}>
                                                         {review.createdAt.toLocaleDateString('ca-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
                                                     </Text>
                                                 </View>

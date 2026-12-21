@@ -11,7 +11,7 @@ test('all 18 hosted designs declare exactly their placeholders and contain no pr
     const used = [...new Set([...(template.html + template.subject).matchAll(/\{\{\{(\w+)\}\}\}/g)].map(match => match[1]))].sort();
     assert.deepEqual(used, template.variables.map(variable => variable.key).sort(), kind);
     assert.doesNotMatch(template.html, /example\.invalid|TROBAR_\w+_VARIABLE|__email_variable__/);
-    assert.match(template.html, /assets\/logos\/logo-email-open-cloche.png/);
+    assert.match(template.html, /assets\/logos\/brand-lockup-grana.png/);
     assert.equal(template.text, undefined);
   }
 });

@@ -27,7 +27,10 @@ function evaluate(source, globals = {}, dependencies = {}) {
     vm.runInNewContext(ts.transpileModule(source, { compilerOptions: {
         module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true,
     } }).outputText, { exports: module.exports, ...globals,
-        require(name) { assert(name in dependencies, `Unexpected dependency ${name}`); return dependencies[name]; },
+        require(name) {
+            if (name.endsWith('AppAction')) return { __esModule: true, default: dependencies['react-native']?.TouchableOpacity || 'TouchableOpacity' };
+            assert(name in dependencies, `Unexpected dependency ${name}`); return dependencies[name];
+        },
     });
     return module.exports;
 }
@@ -38,6 +41,7 @@ const native = {
 };
 const baseTheme = evaluate(`export const EDITORIAL = ${initializer(parse('theme/editorialTheme.ts'), 'EDITORIAL')}`, {
     brandColors: require('../app/src/theme/brandColors.json'),
+    brandPalette: require('../brand/palette.json'),
 });
 const themed = evaluate(fs.readFileSync(require.resolve(root + 'screens/BarDashboard/BarDashboardScreen.styles.ts'), 'utf8'), {}, {
     '../../theme/editorialTheme': baseTheme, 'react-native': native,

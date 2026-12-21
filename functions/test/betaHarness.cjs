@@ -137,6 +137,7 @@ function harness(options = {}) {
         if (name.startsWith('node:') || name === 'stdnum') return require(name);
         if (name === 'firebase-admin') return { initializeApp() {}, firestore, auth: () => auth };
         if (name === 'firebase-admin/app') return { getApps: () => [{ name: '[DEFAULT]' }], initializeApp: () => ({ name: '[DEFAULT]' }) };
+        if (name === 'firebase-admin/auth') return { getAuth: () => auth };
         if (name === 'firebase-admin/firestore') return { FieldValue: firestore.FieldValue, getFirestore: () => database };
         if (name === 'firebase-functions/v1') return { region: () => ({ runWith: () => ({ auth: { user: () => ({ onDelete: callback => callback }) } }) }) };
         if (name === 'stripe') return Stripe;

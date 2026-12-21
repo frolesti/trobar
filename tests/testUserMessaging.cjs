@@ -57,6 +57,7 @@ test('shared inline and transient notice visuals filter text and retain accessib
         'react-native': { View: 'View', TouchableOpacity: 'TouchableOpacity', StyleSheet: { create: value => value } },
         '@expo/vector-icons': { Feather: 'Feather' },
         './AppText': { __esModule: true, default: 'Text' },
+        './AppAction': { __esModule: true, default: 'TouchableOpacity' },
         '../theme/editorialTheme': { EDITORIAL: {} },
         '../utils/errorHandler': messages,
     }).default;
@@ -69,12 +70,12 @@ test('shared inline and transient notice visuals filter text and retain accessib
     assert(text(notice).includes(messages.STANDARD_MESSAGES.unexpected));
     assert(!/Firebase|HTTP|auth\//.test(text(notice)));
     const action = nodes(notice).find(node => node.type === 'TouchableOpacity' && text(node) === 'Obrir configuració');
-    assert.equal(Object.assign({}, ...action.props.style.filter(Boolean)).minHeight, 44);
+    assert(Object.assign({}, ...action.props.style.filter(Boolean)).minHeight >= 44);
     action.props.onPress();
     const close = nodes(notice).find(node => node.props.accessibilityLabel === 'Tancar avís');
     const closeStyle = Object.assign({}, ...close.props.style.filter(Boolean));
-    assert.equal(closeStyle.width, 44);
-    assert.equal(closeStyle.height, 44);
+    assert(closeStyle.width >= 44);
+    assert(closeStyle.height >= 44);
     close.props.onPress();
     assert.equal(actions, 1);
     assert.equal(dismissals, 1);
@@ -88,7 +89,7 @@ test('shared inline and transient notice visuals filter text and retain accessib
     const wide = Notice({ message: 'Cap bar amb aquest partit a prop.', compact: true, fullWidth: true, onDismiss() {} });
     const wideStyle = Object.assign({}, ...wide.props.style.filter(Boolean));
     assert.equal(wideStyle.width, '100%');
-    assert.equal(wideStyle.minHeight, 44);
+    assert(wideStyle.minHeight >= 44);
     assert.equal(wideStyle.paddingVertical, 0);
     assert.equal(Object.assign({}, ...wide.props.children[0].props.style.filter(Boolean)).flexBasis, 0);
     assert(!nodes(wide).some(node => node.props.numberOfLines), 'large text and longer errors must wrap instead of truncating');
@@ -96,8 +97,8 @@ test('shared inline and transient notice visuals filter text and retain accessib
     assert.equal(compactStyle.paddingLeft, compactStyle.paddingRight);
     const dismissible = Notice({ message: 'Locals trobats', compact: true, onDismiss() {} });
     const dismissibleStyle = Object.assign({}, ...dismissible.props.style.filter(Boolean));
-    assert.equal(dismissibleStyle.paddingLeft, 44);
-    assert.equal(dismissibleStyle.paddingRight, 44);
+    assert(dismissibleStyle.paddingLeft >= 44);
+    assert(dismissibleStyle.paddingRight >= 44);
     const dismissButton = nodes(dismissible).find(node => node.props.accessibilityLabel === 'Tancar avís');
     assert.equal(Object.assign({}, ...dismissButton.props.style.filter(Boolean)).position, 'absolute');
     assert.equal(nodes(content).find(node => node.props.accessibilityRole === 'button').props.style[1].alignSelf, 'stretch');
@@ -187,6 +188,8 @@ function loginHarness(emailForm = true) {
         'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
         'expo-status-bar': { StatusBar: 'StatusBar' },
         '../../components/AppText': { __esModule: true, default: 'Text' },
+        '../../components/AppAction': { __esModule: true, default: 'TouchableOpacity' },
+        '../../components/AppInput': { __esModule: true, default: 'TextInput' },
         '../../components/AppIcon': { __esModule: true, default: 'AppIcon' },
         '../../components/LoadingIndicator': { LoadingIndicator: 'LoadingIndicator' },
         '../../components/UserNotice': { __esModule: true, default: 'UserNotice' },
@@ -239,7 +242,9 @@ test('login retains product copy and centers the open-cloche mascot above the tr
     assert.equal(styles.logoImg.backgroundColor, undefined);
     assert.equal(styles.logoImg.borderWidth, undefined);
     assert.equal(styles.topBar.justifyContent, 'center');
-    assert.equal(styles.topCloseButton.position, 'absolute');
+    assert.equal(styles.topCloseButton.position, undefined, 'back action must not overlap enlarged brand content');
+    assert.equal(styles.topBar.flexWrap, 'wrap-reverse');
+    assert.equal(styles.brand.width, '100%');
     assert.equal(styles.header.alignItems, 'center');
     assert.equal(styles.logoImg.tintColor, '#F4E6CC');
     assert.equal(styles.wordmark.tintColor, styles.logoImg.tintColor);

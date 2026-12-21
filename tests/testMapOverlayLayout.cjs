@@ -18,14 +18,14 @@ const compile = code => ts.transpileModule(code, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
 }).outputText;
 
-test('one yellow action fits beside GPS and systemic toasts sit above it at every supported inset', () => {
+test('one grana action fits beside GPS and systemic toasts sit above it at every supported inset', () => {
     for (const width of [320, 375, 430, 768, 1024, 1440]) {
-        for (const safeBottomInset of [8, 34, 48]) for (const signedIn of [false, true]) {
-            const context = { width, safeBottomInset, user: signedIn ? { id: 'test' } : null };
+        for (const safeBottomInset of [8, 34, 48]) for (const signedIn of [false, true]) for (const discoveryButtonHeight of [48, 64, 80]) {
+            const context = { width, safeBottomInset, discoveryButtonHeight, user: signedIn ? { id: 'test' } : null };
             const keys = ['isDesktop', 'mobileFabBottom', 'mapControlsBottom', 'mapNoticeBottom', 'mapNoticeRight', 'mapNoticeLeft'];
             const layout = vm.runInNewContext(keys.map(key => `const ${key} = ${declarations[key]};`).join('\n')
                 + '\n({mapControlsBottom, mapNoticeBottom, mapNoticeRight, mapNoticeLeft})', context);
-            assert(layout.mapNoticeBottom >= layout.mapControlsBottom + 48 + 16);
+            assert(layout.mapNoticeBottom >= layout.mapControlsBottom + discoveryButtonHeight + 16);
             assert(width - layout.mapNoticeRight - layout.mapNoticeLeft >= 224);
             assert(width - layout.mapNoticeRight < width - 20 - 48);
             assert(layout.mapControlsBottom >= safeBottomInset || width > 768);
@@ -35,6 +35,9 @@ test('one yellow action fits beside GPS and systemic toasts sit above it at ever
     assert.doesNotMatch(source, /getMapIcon\('(search|hide)'\)/);
     assert.match(source, /<AlertBannerHost\s+active=\{isFocused\}\s+bottomOffset=\{mapNoticeBottom\}/);
     assert.match(source, /horizontalInsets=\{\{ left: mapNoticeLeft, right: mapNoticeLeft \}\}\s+fullWidth/);
+    assert.match(source, /collapsedLeft=\{16\}/);
+    assert.match(source, /collapsedWidth=\{isDesktop \? 368 : width - 32\}/);
+    assert.match(source, /const availableBottom = height - mobileFabBottom - 48 - 16/);
 });
 
 test('scan results use the systemic bottom toast rather than a second locally rendered notice', () => {
@@ -97,4 +100,38 @@ test('GPS remains the only circular app control and retains its accessible targe
     assert.equal(source.split("source={getMapIcon('target')}").length - 1, 2, 'mobile and desktop GPS remain');
     assert.match(source, /testID="confirmed-bar-pin" source=\{getMapIcon\('registered'\)\}/);
     assert.match(source, /testID="discovered-bar-pin" source=\{getMapIcon\('discovered'\)\}/);
+});
+
+test('floating map controls keep 16px insets, paper surfaces and grana actions', () => {
+    const stylesSource = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.styles.ts'), 'utf8');
+    const module = { exports: {} };
+    const grana = '#A50044';
+    const paper = '#FFFAF3';
+    vm.runInNewContext(compile(stylesSource), {
+        module, exports: module.exports,
+        require(name) {
+            if (name === 'react-native') return {
+                StyleSheet: { create: value => value },
+                Platform: { select: value => value.web || value.default },
+            };
+            if (name.includes('sketchTheme')) return { SKETCH_THEME: { colors: { bg: paper, text: '#29121C', primary: grana } } };
+            if (name.includes('editorialTheme')) return { EDITORIAL: { paper, grana, granaDeep: '#7A0033', hairline: '#DDCCD2', hairlineStrong: '#B9A6AE', ink: '#29121C', inkMuted: '#624B55' } };
+            throw new Error(`Unexpected dependency ${name}`);
+        },
+    });
+    const styles = module.exports.default;
+    assert.deepEqual(
+        [styles.topBarContainer.top, styles.topBarContainer.left, styles.topBarContainer.right],
+        [16, 16, 16],
+    );
+    assert.equal(styles.fabGps.right, 16);
+    assert.equal(styles.fabSettings.right, 16);
+    assert.equal(styles.filterResults.marginHorizontal, 16);
+    assert.equal(styles.settingsOverlay.padding, 16);
+    for (const key of ['searchBar', 'avatarButton', 'headerIconButton', 'fabGps', 'fabSettings', 'filterChip', 'webGuestFilterPanel']) {
+        assert.equal(styles[key].backgroundColor, paper, `${key} remains a paper control surface`);
+    }
+    for (const key of ['filterChipActive', 'filterResults', 'webGuestFilterButton']) {
+        assert.equal(styles[key].backgroundColor, grana, `${key} remains a brand-grana action`);
+    }
 });

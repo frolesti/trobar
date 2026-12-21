@@ -38,6 +38,7 @@
       }
     },
     "web": {
+      "favicon": "./assets/web/logos/favicon-32.png",
       "bundler": "metro"
     },
     "plugins": [

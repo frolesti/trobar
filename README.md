@@ -49,7 +49,63 @@ Les migracions són explícites: `npm run db:migrate:status`,
 migracions. Aquestes ordres consulten la base configurada a l'entorn i
 `db:migrate` hi escriu; revisa el projecte abans d'executar-les.
 
+### Identitat als correus i al web
+
+El logo compost de referència és `assets/web/logos/brand-lockup-{grana,cream}`:
+mascota amb pilota visible i text corbat Monofett en una sola imatge
+transparent. El SVG conserva les lletres com a traçats i el PNG de 3x serveix
+per a correu; no depenen de fonts instal·lades. Es regeneren amb
+`node scripts/generateBrandLockup.cjs` a partir de la mascota i del wordmark
+Monofett existents. El header del web utilitza la versió crema sobre grana;
+el menú mòbil conserva el mateix contrast.
+
+Els 18 correus utilitzen la carta càlida, sense les imatges provisionals,
+amb cantonades suaus i ombra difusa com a millora progressiva. La jerarquia
+prioritza imports, dates o canvis de seguretat segons el missatge; les
+respostes de suport tenen un bloc de carta personal. Els detalls agrupen
+etiqueta i valor verticalment, sense separadors. L'espai i el pes tipogràfic
+distingeixen l'acció, els avisos i un peu social discret sobre crema. Alguns clients
+de correu poden ignorar l'ombra. `node emails/renderPreview.cjs` actualitza
+les previsualitzacions locals. Canviar-les no publica les plantilles de
+Resend ni modifica els enviaments actius.
+
 ### Mapa i guies de l'app
+
+L'entrada «Administració» del perfil només es mostra amb la claim de servidor
+`barModerator: true` (o amb l'administrador global existent). Permet llegir els
+avisos privats, consultar els locals i ocultar-los/restaurar-los amb un motiu
+obligatori. El canvi i l'esdeveniment a `barModeration/{barId}/events` es desen
+en una transacció; l'historial és privat i el moderador no el pot editar.
+La fitxa mostra els últims 20 canvis; tots els esdeveniments es conserven.
+`moderationHidden` exclou el local del mapa, dels partits i de les notificacions
+de locals; el mapa reté la seva identitat per no redescobrir-lo com a candidat
+Google/OSM. No esborra dades, vots, propietari ni subscripcions. El propietari
+pot continuar editant la seva fitxa, però no retirar-ne l'ocultació.
+
+El formulari de contacte no mostra l'adreça del compte. El comptador forma
+part del marc del camp, sense superposar-se al text. Els errors de camp es
+mostren al seu context; el consentiment reutilitza el checkbox i el text,
+amb anunci accessible i una tremolor breu només sense moviment reduït.
+Els errors de servidor conserven l'esborrany i permeten reintentar l'enviament.
+
+L'alta d'un moderador és una operació explícita d'un operador amb credencials
+Admin/ADC, mai una comparació de correus al client. Primer cal crear el compte
+Google i iniciar sessió a troBar amb Google almenys una vegada. Després:
+
+```powershell
+node functions\scripts\setBarModerator.cjs --project=PROJECT_ID --uid=FIREBASE_UID --email=GOOGLE_EMAIL
+# Comprovar la previsualització abans d'afegir --apply. Per retirar: --apply --revoke.
+```
+
+L'eina verifica UID, correu verificat i proveïdor Google; conserva la resta de
+claims i no concedeix administració global de Firebase ni de Google Workspace.
+Cal tornar a iniciar sessió per renovar el token. La retirada també es comprova
+contra Auth en cada acció del callable `moderateBar`, encara que quedi un token
+antic al dispositiu. Canviar el codi no desplega la funció ni les regles:
+cal publicar-les explícitament abans d'utilitzar aquesta pantalla en producció.
+Les lectures de Firestore s'autoritzen amb la claim del token; una sessió ja
+iniciada pot conservar l'accés de lectura fins que el token caduqui o es renovi.
+Després de retirar una claim, cal tancar la sessió i tornar-hi a entrar.
 
 Els filtres del mapa només apareixen quan hi ha un perfil real amb propietari
 registrat (no pendent de checkout ni marcat `isTestData`). La cerca de
@@ -94,9 +150,8 @@ Les targetes de partits es poden arrossegar verticalment sense mantenir premut.
 Segueixen el dit i intercanvien l'ordre en superar 48 punts; tornar enrere
 abans de deixar-les anar desfà l'intercanvi. No surten animades del contenidor.
 Un gest curt o interromput les retorna al lloc; tocar-les només canvia el
-filtre. Les fletxes blanques al marge dret de la targeta davantera permeten
-canviar de partit sense gestos i només apareixen quan hi ha una alternativa,
-sense una columna lateral ni una etiqueta addicional. La targeta davantera
+filtre. Quan hi ha una alternativa, les accions accessibles de la targeta
+permeten canviar de partit sense gestos. La targeta davantera
 indica «Proper partit». Les targetes compartides del mapa i de Partits mostren
 la jornada rebuda del proveïdor o la fase eliminatòria, sense inferir-les per
 data o ordre. La sincronització conserva `matchday`. `node scripts/recoverMatchdays.cjs`
@@ -108,6 +163,13 @@ La Liga F s'enriqueix amb el calendari oficial de LaLiga: `gameweek.week`
 aporta la jornada i només el camp explícit `time` confirma l'hora, no `date`
 ni `STATUS:CONFIRMED` de l'ICS. Es conserva la procedència de cada dada.
 Les fases de Champions i Copa continuen venint dels proveïdors de fases.
+Quan ESPN identifica explícitament l'anada o la tornada, la sincronització
+en conserva el número. Només indica si el Barça passa o queda eliminat quan
+la font confirma l'eliminatòria acabada i un guanyador inequívoc; no ho dedueix
+del resultat d'un sol partit. `node scripts/recoverMatchStages.cjs` previsualitza
+també aquestes dades per als partits antics; `--apply` les escriu amb
+precondició de versió. Cal desplegar la funció i recuperar les dades històriques
+perquè arribin als dispositius.
 `node scripts/recoverWomenFixtureMetadata.cjs` previsualitza la reparació
 de jornades i certesa horària dels documents existents. `--apply` modifica
 només els camps previstos amb precondició de versió, sense canviar IDs,
@@ -285,6 +347,9 @@ i es validen a [firestore.rules](firebase/firestore/firestore.rules).
 anteriors no permeten el camp nou. En canviar els documents, actualitza les
 versions i les regles conjuntament. Tant els documents de l'app com els del
 web acaben amb «fet per frolesti» i un enllaç a https://frolesti.cat.
+La regla admet la privacitat del 24/11/2026 i la del 10/11/2026 per mantenir
+compatibles les versions ja distribuïdes. La prova de regles obté les versions
+actuals del contingut canònic i comprova també l'acceptació de la versió anterior.
 
 ```powershell
 node --test tests\testLegalConsent.cjs
@@ -363,8 +428,10 @@ la valoració, l'estat, l'adreça, la distància i la promoció. Les fotos pròp
 i públiques es dedupliquen en una galeria horitzontal de tota l'amplada,
 també als locals descoberts i gratuïts. Les dades extenses són a la fitxa
 premium desplegada. Els vots fan servir polzes vectorials de la mateixa família
-d'icones, amb els recomptes a sota i «Informar d’un problema» sempre visible,
-independent dels vots. Al mòbil,
+d'icones, sense requadre, amb el recompte al costat i el polze seleccionat ple.
+A la targeta dels
+locals registrats, «Informar d’un problema» s’alinea a l’esquerra sota
+els vots i «Com arribar-hi» tanca la targeta. Al mòbil,
 la pila de partits es plega mentre hi ha qualsevol local seleccionat per
 deixar espai a tota la targeta. A la pila de partits
 només es renderitza una targeta per partit, també durant l'intercanvi.
@@ -468,14 +535,18 @@ Les puntuacions i ressenyes mantenen orígens independents:
   indicació explícita. Mai es presenten com a opinions reals de Google.
 
 La pregunta «S’hi veu el Barça?» és independent de les ressenyes Premium:
-apareix a les targetes dels bars existents, gratuïts, Premium i comunitaris,
-amb dos polzes natius en color i el comptador sota cadascun. Cada compte
-identificat té un únic vot modificable per bar; el propietari i els locals de
+apareix a les targetes dels bars gratuïts, Premium i comunitaris, tant de
+visitant com amb la sessió iniciada. Cada polze té el seu comptador.
+Els visitants han d’iniciar sessió per votar. Cada compte
+identificat té un únic vot per bar, que pot modificar o retirar prement de nou
+el polze seleccionat; el propietari i els locals de
 prova en queden exclosos. Un vot negatiu mostra un avís factual només a la
 targeta, sense percentatges, caducitats, canvis de pin ni retirada d'emissions.
 Els vots individuals són privats (`bars/{barId}/votes/{uid}`); només el resum
-`voteStats/summary` és públic. Una transacció actualitza el vot i els increments
-dels dos comptadors, i les regles exigeixen exactament aquests deltes atòmics.
+`voteStats/summary` és públic. Una transacció crea, modifica o elimina el vot
+i actualitza els comptadors; les regles exigeixen exactament aquests deltes
+atòmics. Cal desplegar les regles de Firestore abans de distribuir la versió
+que permet retirar el vot.
 No s'infereixen vots antics a partir de qui va registrar el local.
 «Informar d’un problema» obre el contacte privat existent amb el local i el
 motiu de l'avís, separat de la votació i conservant el consentiment i la
@@ -694,9 +765,10 @@ Preparació tècnica inclosa:
   dispositiu físic, sense development client i numeració incremental remota.
 - Bundle ID `com.trobar.app` i versió comercial `1.0.0`.
 - Icona iOS de 1024 × 1024, PNG RGB opac, derivada del recurs corporatiu existent.
-  Usa `assets/app/img/logo/mascot-open-cloche.png`, amb la pilota visible i el
-  personatge complet: alçada de 864 px, centrat amb 80 px de marge vertical,
-  crema corporatiu sobre fons grana. iOS aplica les cantonades arrodonides.
+  Mostra només el cap amb gorra en crema sobre fons grana. iOS aplica les
+  cantonades arrodonides. `node scripts/generateMascotIcons.cjs` regenera
+  la icona d’iOS i els favicons amb les dependències del web instal·lades.
+  Les il·lustracions de cos sencer es mantenen a la resta del producte.
   Canviar aquesta icona requereix una nova compilació i enviament a TestFlight;
   no s'actualitza desplegant el web ni amb una actualització JavaScript.
 - Plugin natiu de Sign in with Apple.

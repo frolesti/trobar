@@ -55,6 +55,8 @@ function profileHarness() {
             clearTimeout: id => timers.delete(id),
             require(name) {
                 if (name === 'react') return hooks;
+                if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
+                if (name.endsWith('AppInput')) return { __esModule: true, default: 'TextInput' };
                 if (name === 'react-native') return native;
                 if (name === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
                 if (name === '@react-navigation/native') return { useNavigation: () => navigation, useIsFocused: () => true, usePreventRemove: (enabled, callback) => { removeGuard = { enabled, callback }; } };

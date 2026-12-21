@@ -78,6 +78,7 @@ export interface UserProfile {
     favoriteTeam?: string;
     favoriteSport?: string;
     role?: 'user' | 'bar_owner' | 'admin';
+    canModerateBars?: boolean;
     ownedBars?: string[]; // Array d'IDs de bars propietat d'aquest usuari
     preferences?: UserPreferences;
     legalAcceptance?: LegalAcceptance;

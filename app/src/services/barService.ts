@@ -10,9 +10,9 @@ import { barShowsMatch, isRegisteredBar } from '../utils/matchBroadcast';
 import { enrichPremiumDemoBar } from '../data/premiumDemoProfiles';
 
 // Mapegem les dades de Firestore a la nostra interfície 'Bar'
-const mapDocToBar = (doc: any): Bar | null => {
+const mapDocToBar = (doc: any, includeHidden = false): Bar | null => {
     const data = doc.data();
-    if (data.status === 'pending_checkout') return null;
+    if (data.status === 'pending_checkout' || (!includeHidden && data.moderationHidden === true)) return null;
     const coordinates = getBarCoordinates(data);
     if (!coordinates) {
         console.info('Bar omitted: missing valid coordinates', doc.id);
@@ -27,7 +27,7 @@ const mapDocToBar = (doc: any): Bar | null => {
         longitude: coordinates.longitude,
         rating: data.rating ?? 4.0,
         isOpen: data.isOpen ?? true,
-        image: (data.image && data.image.startsWith('http')) ? data.image : undefined, 
+        image: (data.image && data.image.startsWith('http')) ? data.image : undefined,
         tags: data.amenities || [], // Mapegem 'amenities' a 'tags'
         source: data.source || undefined,
         broadcastingMatches: data.broadcastingMatches || [],
@@ -59,13 +59,20 @@ export function subscribeToBarDetails(barId: string, onUpdate: (bar: Bar | null)
     }, onError);
 }
 
-export function subscribeToBars(onUpdate: (bars: Bar[]) => void, onError: (error: Error) => void): () => void {
+export function subscribeToBars(onUpdate: (bars: Bar[]) => void, onError: (error: Error) => void, onHidden?: (bars: Bar[]) => void): () => void {
     return onSnapshot(collection(db, 'bars'), snapshot => {
         const bars: Bar[] = [];
+        const hidden: Bar[] = [];
         snapshot.forEach(document => {
+            if (document.data().moderationHidden === true) {
+                const bar = mapDocToBar(document, true);
+                if (bar) hidden.push(bar);
+                return;
+            }
             const bar = mapDocToBar(document);
             if (bar) bars.push(bar);
         });
+        onHidden?.(hidden);
         onUpdate(bars);
     }, onError);
 }
@@ -208,6 +215,7 @@ export const addUserReportedBar = async (osmBar: OSMBar, userId?: string): Promi
         await runTransaction(db, async (transaction) => {
             const existingBar = await transaction.get(barRef);
             if (existingBar.exists()) {
+                if (existingBar.data().moderationHidden === true) throw new Error('Aquest local no està disponible.');
                 transaction.update(barRef, { usuallyShowsBarca: true });
                 return;
             }

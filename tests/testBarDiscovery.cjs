@@ -106,6 +106,7 @@ test('selecting a named venue preserves its existing pin identity across Google 
     let scanned = [existing];
     const state = {
         useCallback: fn => fn, bars: [], scannedBars: scanned, handleMapGesture() {},
+        hiddenBarsRef: { current: [] }, showAlert: () => selected.push('unavailable'),
         setSearchFocused() {}, searchInputRef: { current: null }, Keyboard: { dismiss() {} },
         searchRequestRef: { current: 0 }, searchTimerRef: { current: null },
         setCenterLocation() {}, setSearchQuery() {}, setGeoSuggestions() {},
@@ -126,6 +127,10 @@ test('selecting a named venue preserves its existing pin identity across Google 
     state.select({ display_name: 'Tignes, France', lat: '45.47', lon: '6.90' });
     assert.equal(selected.length, 1, 'a town never opens a bar card');
     assert.equal(movements[0].latitude, 45.47);
+    state.hiddenBarsRef.current = [{ ...existing, latitude: existing.lat, longitude: existing.lon }];
+    state.select({ display_name: "Ranga's Bar, Tignes", lat: String(incoming.lat), lon: String(incoming.lon), venue: incoming });
+    assert.equal(selected.at(-1), 'unavailable', 'a hidden venue cannot be rediscovered under another provider ID');
+    assert.equal(scanned.length, 1);
 });
 
 test('manual discovery caps results and geographic reach; retains honest partial results on outages', async () => {

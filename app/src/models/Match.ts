@@ -13,6 +13,8 @@ export interface Match {
     stage?: string;
     group?: string | null;
     round?: string;
+    knockoutLeg?: 1 | 2 | null;
+    knockoutOutcome?: 'advanced' | 'eliminated' | null;
     matchday?: number;
     timeConfirmed?: boolean;
 }

@@ -86,15 +86,13 @@ test('all background videos keep playback attributes and a real poster when play
   }
 });
 
-test('header displays the full official icon and a readable wordmark, without the old magnified crop', () => {
+test('header uses the official brand lockup without the old magnified crop', () => {
   const Header = loadComponent('Header').default;
   const html = renderToStaticMarkup(webRequire('react').createElement(Header));
   assert.match(html, /aria-label="troBar — inici"/);
-  assert.match(html, /class="site-header-lockup"/);
-  assert.match(html, /src="\/assets\/logos\/wordmark-grana\.svg"/);
-  assert.match(html, /src="\/assets\/logos\/mascot-ball-grana\.png"/);
-  assert.match(html, /transform:scale\(1\)/);
-  assert.match(html, /width="40" height="40"/);
+  assert.match(html, /class="site-header-brand"/);
+  assert.match(html, /src="\/assets\/logos\/brand-lockup-cream\.svg"/);
+  assert.match(html, /width="56" height="64"/);
   assert.doesNotMatch(html, /scale\(1\.42\)/);
 });
 
@@ -136,7 +134,7 @@ test('simplified landing has no broken feature navigation and retains rounded ac
   assert.match(css, /\.btn, \.btn-slab, \.btn-ghost\s*\{[^}]*border-radius: 999px;[^}]*min-height: 44px;/);
 });
 
-test('web headings share the corporate Lora typography and light palette', () => {
+test('web headings share the application typography and light palette', () => {
   const Features = loadComponent('Features').default;
   const html = renderToStaticMarkup(webRequire('react').createElement(Features));
   assert.equal((html.match(/<h3\b/g) || []).length, 4);
@@ -145,9 +143,45 @@ test('web headings share the corporate Lora typography and light palette', () =>
   const homeCss = fs.readFileSync(path.join(webRoot, 'styles', 'Home.module.css'), 'utf8');
   assert.match(homeCss, /\.home h1, \.home h2, \.home h3\s*\{[^}]*font-family:\s*var\(--font-heading\)/);
   assert.match(css, /body\s*\{[^}]*background:\s*var\(--brand-cream\)/);
-  assert.match(css, /--font-heading: 'Lora', Georgia/);
+  assert.match(css, /--font-heading: 'Barlow Condensed'/);
+  assert.match(css, /--font-body:\s*'Barlow'/);
+  assert.match(css, /--font-display:\s*'Monofett'/);
   const app = fs.readFileSync(path.join(webRoot, 'pages', '_app.tsx'), 'utf8');
   assert.match(app, /brand\/palette\.json/);
   assert.match(app, /app\/src\/theme\/brandColors\.json/);
   assert.match(css, /\.background-video\s*\{[^}]*position:\s*absolute;[^}]*object-fit:\s*cover;/);
 });
+
+test('fixed web text sizes stay at or above 14px', () => {
+  const sourceFiles = []
+  const visit = directory => {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const filename = path.join(directory, entry.name)
+      if (entry.isDirectory()) {
+        if (!['node_modules', '.next', 'out'].includes(entry.name)) visit(filename)
+      } else if (/\.(?:css|tsx|ts)$/.test(entry.name)) {
+        sourceFiles.push(filename)
+      }
+    }
+  }
+  visit(webRoot)
+
+  const violations = []
+  const patterns = [
+    /font-size:\s*(\d+(?:\.\d+)?)px\b/gi,
+    /font-size:\s*clamp\(\s*(\d+(?:\.\d+)?)px\b/gi,
+    /fontSize:\s*(\d+(?:\.\d+)?)(?=\s*[,}])/gi,
+  ]
+  for (const filename of sourceFiles) {
+    const source = fs.readFileSync(filename, 'utf8')
+    for (const pattern of patterns) {
+      for (const match of source.matchAll(pattern)) {
+        if (Number(match[1]) < 14) {
+          violations.push(`${path.relative(webRoot, filename)}:${match[1]}`)
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(violations, [])
+})

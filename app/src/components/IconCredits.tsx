@@ -14,7 +14,7 @@ export default function IconCredits({ style }: IconCreditsProps) {
             accessibilityLabel="Icones d'Icons8"
             onPress={() => Linking.openURL('https://icons8.com/')}
             style={[
-                { fontFamily: EDITORIAL.fontRegular, fontSize: 12, color: EDITORIAL.inkMuted, textAlign: 'center' },
+                { fontFamily: EDITORIAL.fontRegular, fontSize: 14, color: EDITORIAL.inkMuted, textAlign: 'center' },
                 style,
             ]}
         >

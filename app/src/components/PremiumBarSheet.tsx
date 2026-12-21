@@ -50,9 +50,9 @@ export default function PremiumBarSheet({
     const dragging = useRef(false);
     const [presenting, setPresenting] = useState(false);
     const [reduceMotion, setReduceMotion] = useState(false);
-    const expandedTop = Math.max(insets.top + 8, screenHeight * 0.06);
+    const expandedTop = Math.max(insets.top + 16, screenHeight * 0.06);
     const travel = Math.max(1, collapsedTop - expandedTop);
-    const expandedWidth = Math.min(screenWidth, 700);
+    const expandedWidth = Math.max(0, Math.min(screenWidth - 32, 700));
     const settle = (next: boolean, notify = true) => {
         dragging.current = false;
         desired.current = next;
@@ -124,7 +124,7 @@ export default function PremiumBarSheet({
                     top: progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedTop, expandedTop] }),
                     left: progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedLeft, (screenWidth - expandedWidth) / 2] }),
                     width: progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedWidth, expandedWidth] }),
-                    height: presenting ? progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedHeight, screenHeight - expandedTop] }) : undefined,
+                    height: presenting ? progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedHeight, screenHeight - expandedTop - 16] }) : undefined,
                     maxHeight: presenting ? undefined : maxCollapsedHeight,
                     backgroundColor: EDITORIAL.background, borderWidth: 2, borderColor: expandable ? EDITORIAL.matchday : EDITORIAL.borderOnBackground,
                     borderRadius: 12, overflow: 'hidden',
@@ -161,8 +161,8 @@ export default function PremiumBarSheet({
                     importantForAccessibility={presenting ? 'no-hide-descendants' : 'auto'}
                     style={{
                         position: presenting ? 'absolute' : 'relative', top: presenting ? 28 : undefined,
-                        left: presenting ? 12 : undefined, right: presenting ? 12 : undefined,
-                        marginHorizontal: presenting ? 0 : 12, paddingBottom: 12,
+                        left: presenting ? 16 : undefined, right: presenting ? 16 : undefined,
+                        marginHorizontal: presenting ? 0 : 16, paddingBottom: 16,
                         flexShrink: 1,
                         opacity: progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }),
                     }}
@@ -179,7 +179,7 @@ export default function PremiumBarSheet({
                         accessibilityElementsHidden={!expanded}
                         importantForAccessibility={expanded ? 'auto' : 'no-hide-descendants'}
                         style={{
-                            position: 'absolute', top: 28, bottom: 0, left: 0, right: 0,
+                            position: 'absolute', top: 28, bottom: 16, left: 0, right: 0,
                             opacity: progress.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 0, 1] }),
                         }}
                     >

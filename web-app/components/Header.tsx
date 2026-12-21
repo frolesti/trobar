@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
-import Logo from './Logo'
-import Wordmark from './Wordmark'
+import BrandLockup from './BrandLockup'
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false)
@@ -32,15 +31,12 @@ export default function Header() {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      background: 'var(--brand-cream)',
-      borderBottom: scrolled ? '1px solid var(--brand-rule)' : '1px solid transparent',
+      background: 'var(--brand-grana)',
+      borderBottom: scrolled ? '1px solid var(--cream-15)' : '1px solid transparent',
       transition: 'background .4s ease, border-color .4s ease',
     }}>
       <Link href="/" aria-label="troBar — inici" className="site-header-brand">
-        <span className="site-header-lockup">
-          <Logo size={40} visualScale={1} variant="red" maskCircle={false} />
-          <Wordmark width={76} decorative />
-        </span>
+        <BrandLockup width={56} variant="cream" decorative />
       </Link>
 
       <button
@@ -60,30 +56,27 @@ export default function Header() {
         <Link href="/#qui-som" onClick={() => setMenuOpen(false)} style={{
           color: 'var(--cream-70)',
           fontFamily: 'var(--font-body)',
-          fontSize: 10,
+          fontSize: 14,
           fontWeight: 500,
-          letterSpacing: '3px',
-          textTransform: 'uppercase',
+          letterSpacing: 0,
         }}>
           Qui som
         </Link>
         <Link href="/#com-funciona" onClick={() => setMenuOpen(false)} style={{
           color: 'var(--cream-70)',
           fontFamily: 'var(--font-body)',
-          fontSize: 10,
+          fontSize: 14,
           fontWeight: 500,
-          letterSpacing: '3px',
-          textTransform: 'uppercase',
+          letterSpacing: 0,
         }}>
           Com funciona
         </Link>
         <Link href="/#descarrega" onClick={() => setMenuOpen(false)} style={{
           color: 'var(--cream-70)',
           fontFamily: 'var(--font-body)',
-          fontSize: 10,
+          fontSize: 14,
           fontWeight: 500,
-          letterSpacing: '3px',
-          textTransform: 'uppercase',
+          letterSpacing: 0,
         }}>
           Descarrega
         </Link>

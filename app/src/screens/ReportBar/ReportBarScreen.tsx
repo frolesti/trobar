@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ActivityIndicator, View, TouchableOpacity, ScrollView, useWindowDimensions, Linking } from 'react-native';
+import { ActivityIndicator, View, ScrollView, useWindowDimensions, Linking } from 'react-native';
+import TouchableOpacity from '../../components/AppAction';
 import { Image } from 'expo-image';
 import Text from '../../components/AppText';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -116,7 +117,7 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
         <View>
                         {submitSuccess ? (
                             <View testID="bar-registration-success" accessibilityLiveRegion="polite" style={{ alignItems: 'center', paddingVertical: 16, gap: 10 }}>
-                                <Image source={require('../../../../assets/app/img/logo/LOGO_blanc.png')} accessibilityLabel="troBar" contentFit="contain" style={{ width: 72, height: 72 }} />
+                                <Image source={require('../../../../assets/web/logos/logo-white.png')} accessibilityLabel="troBar" contentFit="contain" style={{ width: 72, height: 72 }} />
                                 <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 18 }}>Bar registrat.</Text>
                                 <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, textAlign: 'center' }}>Gràcies per ajudar la comunitat!</Text>
                             </View>
@@ -162,11 +163,11 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
                         />
                         )}
                         {!attributionInMap && (osmBar.googlePlaceId || osmBar.source === 'google' || placeDetails) && <View style={{ marginTop: 6 }}>
-                            <Text style={{ color: '#F4E6CC', fontSize: 12 }}>Google Maps</Text>
+                            <Text style={{ color: '#F4E6CC', fontSize: 14 }}>Google Maps</Text>
                             {osmBar.attributions?.map(item => <TouchableOpacity key={item.uri} accessibilityRole="link" onPress={() => {
                                 if (item.uri.startsWith('https://')) void Linking.openURL(item.uri).catch(error => console.info('[ReportBar] Attribution link failed', error));
                             }} style={{ minHeight: 44, justifyContent: 'center' }}>
-                                <Text style={{ color: '#F4E6CC', fontSize: 12 }}>{item.name}</Text>
+                                <Text style={{ color: '#F4E6CC', fontSize: 14 }}>{item.name}</Text>
                             </TouchableOpacity>)}
                         </View>}
         </View>
