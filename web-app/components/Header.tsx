@@ -49,7 +49,7 @@ export default function Header() {
       const destination = footerHead.getBoundingClientRect()
       const progress = Math.max(0, Math.min(1, (window.innerHeight - destination.top) / Math.min(240, window.innerHeight * 0.4)))
       const moving = progress > 0 && progress < 1 && !motion.matches
-      headerHead.dataset.footerVisible = String(progress > 0)
+      headerHead.dataset.footerVisible = String(progress > 0 && !motion.matches)
       footerHead.dataset.inTransit = String(moving)
       traveller.hidden = !moving
       if (moving) {
@@ -95,7 +95,7 @@ export default function Header() {
       transition: 'background .4s ease, border-color .4s ease',
     }}>
       <Link href="/" aria-label="troBar — inici" className="site-header-brand">
-        <img className="site-header-head" src="/assets/logos/mascot-head-cream.svg" width={52} height={52} alt="" aria-hidden="true" />
+        <img className="site-header-head" src="/assets/logos/mascot-head-cream.svg" width={36} height={36} alt="" aria-hidden="true" />
         <Wordmark width={104} variant="cream" decorative />
       </Link>
 

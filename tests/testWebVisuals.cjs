@@ -104,8 +104,22 @@ test('header combines the mascot head with the wordmark', () => {
   assert.match(html, /class="site-header-brand"/);
   assert.match(html, /src="\/assets\/logos\/mascot-head-cream\.svg"/);
   assert.match(html, /src="\/assets\/logos\/wordmark-cream\.svg"/);
-  assert.match(html, /width="52" height="52"/);
+  assert.match(html, /width="36" height="36"/);
   assert.doesNotMatch(html, /scale\(1\.42\)/);
+  const head = html.indexOf('class="site-header-head"');
+  const wordmark = html.indexOf('src="/assets/logos/wordmark-cream.svg"');
+  assert.ok(head >= 0 && wordmark > head);
+  const footer = loadComponent('Footer').default;
+  const footerHtml = renderToStaticMarkup(webRequire('react').createElement(footer));
+  assert.match(footerHtml, /class="site-footer-head"[^>]+width="48" height="48"/);
+  assert.match(footerHtml, /src="\/assets\/logos\/wordmark-cream\.svg" width="120"/);
+  const css = fs.readFileSync(path.join(webRoot, 'styles', 'globals.css'), 'utf8');
+  assert.match(css, /\.site-header-brand\s*\{[^}]*flex-direction:\s*column;[^}]*gap:\s*0;/);
+  assert.match(css, /\.site-header-brand > img:not\(\.site-header-head\)\s*\{[^}]*width:\s*86px;[^}]*margin-top:\s*-9px;/);
+  assert.match(css, /\.footer-brand-lockup\s*\{\s*width:\s*120px;[^}]*margin-bottom:\s*12px;/);
+  assert.match(css, /\.site-footer-head\s*\{\s*display:\s*block;[^}]*width:\s*48px;[^}]*height:\s*48px;[^}]*margin:\s*0 auto -12px;/);
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.site-header-brand > \.site-header-head\s*\{\s*width:\s*28px;\s*height:\s*28px;/);
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.site-header-brand > img:not\(\.site-header-head\)\s*\{\s*width:\s*66px;\s*margin-top:\s*-9px;/);
 });
 
 test('pricing keeps common benefits and signup outside the changing price panel', () => {

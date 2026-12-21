@@ -25,8 +25,8 @@ export default function Footer() {
         {/* Marca */}
         <div className="footer-brand">
           <div className="footer-brand-lockup">
-            <img className="site-footer-head" src="/assets/logos/mascot-head-cream.svg" width={64} height={64} alt="" aria-hidden="true" />
-            <Wordmark width={140} variant="cream" decorative />
+            <img className="site-footer-head" src="/assets/logos/mascot-head-cream.svg" width={48} height={48} alt="" aria-hidden="true" />
+            <Wordmark width={120} variant="cream" decorative />
           </div>
           <p className="footer-brand-description" style={{ fontSize: 16, lineHeight: 1.8, maxWidth: 260, margin: 0 }}>
             El mapa col·laboratiu per trobar on veure el Barça, fet pels culers i per als culers.

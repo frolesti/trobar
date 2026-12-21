@@ -93,8 +93,9 @@ test('mascot follows the scroll to the footer and returns to the header', () => 
   footerTop = 680;
   reducedMotion = true;
   listeners.scroll(); scheduled();
-  assert.equal(traveller.hidden, true);
+  assert.equal(head.dataset.footerVisible, 'false');
   assert.equal(footerHead.dataset.inTransit, 'false');
+  assert.equal(traveller.hidden, true);
 });
 
 function footerHarness() {
