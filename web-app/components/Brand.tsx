@@ -22,7 +22,7 @@ export default function Brand({ size = 36, href = '/', showWordmark = true }: Br
     >
       <Logo size={size} />
       {showWordmark && (
-        <Wordmark width={Math.round(size * 1.9)} decorative />
+        <Wordmark width={Math.round(size * 1.9)} circular decorative />
       )}
     </span>
   );

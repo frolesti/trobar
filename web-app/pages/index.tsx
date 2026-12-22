@@ -27,14 +27,12 @@ export default function Home() {
       <main id="contingut" className={styles.home}>
         <Hero />
         <section id="qui-som" className={styles.manifesto}>
-          <span className="eyebrow">Qui som</span>
           <h2>El bar de sempre<br /><em>ara al teu mòbil</em></h2>
           <p>troBar és un mapa fet pels culers i per als culers. La comunitat marca on es veu cada partit, confirma horaris i valora l’ambient. Tu tries on viure-ho.</p>
         </section>
         <section id="app" className={styles.split}>
           <div className={styles.media}><BackgroundVideo name="glasses-beer" /></div>
           <div className={styles.copy}>
-            <span className="eyebrow">L’app</span>
             <h2>Busca, troba,<br />gaudeix</h2>
             <p>Obre el mapa i veu al moment quins bars propers emeten el Barça avui. Filtra per zona, llegeix valoracions i escull el teu lloc.</p>
             <p>Cada barra del mapa ha estat afegida per un culer real. Sense directoris buits, sense informació desactualitzada.</p>
@@ -42,7 +40,6 @@ export default function Home() {
         </section>
         <section id="comunitat" className={`${styles.split} ${styles.community}`}>
           <div className={styles.copy}>
-            <span className="eyebrow">Comunitat</span>
             <h2>La millor penya<br /><em>ets tu</em></h2>
             <p>troBar creix gràcies als culers. Afegeix bars nous, confirma que emeten el pròxim partit i deixa la teva valoració perquè els altres sàpiguen quin ambient hi ha.</p>
             <p>Com més culers hi participen, millor és el mapa per a tothom.</p>
@@ -51,19 +48,20 @@ export default function Home() {
         </section>
         <section id="com-funciona" className={styles.how}>
           <div className={styles.container}>
-            <span className="eyebrow">Com funciona</span>
             <h2>Tres passos,<br />un bar</h2>
             <ol>{steps.map(step => <li key={step.title}><h3>{step.title}</h3><p>{step.text}</p></li>)}</ol>
           </div>
         </section>
         <section id="descarrega" className={styles.download}>
-          <span className="eyebrow">Descarrega</span>
           <h2>L’app de troBar<br /><em>al teu mòbil</em></h2>
           <StoreBadges center hideBetaPrompt />
           <div className={styles.testflight}>
             <h3>Prova la beta amb TestFlight</h3>
             <ol>
-              <li>Instal·la <a href="https://apps.apple.com/app/testflight/id899247664">TestFlight</a> des de l’App Store al teu iPhone.</li>
+              <li>
+                Instal·la TestFlight al teu iPhone.
+                <a className={styles.testflightDownload} href="https://apps.apple.com/app/testflight/id899247664">Descarrega TestFlight a l’App Store</a>
+              </li>
               <li>Obre el correu d’invitació al teu iPhone i accepta-la a TestFlight.</li>
               <li>Prem «Instal·la» per descarregar troBar.</li>
             </ol>
@@ -73,7 +71,6 @@ export default function Home() {
         <section id="per-a-bars" className={styles.bars}>
           <img src="/assets/img/bar-fallout.jpg" alt="Ambient de bar" />
           <div>
-            <span className="eyebrow">Per a bars i restaurants</span>
             <h2>Tens un bar on<br /><em>es veu el Barça</em>?</h2>
             <p>Apareix al mapa que fan servir milers de culers cada dia de partit. Registra el teu local i converteix l’afició en clients fidels.</p>
             <Link href="/per-a-bars" className="btn">Descobreix com</Link>

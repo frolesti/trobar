@@ -102,11 +102,11 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, ma
         </View>
         {loadError && <View>
             <UserNotice tone="error" message="No hem pogut carregar els vots." />
-            <TouchableOpacity activeOpacity={mapCard ? 0.8 : undefined} accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.linkButton}><Text style={[styles.link, mapCard && styles.mapLink]}>Reintentar</Text></TouchableOpacity>
+            <TouchableOpacity activeOpacity={mapCard ? 0.8 : undefined} accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.linkButton}><Text style={[styles.link, mapCard && styles.mapLink]}>Torna-ho a provar</Text></TouchableOpacity>
         </View>}
         {!!saveError && <UserNotice tone="error" message={saveError} />}
         {onReportProblem && <TouchableOpacity activeOpacity={mapCard ? 0.8 : undefined} accessibilityRole="button" accessibilityState={{ disabled: readOnly || !!saving }} disabled={readOnly || !!saving} onPress={onReportProblem} style={[styles.linkButton, mapCard && styles.mapReport]}>
-            <Text style={[styles.link, mapCard && styles.mapLink]}>Informar d’un problema</Text>
+            <Text style={[styles.link, mapCard && styles.mapLink]}>Informa d’un problema</Text>
         </TouchableOpacity>}
     </View>;
 }

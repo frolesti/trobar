@@ -118,7 +118,7 @@ test('profile bookings preserve selected-match context and individual broadcast 
 test('premium close target stays inside the sheet with an inset and clears the gallery', () => {
     for (const embedded of [false, true]) {
         const { tree, calls } = render({ embedded });
-        const close = nodes(tree).find(node => node.props.accessibilityLabel === 'Tancar les dades del bar');
+        const close = nodes(tree).find(node => node.props.accessibilityLabel === 'Tanca les dades del bar');
         assert(close);
         assert.equal(close.props.style.backgroundColor, undefined);
         const contentTop = embedded ? 28 : 0;
@@ -178,15 +178,15 @@ test('text actions have no decorative icons and essential controls still work', 
     assert(!nodes(navigate.props.children).some(node => node.type === 'AppIcon'));
     assert.equal(nodes(navigate).find(node => node.type === 'Text').props.style.color, brand.background);
     navigate.props.onPress();
-    const close = actions.find(node => node.props.accessibilityLabel === 'Tancar les dades del bar');
+    const close = actions.find(node => node.props.accessibilityLabel === 'Tanca les dades del bar');
     assert(nodes(close).some(node => node.type === 'AppIcon' && node.props.name === 'x'));
     close.props.onPress();
     assert.deepEqual(calls, ['navigate', 'close']);
-    for (const action of actions.filter(node => ['Seguir', 'Seguint', 'Publicar', 'Cancel·lar', 'Escriure', 'Desar'].includes(text(node)))) {
+    for (const action of actions.filter(node => ['Segueix', 'Deixa de seguir', 'Publica', 'Cancel·la', 'Escriu', 'Desa'].includes(text(node)))) {
         assert(!nodes(action.props.children).some(node => node.type === 'AppIcon'), text(action));
     }
     assert.equal(actions.filter(node => node.props.accessibilityRole === 'radio').length, 5);
-    const social = actions.find(node => node.props.accessibilityLabel === 'Obrir instagram');
+    const social = actions.find(node => node.props.accessibilityLabel === 'Obre instagram');
     assert(nodes(social).some(node => node.type === 'AppIcon' && node.props.name === 'instagram'));
     const owner = nodes(render({ owner: true, editing: true }).tree);
     const amenity = owner.find(node => node.props.accessibilityRole === 'checkbox');
@@ -208,7 +208,7 @@ test('panel and gallery fit the current viewport instead of module-load dimensio
 
 test('following stays secondary, readable and distinguishes the subscribed state', () => {
     for (const subscribed of [false, true]) {
-        const follow = nodes(render({ subscribed }).tree).find(node => /^Seguir |^Deixar de seguir /.test(node.props.accessibilityLabel || ''));
+        const follow = nodes(render({ subscribed }).tree).find(node => /^Segueix |^Deixa de seguir /.test(node.props.accessibilityLabel || ''));
         assert.equal(follow.props.accessibilityRole, 'button');
         assert(follow.props.style.minHeight >= 44);
         assert.equal(follow.props.style.backgroundColor, subscribed ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.08)');
@@ -257,13 +257,13 @@ test('Google and troBar sources stay separate and authentication/review errors a
     assert(nodes(render({ showGoogleRating: true }).tree).some(node => node.type === 'GoogleRatingSection' && node.props.enabled === true));
     assert(text(guest.tree).includes('Ressenyes de troBar'));
     const signedIn = nodes(render().tree);
-    assert(signedIn.some(node => node.props.accessibilityLabel === 'Escriure una ressenya a troBar'));
+    assert(signedIn.some(node => node.props.accessibilityLabel === 'Escriu una ressenya a troBar'));
     const owner = render({ owner: true });
     assert(text(owner.tree).includes('No pots ressenyar el teu propi bar'));
-    assert(!nodes(owner.tree).some(node => node.props.accessibilityLabel === 'Escriure una ressenya a troBar'));
+    assert(!nodes(owner.tree).some(node => node.props.accessibilityLabel === 'Escriu una ressenya a troBar'));
     const failed = render({ reviewError: 'Permission denied' });
     assert(text(failed.tree).includes('Permission denied'));
-    assert(text(failed.tree).includes('Reintentar les ressenyes de troBar'));
+    assert(text(failed.tree).includes('Torna a carregar les ressenyes de troBar'));
     assert(!text(failed.tree).includes('Encara no hi ha ressenyes'));
     assert(!nodes(render({ embedded: true }).tree).some(node => node.type === 'Modal'), 'the draggable sheet embeds the profile rather than opening another modal');
 });

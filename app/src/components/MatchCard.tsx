@@ -124,7 +124,7 @@ function MatchCard({ match, onPress, compact = false, mapSurface = false, grana 
     // The provider may supply verified tie metadata; never infer it from one score.
     const legLabel = match.knockoutLeg === 1 ? 'Anada' : match.knockoutLeg === 2 ? 'Tornada' : undefined;
     const knockoutLabel = match.knockoutOutcome === 'advanced' ? 'Classificat' : match.knockoutOutcome === 'eliminated' ? 'Eliminat' : undefined;
-    const filterLabel = `${isFilter ? 'Treure' : 'Aplicar'} filtre: ${home.name} - ${away.name}, ${women ? 'femení' : 'masculí'}${legLabel ? `, ${legLabel}` : ''}${resultLabel ? `, ${resultLabel} del Barça` : ''}${knockoutLabel ? `, ${knockoutLabel}: Barça` : ''}`;
+    const filterLabel = `${isFilter ? 'Treu' : 'Aplica'} filtre: ${home.name} - ${away.name}, ${women ? 'femení' : 'masculí'}${legLabel ? `, ${legLabel}` : ''}${resultLabel ? `, ${resultLabel} del Barça` : ''}${knockoutLabel ? `, ${knockoutLabel}: Barça` : ''}`;
     const switchAccessibility = onSwitchMatch ? {
         accessibilityHint: Platform.OS === 'web' ? 'Prem les fletxes amunt o avall per canviar de partit' : 'Arrossega amunt o avall per canviar de partit',
         accessibilityActions: [{ name: 'increment', label: 'Partit següent' }, { name: 'decrement', label: 'Partit anterior' }],
@@ -196,7 +196,7 @@ function MatchCard({ match, onPress, compact = false, mapSurface = false, grana 
             {compact && showDismiss && onDismissFilter && <View style={styles.meta}>
                 <View style={styles.competition} />
                 {compact && showDismiss && onDismissFilter && (
-                    <TouchableOpacity activeOpacity={mapSurface ? 0.8 : undefined} accessibilityRole="button" accessibilityLabel="Treure filtre de partit" style={styles.iconButton} onPress={event => { event.stopPropagation(); onDismissFilter(); }}>
+                    <TouchableOpacity activeOpacity={mapSurface ? 0.8 : undefined} accessibilityRole="button" accessibilityLabel="Treu el filtre de partit" style={styles.iconButton} onPress={event => { event.stopPropagation(); onDismissFilter(); }}>
                         {mapSurface ? <AppIcon name="x" size={18} strokeWidth={2} color={textColor} /> : <Feather name="x" size={18} color={textColor} />}
                     </TouchableOpacity>
                 )}
@@ -208,7 +208,7 @@ function MatchCard({ match, onPress, compact = false, mapSurface = false, grana 
             ) : teams}
             {!compact && canFind && (
                 <TouchableOpacity onPress={onPress} accessibilityRole="button" style={styles.action} activeOpacity={0.75}>
-                    <Text style={[styles.actionText, { color: '#FFFFFF' }]}>Trobar bars</Text>
+                    <Text style={[styles.actionText, { color: '#FFFFFF' }]}>Troba bars</Text>
                 </TouchableOpacity>
             )}
         </>

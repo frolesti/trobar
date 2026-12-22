@@ -18,6 +18,7 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../app/sr
             openURL: async url => { calls.push(url); if (url.endsWith('broken')) throw Error('Link unavailable'); },
         } };
         if (name.endsWith('AppText')) return { __esModule: true, default: 'Text' };
+        if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
         if (name.endsWith('editorialTheme')) return { EDITORIAL: { ink: '#29121c', fontRegular: 'Barlow_400Regular' } };
         throw Error(name);
     },
@@ -109,6 +110,8 @@ test('provider credits appear only in an active search dropdown; clearing the qu
     assert.equal(nodes(bar).find(node => node.type === moduleStub.exports.default), undefined);
     assert.equal(renderDropdown(), null);
     context.searchFocused = true;
+    assert.equal(renderDropdown(), null, 'focus is not a started search, even with text entered');
+    context.locationSearchState = 'ready';
     const credit = nodes(renderDropdown()).find(node => node.type === moduleStub.exports.default);
     assert(credit, 'credits must be inside the open search results');
     assert.equal(credit.props.style.position, undefined);
@@ -129,7 +132,7 @@ test('provider credits appear only in an active search dropdown; clearing the qu
     assert.equal(noProviderCredit.props.venues.length, 0);
     assert.equal(noProviderCredit.props.googleDetails, false);
     assert.equal(noProviderCredit.props.osmGeocoding, false, 'unrelated providers are not credited for an empty suggestion state');
-    nodes(bar).find(node => node.props.accessibilityLabel === 'Esborrar la cerca').props.onPress();
+    nodes(bar).find(node => node.props.accessibilityLabel === 'Esborra la cerca').props.onPress();
     assert.equal(context.searchQuery, '');
     assert.equal(gpsCalls, 0);
     assert.equal(focusCalls, 1);

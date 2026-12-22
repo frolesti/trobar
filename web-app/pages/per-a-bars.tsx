@@ -27,7 +27,7 @@ export default function PerABars() {
             </p>
             <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
               <Link href="/registra-bar" className="btn-slab">Registra el teu local</Link>
-              <a href="#preus" className="btn-ghost">Veure plans</a>
+              <a href="#preus" className="btn-ghost">Mira els plans</a>
             </div>
           </div>
         </section>

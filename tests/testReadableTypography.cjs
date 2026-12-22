@@ -35,7 +35,7 @@ test('visible app text styles do not fall below 14px', () => {
     assert.deepEqual(violations, [], `Small app text needs an explicit, reviewed exception:\n${violations.join('\n')}`);
 });
 
-test('app and web share only Barlow, Barlow Condensed and Monofett as text families', () => {
+test('app and web share the body, sports and logo families while web adds its editorial heading family', () => {
     const app = fs.readFileSync(path.join(root, 'App.tsx'), 'utf8');
     const theme = fs.readFileSync(path.join(appRoot, 'theme', 'editorialTheme.ts'), 'utf8');
     const legacy = fs.readFileSync(path.join(appRoot, 'screens', 'Map', 'MapScreen.styles.ts'), 'utf8');
@@ -47,5 +47,5 @@ test('app and web share only Barlow, Barlow Condensed and Monofett as text famil
     assert.match(theme, /fontSport:\s*'BarlowCondensed_700Bold'/);
     assert.match(theme, /fontDisplay:\s*'Monofett'/);
     const faces = Array.from(web.matchAll(/@font-face\s*\{[^}]*font-family:\s*'([^']+)'/gs), match => match[1]);
-    assert.deepEqual([...new Set(faces)].sort(), ['Barlow', 'Barlow Condensed', 'Monofett']);
+    assert.deepEqual([...new Set(faces)].sort(), ['Barlow', 'Barlow Condensed', 'Fraunces', 'Monofett']);
 });

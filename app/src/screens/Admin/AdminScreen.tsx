@@ -122,7 +122,7 @@ export default function AdminScreen() {
     return <SafeAreaView style={styles.page}>
         {isFocused && <StatusBar style="light" />}
         <View style={styles.header}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tornar enrere" style={styles.back} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Profile')}><AppIcon name="arrow-back" size={22} color="#FFFFFF" /></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Torna enrere" style={styles.back} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Profile')}><AppIcon name="arrow-back" size={22} color="#FFFFFF" /></TouchableOpacity>
             <Text accessibilityRole="header" style={styles.title}>Administració</Text><View style={styles.back} />
         </View>
         {authLoading ? <ActivityIndicator color="#FFFFFF" /> : !allowed ? <Text style={styles.content}>No tens permisos per accedir a aquesta pàgina.</Text> : <>
@@ -130,27 +130,27 @@ export default function AdminScreen() {
                 {(['reports', 'bars'] as const).map(value => <TouchableOpacity key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value, disabled: saving }} disabled={saving} onPress={() => setTab(value)} style={[styles.tab, tab === value && styles.activeTab]}><Text style={styles.title}>{value === 'reports' ? 'Avisos' : 'Locals'}</Text></TouchableOpacity>)}
             </View>
             <ScrollView contentContainerStyle={styles.content}>
-                {button('Actualitzar', () => { void load(); }, true, loading)}
+                {button('Actualitza', () => { void load(); }, true, loading)}
                 {!!error && <UserNotice tone="error" message={error} />}
                 {opening && <ActivityIndicator color="#FFFFFF" accessibilityLabel="Carregant el local" />}
                 {tab === 'reports' ? reports.map(report => <View key={report.id} style={styles.card}>
                     <Text accessibilityRole="header" style={styles.title}>{report.subject}</Text>
                     <Text style={styles.muted}>{report.date}</Text><Text selectable style={styles.text}>{report.message}</Text>
-                    {!!report.barId && button('Revisar el local', () => { void openBar(report.barId!); }, true)}
-                </View>) : bars.map(bar => <TouchableOpacity key={bar.id} accessibilityRole="button" accessibilityLabel={`${bar.name}. ${bar.hidden ? 'Ocult' : 'Visible'}. Revisar local`} onPress={() => { void openBar(bar.id); }} style={styles.card}>
+                    {!!report.barId && button('Revisa el local', () => { void openBar(report.barId!); }, true)}
+                </View>) : bars.map(bar => <TouchableOpacity key={bar.id} accessibilityRole="button" accessibilityLabel={`${bar.name}. ${bar.hidden ? 'Ocult' : 'Visible'}. Revisa el local`} onPress={() => { void openBar(bar.id); }} style={styles.card}>
                     <Text style={styles.title}>{bar.name}</Text>{!!bar.address && <Text style={styles.muted}>{bar.address}</Text>}
                     <Text style={styles.text}>{bar.hidden ? 'Ocult' : 'Visible'}</Text>
                 </TouchableOpacity>)}
                 {!loading && !error && !(tab === 'reports' ? reports.length : bars.length) && <Text style={styles.text}>{tab === 'reports' ? 'No hi ha avisos.' : 'No hi ha locals.'}</Text>}
                 {loading && <ActivityIndicator color="#FFFFFF" accessibilityLabel="Carregant" />}
-                {!!cursor && button('Carregar-ne més', () => { void load(true); }, true, loading)}
+                {!!cursor && button('Carrega’n més', () => { void load(true); }, true, loading)}
             </ScrollView>
             <Modal visible={!!selected} transparent animationType="none" onRequestClose={close}>
                 <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                     <View accessibilityViewIsModal aria-modal style={styles.dialog}>
                         <View style={styles.dialogHeader}>
                             <Text accessibilityRole="header" style={[styles.title, { flex: 1 }]}>{selected?.name}</Text>
-                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tancar sense desar" accessibilityState={{ disabled: saving }} disabled={saving} onPress={close} style={[styles.back, saving && { opacity: 0.5 }]}>
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tanca sense desar" accessibilityState={{ disabled: saving }} disabled={saving} onPress={close} style={[styles.back, saving && { opacity: 0.5 }]}>
                                 <AppIcon name="x" size={22} color="#FFFFFF" />
                             </TouchableOpacity>
                         </View>
@@ -160,9 +160,9 @@ export default function AdminScreen() {
                             <Text style={styles.label}>Motiu</Text>
                             <TextInput surface="dark" accessibilityLabel="Motiu de la moderació" accessibilityHint={reasonError || 'De 5 a 500 caràcters.'} aria-invalid={!!reasonError} aria-describedby={reasonError ? 'moderation-reason-error' : undefined} value={reason} onChangeText={value => { setReason(value); setReasonError(''); }} maxLength={500} multiline editable={!saving} style={styles.input} placeholder="Explica el motiu del canvi" placeholderTextColor={EDITORIAL.onBackgroundMuted} />
                             {!!reasonError && <Text nativeID="moderation-reason-error" accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{reasonError}</Text>}
-                            {saving ? <ActivityIndicator color="#FFFFFF" /> : button(selected?.hidden ? 'Restaurar el local' : 'Ocultar el local', () => { void save(); })}
+                            {saving ? <ActivityIndicator color="#FFFFFF" /> : button(selected?.hidden ? 'Restaura el local' : 'Oculta el local', () => { void save(); })}
                             <Text accessibilityRole="header" style={styles.title}>Historial</Text>
-                            {historyLoading ? <ActivityIndicator color="#FFFFFF" /> : historyError ? <><UserNotice tone="error" message={historyError} />{button('Reintentar', () => { if (selected) void loadHistory(selected.id); }, true)}</> : history.length ? history.map(event => <View key={event.id} style={styles.event}><Text style={styles.label}>{event.hidden ? 'Ocultat' : 'Restaurat'} · {event.date}</Text><Text style={styles.text}>{event.reason}</Text></View>) : <Text style={styles.muted}>No hi ha canvis de moderació.</Text>}
+                            {historyLoading ? <ActivityIndicator color="#FFFFFF" /> : historyError ? <><UserNotice tone="error" message={historyError} />{button('Torna-ho a provar', () => { if (selected) void loadHistory(selected.id); }, true)}</> : history.length ? history.map(event => <View key={event.id} style={styles.event}><Text style={styles.label}>{event.hidden ? 'Ocultat' : 'Restaurat'} · {event.date}</Text><Text style={styles.text}>{event.reason}</Text></View>) : <Text style={styles.muted}>No hi ha canvis de moderació.</Text>}
                             {history.length === 20 && <Text style={styles.muted}>Es mostren els últims 20 canvis.</Text>}
                         </ScrollView>
                     </View>

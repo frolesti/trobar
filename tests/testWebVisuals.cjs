@@ -74,10 +74,41 @@ test('download section explains the invitation-based TestFlight flow', () => {
   const main = Home().props.children.find(child => child?.type === 'main');
   const html = renderToStaticMarkup(main);
   const download = html.match(/<section id="descarrega"[\s\S]*?<\/section>/)[0];
-  assert.match(download, /https:\/\/apps\.apple\.com\/app\/testflight\/id899247664/);
+  assert.match(download, /href="https:\/\/apps\.apple\.com\/app\/testflight\/id899247664"[^>]*>Descarrega TestFlight a l’App Store<\/a>/);
   assert.match(download, /correu d’invitació/);
   assert.match(download, /mailto:suport@trobar\.cat/);
   assert.doesNotMatch(download, /testflight\.apple\.com\/join\//);
+});
+
+test('homepage headings do not repeat introductory section labels', () => {
+  const Home = loadSource(path.join(webRoot, 'pages', 'index.tsx')).default;
+  const main = Home().props.children.find(child => child?.type === 'main');
+  const html = renderToStaticMarkup(main);
+  assert.doesNotMatch(html, /class="eyebrow"/);
+  assert.match(html, /Tres passos/);
+  assert.match(html, /L’app de troBar/);
+});
+
+test('footer groups navigable contact links and shows one copyright line', () => {
+  const Footer = loadComponent('Footer').default;
+  const html = renderToStaticMarkup(webRequire('react').createElement(Footer));
+  assert.equal((html.match(/Tots els drets reservats/g) || []).length, 1);
+  assert.equal((html.match(/class="footer-contact-icon"/g) || []).length, 6);
+  assert.equal((html.match(/aria-hidden="true"/g) || []).length >= 6, true);
+  for (const destination of ['mailto:hola@trobar.cat', 'https://www.instagram.com/trobarapp/', '/contacte']) {
+    assert.equal(html.split(`href="${destination}"`).length - 1, 2);
+  }
+  assert.match(html, /<h2 class="footer-heading">Producte<\/h2>/);
+  assert.match(html, /<h2 class="footer-heading">Contacte<\/h2>/);
+  assert.match(html, /<h2 class="footer-heading">Legal<\/h2>/);
+});
+
+test('text selection uses contrasting brand colors on light and dark surfaces', () => {
+  const css = fs.readFileSync(path.join(webRoot, 'styles', 'globals.css'), 'utf8');
+  const homeCss = fs.readFileSync(path.join(webRoot, 'styles', 'Home.module.css'), 'utf8');
+  assert.match(css, /::selection\s*\{\s*background:\s*var\(--brand-grana\);\s*color:\s*var\(--brand-cream\)/);
+  assert.match(css, /\.site-footer ::selection\s*\{[^}]*background:\s*var\(--brand-cream\);[^}]*color:\s*var\(--brand-grana\)/);
+  assert.match(homeCss, /\.community ::selection[\s\S]*?background:\s*var\(--brand-cream\);\s*color:\s*var\(--brand-grana\)/);
 });
 
 test('all background videos keep playback attributes and a real poster when playback is unavailable', () => {
@@ -103,23 +134,27 @@ test('header combines the mascot head with the wordmark', () => {
   assert.match(html, /aria-label="troBar — inici"/);
   assert.match(html, /class="site-header-brand"/);
   assert.match(html, /src="\/assets\/logos\/mascot-head-cream\.svg"/);
-  assert.match(html, /src="\/assets\/logos\/wordmark-cream\.svg"/);
+  assert.match(html, /src="\/assets\/logos\/wordmark-circle-cream\.svg"/);
   assert.match(html, /width="36" height="36"/);
   assert.doesNotMatch(html, /scale\(1\.42\)/);
   const head = html.indexOf('class="site-header-head"');
-  const wordmark = html.indexOf('src="/assets/logos/wordmark-cream.svg"');
+  const wordmark = html.indexOf('src="/assets/logos/wordmark-circle-cream.svg"');
   assert.ok(head >= 0 && wordmark > head);
   const footer = loadComponent('Footer').default;
   const footerHtml = renderToStaticMarkup(webRequire('react').createElement(footer));
   assert.match(footerHtml, /class="site-footer-head"[^>]+width="48" height="48"/);
-  assert.match(footerHtml, /src="\/assets\/logos\/wordmark-cream\.svg" width="120"/);
+  assert.match(footerHtml, /src="\/assets\/logos\/wordmark-circle-cream\.svg" width="120"/);
   const css = fs.readFileSync(path.join(webRoot, 'styles', 'globals.css'), 'utf8');
+  const circularWordmark = fs.readFileSync(path.join(webRoot, '..', 'assets', 'web', 'logos', 'wordmark-circle-cream.svg'), 'utf8');
+  assert.match(circularWordmark, /height="150" viewBox="0 0 280 150"/);
+  assert.equal((circularWordmark.match(/<g transform="translate\(/g) || []).length, 6);
   assert.match(css, /\.site-header-brand\s*\{[^}]*flex-direction:\s*column;[^}]*gap:\s*0;/);
-  assert.match(css, /\.site-header-brand > img:not\(\.site-header-head\)\s*\{[^}]*width:\s*86px;[^}]*margin-top:\s*-9px;/);
+  assert.match(css, /\.site-header-brand > img:not\(\.site-header-head\)\s*\{[^}]*width:\s*86px;[^}]*margin-top:\s*-15px;/);
   assert.match(css, /\.footer-brand-lockup\s*\{\s*width:\s*120px;[^}]*margin-bottom:\s*12px;/);
-  assert.match(css, /\.site-footer-head\s*\{\s*display:\s*block;[^}]*width:\s*48px;[^}]*height:\s*48px;[^}]*margin:\s*0 auto -12px;/);
+  assert.match(css, /\.site-footer-head\s*\{\s*display:\s*block;[^}]*width:\s*48px;[^}]*height:\s*48px;[^}]*margin:\s*0 auto -21px;/);
+  assert.match(css, /mascot-flight-wordmark\s*\{[^}]*mask:\s*url\('\/assets\/logos\/wordmark-circle-cream\.svg'\)/);
   assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.site-header-brand > \.site-header-head\s*\{\s*width:\s*28px;\s*height:\s*28px;/);
-  assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.site-header-brand > img:not\(\.site-header-head\)\s*\{\s*width:\s*66px;\s*margin-top:\s*-9px;/);
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.site-header-brand > img:not\(\.site-header-head\)\s*\{\s*width:\s*66px;\s*margin-top:\s*-12px;/);
 });
 
 test('pricing keeps common benefits and signup outside the changing price panel', () => {

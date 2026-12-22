@@ -94,7 +94,7 @@ function profileHarness() {
     return {
         render, writes, actions,
         field: label => find(node => node.type === 'TextInput' && node.props.accessibilityLabel === label),
-        retry: () => find(node => node.props.accessibilityLabel === 'Reintentar desar el perfil'),
+        retry: () => find(node => node.props.accessibilityLabel === 'Torna a desar el perfil'),
         find, text: () => text(render()),
         rejectSave: value => { rejectSave = value; },
         pauseSaves: () => { let release; pendingWrite = new Promise(resolve => { release = resolve; }); return () => { pendingWrite = null; release(); }; },
@@ -182,7 +182,7 @@ test('inline settings have no sliding container, notification demo or invented v
     assert.doesNotMatch(source, /<Modal|<ScrollView|Animated\.|Provar notificació|v1\.3\.0|@frolesti/);
     assert.match(source, /Constants\.expoConfig\?\.version/);
     assert.match(source, /styles\.logoutButton/);
-    assert.match(source, /Eliminar el compte/);
+    assert.match(source, /Elimina el compte/);
     assert.doesNotMatch(source, /Aplicació de mapes|chooseMapApp|Legal i suport/);
     assert.match(source, /@react-native-community\/slider/);
     assert.match(source, /onSlidingComplete=/);
@@ -202,7 +202,7 @@ test('inline settings have no sliding container, notification demo or invented v
     const styles = fs.readFileSync(path.join(__dirname, '../app/src/screens/Profile/SettingsModal.styles.ts'), 'utf8');
     assert.match(styles, /logoutButton: \{[^}]*alignSelf: 'center'/);
     assert.match(styles, /footer: \{ marginTop: 8, paddingTop: 8/);
-    assert(source.indexOf('Eliminar el compte</Text>') < source.indexOf('testID="profile-footer"'));
+    assert(source.indexOf('Elimina el compte</Text>') < source.indexOf('testID="profile-footer"'));
     assert.match(source, /navigation\.navigate\('Contact'\)/);
     assert.doesNotMatch(source, /mailto:/);
 });

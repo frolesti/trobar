@@ -140,9 +140,9 @@ test('merchant overview exposes real match and review data, focused shortcuts an
     nodes(tree, node => node.props.testID === 'bar-management-edit')[0].props.onPress();
     const buttonFor = label => nodes(tree, node => node.type === 'TouchableOpacity'
         && nodes(node, child => child.type === 'Text' && child.props.children === label).length)[0];
-    buttonFor('Veure com queda').props.onPress();
+    buttonFor('Mira com queda').props.onPress();
     buttonFor('Serveis i ambient').props.onPress();
-    nodes(tree, node => node.props.accessibilityLabel === 'Veure el meu bar al mapa')[0].props.onPress();
+    nodes(tree, node => node.props.accessibilityLabel === 'Mira el meu bar al mapa')[0].props.onPress();
     assert.deepEqual(calls, ['matches', 'edit', 'preview:true', 'amenities', 'guard', 'Map']);
     const text = nodes(tree, node => node.type === 'Text').map(node => node.props.children).join(' ');
     assert(text.includes('4.5 de 5 · 12 ressenyes de troBar'));
@@ -246,7 +246,7 @@ test('owner map action opens the real shared map, without a placeholder or owner
     owner.props.onProfile();
     owner.props.onSettings();
     assert.deepEqual(JSON.parse(JSON.stringify(ownerCalls)), [['BarDashboard', { tab: 'profile' }], ['BarDashboard', { tab: 'settings' }]]);
-    const profileButton = buttonByAttribute(map, 'accessibilityLabel', 'Obrir el perfil');
+    const profileButton = buttonByAttribute(map, 'accessibilityLabel', 'Obre el perfil');
     const attribute = profileButton.openingElement.attributes.properties.find(item => item.name?.getText(map) === 'onPress');
     for (const role of ['bar_owner', 'user']) {
         const navigations = [];
@@ -275,7 +275,7 @@ test('owner footer reuses standard compact legal links, preserves destinations a
     const links = nodes(tree, node => node.props.accessibilityRole === 'link');
     assert.equal(links.length, 3);
     for (const link of links) {
-        assert.equal(link.props.style.minHeight, 44);
+        assert.equal(link.props.style.minHeight, 48, 'owner legal links retain the shared comfortable touch target');
         link.props.onPress();
     }
     assert.deepEqual(routes, ['TermsOfService', 'PrivacyPolicy', 'Contact']);

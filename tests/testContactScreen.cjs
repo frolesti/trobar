@@ -90,12 +90,12 @@ test('contact offers sign-in for guests and validates fields and consent before 
     guest.button('Inicia sessió per contactar').props.onPress();
     assert.deepEqual(guest.calls, ['Login']);
     const ui = harness();
-    await ui.button('Enviar consulta').props.onPress();
+    await ui.button('Envia consulta').props.onPress();
     assert.equal(ui.calls.length, 0);
     assert(ui.text().includes('20 a 5.000'));
     ui.field('Assumpte').props.onChangeText('Assumpte vàlid');
     ui.field('Missatge').props.onChangeText('Un missatge vàlid amb més de vint caràcters.');
-    await ui.button('Enviar consulta').props.onPress();
+    await ui.button('Envia consulta').props.onPress();
     assert.equal(ui.consent().props['aria-invalid'], true);
     assert.match(ui.consent().props.accessibilityHint, /Cal acceptar/);
     assert.match(ui.announcements.at(-1), /Cal acceptar/);
@@ -106,20 +106,20 @@ test('contact offers sign-in for guests and validates fields and consent before 
 
 test('validation focuses the first invalid field, keeps consent feedback local and respects motion preferences', async () => {
     const ui = harness(true, undefined, false);
-    await ui.button('Enviar consulta').props.onPress();
+    await ui.button('Envia consulta').props.onPress();
     assert.deepEqual(ui.focused, ['Assumpte']);
     assert.equal(ui.animations.length, 0);
     ui.field('Assumpte').props.onChangeText('Una consulta');
-    await ui.button('Enviar consulta').props.onPress();
+    await ui.button('Envia consulta').props.onPress();
     assert.equal(ui.focused.at(-1), 'Missatge');
     ui.field('Missatge').props.onChangeText('Una consulta amb prou informació.');
-    await ui.button('Enviar consulta').props.onPress();
+    await ui.button('Envia consulta').props.onPress();
     assert.equal(ui.animations.length, 1);
     assert.equal(ui.animations[0].length, 5);
     assert.equal(ui.scrolled.length, 1);
     assert.equal(ui.consent().props['aria-invalid'], true, 'invalid consent persists across rendering');
     ui.motion(true);
-    await ui.button('Enviar consulta').props.onPress();
+    await ui.button('Envia consulta').props.onPress();
     assert.equal(ui.animations.length, 1, 'reduced motion disables the supplemental shake');
     assert.equal(ui.scrolled.at(-1).animated, false);
     assert.equal(ui.calls.length, 0);
@@ -127,7 +127,7 @@ test('validation focuses the first invalid field, keeps consent feedback local a
     assert.equal(ui.consent().props['aria-invalid'], false);
 });
 
-test('counter shares the input boundary and a changed report reason never silently truncates the draft', async () => {
+test('message boundary is enforced and a changed report reason never silently truncates the draft', async () => {
     const ui = harness(true, { id: 'bar-123', name: 'Bar del carrer' });
     const tree = ui.render();
     const frame = nodes(tree).find(node => node.type === 'View'
@@ -136,13 +136,13 @@ test('counter shares the input boundary and a changed report reason never silent
         && !nodes(node).some(child => child.props.accessibilityLabel === 'Assumpte'));
     assert(frame, 'count is contained by the same frame as the message only');
     ui.button('El local ha tancat').props.onPress();
-    const draft = 'x'.repeat(ui.field('Missatge').props.maxLength);
+    const draft = 'x'.repeat(ui.field('Missatge').props.maxLength + 1);
     ui.field('Missatge').props.onChangeText(draft);
     ui.button('L’adreça no és correcta').props.onPress();
     assert.equal(ui.field('Missatge').props.value, draft);
     assert(draft.length > ui.field('Missatge').props.maxLength);
     ui.consent().props.onPress();
-    await ui.button('Enviar avís').props.onPress();
+    await ui.button('Envia avís').props.onPress();
     assert.equal(ui.field('Missatge').props['aria-invalid'], true);
     assert.equal(ui.calls.length, 0);
     assert(!ui.text().includes('alice@example.test'));
@@ -152,14 +152,14 @@ test('failed contact preserves drafts and retry identity; edits obtain a new ide
     const ui = harness();
     fill(ui);
     ui.fail(true);
-    await ui.button('Enviar consulta').props.onPress();
+    await ui.button('Envia consulta').props.onPress();
     assert(ui.text().includes('No s’ha pogut enviar'));
     assert.equal(ui.field('Assumpte').props.value, '  No es veu un partit  ');
-    await ui.button('Enviar consulta').props.onPress();
+    await ui.button('Envia consulta').props.onPress();
     assert.equal(ui.calls[0].requestId, ui.calls[1].requestId);
     ui.field('Assumpte').props.onChangeText('Assumpte corregit');
     ui.fail(false);
-    await ui.button('Enviar consulta').props.onPress();
+    await ui.button('Envia consulta').props.onPress();
     assert.notEqual(ui.calls[2].requestId, ui.calls[1].requestId);
     assert(ui.text().includes('Consulta enviada'));
     assert(ui.text().includes(ui.calls[2].requestId));
@@ -170,7 +170,7 @@ test('contact blocks duplicate taps while sending and only confirms after backen
     const ui = harness();
     fill(ui);
     const resume = ui.pause();
-    const button = ui.button('Enviar consulta');
+    const button = ui.button('Envia consulta');
     const first = button.props.onPress();
     await button.props.onPress();
     assert.equal(ui.calls.length, 1);
@@ -182,18 +182,38 @@ test('contact blocks duplicate taps while sending and only confirms after backen
     assert(ui.text().includes('Consulta enviada'));
 });
 
-test('venue problem reports use the existing private support channel with exact venue and selected reason', async () => {
+test('venue problem reports keep the issue as subject and send only optional details as the message', async () => {
     const ui = harness(true, { id: 'bar-123', name: 'Bar del carrer' });
     assert(ui.text().includes('Informar d’un problema'));
     assert(ui.text().includes('Bar del carrer'));
-    ui.button('El local ha tancat').props.onPress();
+    ui.button('No es pot veure el Barça').props.onPress();
+    assert.equal(ui.field('Assumpte').props.value, 'No es pot veure el Barça');
+    assert.equal(ui.field('Assumpte').props.editable, false);
     ui.consent().props.onPress();
-    await ui.button('Enviar avís').props.onPress();
+    await ui.button('Envia avís').props.onPress();
     assert.equal(ui.calls.length, 1);
     assert.equal(ui.calls[0].kind, 'issue');
-    assert.match(ui.calls[0].message, /Identificador: bar-123/);
-    assert.match(ui.calls[0].message, /Motiu: El local ha tancat/);
+    assert.equal(ui.calls[0].barId, 'bar-123');
+    assert.equal(ui.calls[0].subject, 'No es pot veure el Barça');
+    assert.equal(ui.calls[0].message, '');
     assert(ui.text().includes('Avís enviat'));
+});
+
+test('venue report details remain optional and never include the issue or venue in the message body', async () => {
+    const ui = harness(true, { id: 'bar-123', name: 'Bar del carrer' });
+    ui.button('No es pot veure el Barça').props.onPress();
+    ui.field('Missatge').props.onChangeText('La pantalla del local no funciona.');
+    ui.consent().props.onPress();
+    await ui.button('Envia avís').props.onPress();
+    assert.deepEqual({
+        subject: ui.calls[0].subject,
+        message: ui.calls[0].message,
+        barId: ui.calls[0].barId,
+    }, {
+        subject: 'No es pot veure el Barça',
+        message: 'La pantalla del local no funciona.',
+        barId: 'bar-123',
+    });
 });
 
 test('privacy follows the submit action in both forms and can be opened without sending or losing the draft', () => {
@@ -202,7 +222,7 @@ test('privacy follows the submit action in both forms and can be opened without 
         ui.field('Missatge').props.onChangeText('Una explicació que encara no he enviat.');
         const controls = nodes(ui.render());
         const consent = controls.findIndex(node => node.props.accessibilityRole === 'checkbox');
-        const submit = controls.findIndex(node => node.props.onPress && text(node) === (bar ? 'Enviar avís' : 'Enviar consulta'));
+        const submit = controls.findIndex(node => node.props.onPress && text(node) === (bar ? 'Envia avís' : 'Envia consulta'));
         const privacy = controls.findIndex(node => node.props.accessibilityRole === 'link' && text(node) === 'Política de privacitat');
         assert(consent < submit && submit < privacy);
         controls[privacy].props.onPress();

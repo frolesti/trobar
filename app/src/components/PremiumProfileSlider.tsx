@@ -76,9 +76,9 @@ export default function PremiumProfileSlider({ name, onOpen, light = false, ...g
             hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel={`Obrir el perfil premium de ${name}`}
+            accessibilityLabel={`Obre el perfil premium de ${name}`}
             accessibilityHint="Arrossega cap amunt per desplegar la fitxa o cap avall per plegar-la"
-            accessibilityActions={[{ name: 'increment', label: 'Obrir el perfil complet' }, ...(gestures.onCollapse ? [{ name: 'decrement', label: 'Plegar el perfil' }] : [])]}
+            accessibilityActions={[{ name: 'increment', label: 'Obre el perfil complet' }, ...(gestures.onCollapse ? [{ name: 'decrement', label: 'Plega el perfil' }] : [])]}
             onAccessibilityAction={event => {
                 if (event.nativeEvent.actionName === 'increment') open();
                 if (event.nativeEvent.actionName === 'decrement') latestGestures.current.onCollapse?.();

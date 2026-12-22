@@ -32,7 +32,7 @@ Read `users/{uid}.preferences.notifications`:
 | `newBarNearby` | `false` | Requires literal true |
 | `barPromotions` | `false` | Requires literal true |
 
-Missing fields retain individual defaults. Match reminders and results honor `preferences.display.defaultCategory` (`all`, `masculino`, `femenino`). Nearby radius comes from `preferences.display.searchRadius`: `500`, `1000`, `2000`, `5000` metres, default `2000`; unsupported values fail closed. Favorite-team or followed-bar targeting is not inferred.
+Missing fields retain individual defaults. Match reminders and results honor `preferences.display.defaultCategory` (`all`, `masculino`, `femenino`). Nearby radius comes from `preferences.display.searchRadius`: `500`, `1000`, `2000`, `5000`, `10000` metres, default `2000`; unsupported values fail closed. Favorite-team or followed-bar targeting is not inferred.
 
 ### Devices And Consent
 

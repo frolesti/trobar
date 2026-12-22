@@ -122,6 +122,14 @@ test('competition switches reset rendered history and restore the load-previous 
         assert(button, `Missing filter ${label}`);
         button.props.onPress();
         await settle();
+        const categoryRow = elements(tree).find(node => node.props.testID === 'match-category-filters');
+        const competitionRow = elements(tree).find(node => node.props.testID === 'match-competition-filters');
+        assert(categoryRow && competitionRow);
+        assert(elements(tree).indexOf(categoryRow) < elements(tree).indexOf(competitionRow));
+        assert.equal(elements(categoryRow).filter(node => node.type === 'TouchableOpacity').length, 2);
+        const competitions = elements(competitionRow).filter(node => node.type === 'TouchableOpacity');
+        assert(competitions.length > 0);
+        assert(competitions.every(node => !node.props.style.borderWidth && node.props.style.minHeight >= 48));
     };
     const list = () => elements(tree).find(node => node.type === 'FlatList');
     const ids = () => Array.from(list().props.data).filter(item => !item.type).map(item => item.id);
@@ -160,7 +168,7 @@ test('competition switches reset rendered history and restore the load-previous 
     assert.equal(monthHeader.props.style.borderTopWidth, undefined);
     const seasonHeader = list().props.renderItem({ item: { type: 'season', season: '2069/2070' } });
     assert.equal(elements(seasonHeader).some(node => node.props.style?.height === 1), false);
-    assert.equal(list().props.ListHeaderComponent.props.accessibilityLabel, 'Carregar 10 partits anteriors');
+    assert.equal(list().props.ListHeaderComponent.props.accessibilityLabel, 'Carrega 10 partits anteriors');
     await pressCompetition('Champions');
     assert.deepEqual(ids(), ['cl-next', 'wcl-next']);
     championsUpcoming = false;

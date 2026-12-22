@@ -265,7 +265,7 @@ test('failed cleanup blocks account creation and offers a retry rather than rest
   h.prepare(1);
   await h.click('handleCreateAccount');
   assert.equal(h.calls.some(call => call[0] === 'create'), false);
-  assert.match(h.text(), /Tornar-ho a provar/);
+  assert.match(h.text(), /Torna-ho a provar/);
 });
 
 test('final confirmation verifies the draft then opens Stripe directly without a premature success screen', async () => {
@@ -422,7 +422,7 @@ test('Checkout failure after credential recovery offers one retry without loopin
   assert.equal(h.calls.filter(call => call[0] === 'createCheckoutSession').length, 1);
   assert.match(h.text(), /servei no està disponible/);
   assert.equal(h.elements(node => node.type === 'button' && node.props.onClick?.name === 'handleCheckout').length, 1);
-  const back = h.elements(node => node.type === 'button' && node.props['aria-label'] === 'Tornar a la subscripció')[0];
+  const back = h.elements(node => node.type === 'button' && node.props['aria-label'] === 'Torna a la subscripció')[0];
   back.props.onClick();
   h.render();
   assert.equal(h.slots[0], 5);
@@ -534,7 +534,7 @@ test('editable steps retain an accessible text back action without directional i
     h.prepare(step);
     assert.equal(h.elements(node => node.type === 'img' || node.type?.name === 'Logo').length, 0);
     assert.doesNotMatch(h.text(), /[←→↗]/);
-    const back = h.elements(node => node.type === 'button' && node.props['aria-label']?.startsWith('Tornar'));
+    const back = h.elements(node => node.type === 'button' && node.props['aria-label']?.startsWith('Torna'));
     assert.equal(back.length, 1);
     assert.equal(back[0].props.children, 'Enrere');
     assert.equal(back[0].props.style.minHeight, 44);
@@ -599,7 +599,7 @@ test('cancelled renewal explains that there is no future charge, and a missing d
   missing.prepare(6);
   await missing.settle();
   assert.match(missing.text(), /data de cobrament encara no està disponible/);
-  assert.equal(missing.elements(node => node.type === 'button' && node.props.children === 'Tornar a comprovar').length, 1);
+  assert.equal(missing.elements(node => node.type === 'button' && node.props.children === 'Torna a comprovar').length, 1);
 });
 
 test('paid subscriptions show the actual next renewal date using Barcelona time, not the former trial end', async () => {
@@ -623,10 +623,10 @@ test('the first arrow navigates browser history, with a fallback for direct entr
 test('arrows from subscription and business details go to the previous step and preserve inputs', () => {
   const h = formHarness();
   h.prepare(5, validDraft);
-  h.elements(node => node.type === 'button' && node.props['aria-label'] === 'Tornar a les dades del bar')[0].props.onClick();
+  h.elements(node => node.type === 'button' && node.props['aria-label'] === 'Torna a les dades del bar')[0].props.onClick();
   h.render();
   assert.equal(h.slots[0], 4);
-  h.elements(node => node.type === 'button' && node.props['aria-label'] === 'Tornar a la cerca del bar')[0].props.onClick();
+  h.elements(node => node.type === 'button' && node.props['aria-label'] === 'Torna a la cerca del bar')[0].props.onClick();
   h.render();
   assert.equal(h.slots[0], 3);
   assert.equal(h.slots[2].businessName, 'Bar Beta');

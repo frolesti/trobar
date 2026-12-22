@@ -215,13 +215,13 @@ test('friendly sample profiles retain local-only review and external-action safe
     assert(!text(tree).includes(demo.PREMIUM_DEMO_NOTICE));
     assert(text(tree).includes('Laia'));
     assert(!text(tree).includes('Real address'));
-    const social = nodes(tree).filter(node => /^Obrir (instagram|facebook|website)$/.test(node.props.accessibilityLabel || ''));
+    const social = nodes(tree).filter(node => /^Obre (instagram|facebook|website)$/.test(node.props.accessibilityLabel || ''));
     assert.equal(social.length, 3);
     for (const action of social) {
         assert.equal(action.props.accessibilityRole, 'button');
         action.props.onPress();
     }
-    const follow = nodes(tree).find(node => node.props.accessibilityLabel?.startsWith('Seguir '));
+    const follow = nodes(tree).find(node => node.props.accessibilityLabel?.startsWith('Segueix '));
     await follow.props.onPress();
     assert.equal(harness.calls.alerts.length, 4);
     assert(harness.calls.alerts.every(alert => alert.tone === 'info' && /encara no està disponible/.test(alert.message)));
@@ -230,8 +230,8 @@ test('friendly sample profiles retain local-only review and external-action safe
     assert.deepEqual(harness.calls.stats, []);
     assert.deepEqual(harness.calls.subscriptions, []);
     assert.deepEqual(harness.calls.writes, []);
-    assert(!nodes(tree).some(node => node.props.accessibilityLabel === 'Editar serveis del bar'));
-    assert(!text(tree).includes('Escriure'));
+    assert(!nodes(tree).some(node => node.props.accessibilityLabel === 'Edita els serveis del bar'));
+    assert(!text(tree).includes('Escriu'));
     const hoursToggle = nodes(tree).find(node => node.type === 'TouchableOpacity' && node.props.accessibilityState?.expanded === false);
     assert(hoursToggle, 'opening hours have an accessible toggle');
     hoursToggle.props.onPress();
@@ -281,12 +281,12 @@ test('real profiles retain external socials and review submission', async () => 
     const harness = modalHarness();
     const bar = { ...fixture('real'), isTestData: false, socialMedia: { instagram: 'actual-owner-handle' } };
     let tree = harness.render(bar);
-    nodes(tree).find(node => node.props.accessibilityLabel === 'Obrir instagram').props.onPress();
+    nodes(tree).find(node => node.props.accessibilityLabel === 'Obre instagram').props.onPress();
     assert.deepEqual(harness.calls.external, ['https://instagram.com/actual-owner-handle']);
     assert(!text(tree).includes(demo.PREMIUM_DEMO_NOTICE));
-    nodes(tree).find(node => node.type === 'TouchableOpacity' && text(node) === 'Escriure').props.onPress();
+    nodes(tree).find(node => node.type === 'TouchableOpacity' && text(node) === 'Escriu').props.onPress();
     tree = harness.render(bar);
-    await nodes(tree).find(node => node.type === 'TouchableOpacity' && text(node) === 'Publicar').props.onPress();
+    await nodes(tree).find(node => node.type === 'TouchableOpacity' && text(node) === 'Publica').props.onPress();
     assert.equal(harness.calls.writes[0][0], 'addReview');
     assert.equal(harness.calls.writes[0][1], 'real');
     assert(harness.calls.fetches.every(id => id === 'real'));

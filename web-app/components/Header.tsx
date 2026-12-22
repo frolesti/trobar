@@ -125,13 +125,13 @@ export default function Header() {
     }}>
       <Link href="/" aria-label="troBar — inici" className="site-header-brand">
         <img className="site-header-head" src="/assets/logos/mascot-head-cream.svg" width={36} height={36} alt="" aria-hidden="true" />
-        <Wordmark width={104} variant="cream" decorative />
+        <Wordmark width={104} variant="cream" circular decorative />
       </Link>
 
       <button
         type="button"
         className="site-header-burger"
-        aria-label={menuOpen ? 'Tancar menú' : 'Obrir menú'}
+        aria-label={menuOpen ? 'Tanca el menú' : 'Obre el menú'}
         aria-expanded={menuOpen}
         aria-controls="site-navigation"
         onClick={() => setMenuOpen(v => !v)}

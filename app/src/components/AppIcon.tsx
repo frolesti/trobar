@@ -22,7 +22,7 @@ interface AppIconProps extends Omit<ImageProps, 'source' | keyof TextProps>, Omi
     size?: number;
     color?: string;
     style?: ImageProps['style'];
-    /** Opt-in for map controls only; never changes text glyph weight or logos. */
+    /** Opt-in control geometry; never changes text glyph weight or logos. */
     strokeWidth?: number;
     /** First-line box that grows with font scaling, without stretching the icon. */
     inlineLineHeight?: number;

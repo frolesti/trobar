@@ -37,6 +37,8 @@ function harness(platform) {
       if (name.endsWith('editorialTheme')) return { EDITORIAL: { background: '#7a0033', brandCream: '#F4E6CC' } };
       if (name.endsWith('.gif')) return 'logo.gif';
       if (name.endsWith('wordmark-cream.png')) return 'wordmark.png';
+      if (name.endsWith('wordmark-circle-cream.png')) return 'circular-wordmark.png';
+      if (name.endsWith('mascot-head-cream.png')) return 'head.png';
       if (name.endsWith('.png')) return 'fallback.png';
       throw new Error(name);
     },
@@ -85,14 +87,16 @@ test('native branding waits for both fonts and actual GIF display, on every appe
     let tree = app.render({ visible: true, fontReady: false });
     assert.equal(tree.type, 'NativeView');
     assert.equal(tree.props.style.position, 'absolute');
-    assert.equal(nodes(tree, 'CachedImage').filter(node => node.props.source === 'wordmark.png').length, 0);
+    assert.equal(nodes(tree, 'CachedImage').filter(node => node.props.source === 'circular-wordmark.png').length, 0);
     nodes(tree, 'CachedImage')[0].props.onDisplay();
-    assert.equal(nodes(app.render({ visible: true, fontReady: false }), 'CachedImage').filter(node => node.props.source === 'wordmark.png').length, 0);
-    assert.equal(nodes(app.render(), 'CachedImage').filter(node => node.props.source === 'wordmark.png').length, 1);
+    assert.equal(nodes(app.render({ visible: true, fontReady: false }), 'CachedImage').filter(node => node.props.source === 'circular-wordmark.png').length, 0);
+    const wordmark = nodes(app.render(), 'CachedImage').find(node => node.props.source === 'circular-wordmark.png');
+    assert(wordmark);
+    assert.equal(wordmark.props.style.position, 'absolute');
     const previousDisplay = nodes(app.render(), 'CachedImage')[0].props.onDisplay;
     assert.equal(app.render({ visible: false }), null);
     previousDisplay();
-    assert.equal(nodes(app.render(), 'CachedImage').filter(node => node.props.source === 'wordmark.png').length, 0, 'a previous display event must not expose title-only branding on the next appearance');
+    assert.equal(nodes(app.render(), 'CachedImage').filter(node => node.props.source === 'circular-wordmark.png').length, 0, 'a previous display event must not expose title-only branding on the next appearance');
   }
 });
 
@@ -105,11 +109,23 @@ test('GIF failure is logged and a bundled fallback must display before the wordm
   failedImage.props.onDisplay();
   let tree = app.render();
   assert.equal(app.errors.length, 1);
-  assert.equal(nodes(tree, 'CachedImage').filter(node => node.props.source === 'wordmark.png').length, 0);
+  assert.equal(nodes(tree, 'CachedImage').filter(node => node.props.source === 'circular-wordmark.png').length, 0);
   assert.equal(nodes(tree, 'CachedImage')[0].props.source, 'fallback.png');
   assert.equal(nodes(tree, 'CachedImage')[0].props.tintColor, undefined);
   nodes(tree, 'CachedImage')[0].props.onDisplay();
-  assert.equal(nodes(app.render(), 'CachedImage').filter(node => node.props.source === 'wordmark.png').length, 1);
+  assert.equal(nodes(app.render(), 'CachedImage').filter(node => node.props.source === 'circular-wordmark.png').length, 1);
+});
+
+test('only iOS uses the head-only static fallback; the animated GIF remains unchanged', () => {
+  for (const [platform, expected] of [['ios', 'head.png'], ['android', 'fallback.png'], ['web', 'fallback.png']]) {
+    const app = harness(platform);
+    const initial = nodes(app.render(), 'CachedImage')[0];
+    assert.equal(initial.props.source, 'logo.gif');
+    initial.props.onError({ error: 'decode failed' });
+    const fallback = nodes(app.render(), 'CachedImage')[0];
+    assert.equal(fallback.props.source, expected);
+    assert.equal(fallback.props.accessibilityLabel, 'Logo de troBar');
+  }
 });
 
 test('bootstrap retains one global splash through font loading and static HTML never reveals a title before its GIF', () => {

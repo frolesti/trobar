@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, TextStyle } from 'react-native';
 import { EDITORIAL } from '../../theme/editorialTheme';
 
 export default StyleSheet.create({
@@ -13,8 +13,9 @@ export default StyleSheet.create({
         fontFamily: EDITORIAL.fontBold,
         color: '#FFFFFF',
         letterSpacing: 0,
-        fontSize: 18,
-        marginBottom: 4,
+        fontSize: 20,
+        lineHeight: 28,
+        marginBottom: 8,
     },
 
     /* ── Fila de toggle / selector ── */
@@ -26,6 +27,7 @@ export default StyleSheet.create({
     },
     selectorRow: { flexDirection: 'row', alignItems: 'center', paddingTop: 12, paddingBottom: 4 },
     rowLast: {},
+    rowExpanded: { flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
     rowLeft: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -34,6 +36,7 @@ export default StyleSheet.create({
     },
     rowTextGroup: {
         flex: 1,
+        minWidth: 0,
     },
     rowTitle: {
         fontFamily: EDITORIAL.fontBold,
@@ -43,8 +46,8 @@ export default StyleSheet.create({
     },
     rowSubtitle: {
         fontFamily: EDITORIAL.fontRegular,
-        fontSize: 14,
-        lineHeight: 20,
+        fontSize: 16,
+        lineHeight: 24,
         color: '#F0CDD9',
         marginTop: 2,
     },
@@ -63,12 +66,13 @@ export default StyleSheet.create({
         maxWidth: '100%',
         flexGrow: 1,
         alignItems: 'center',
-        paddingHorizontal: 14,
-        paddingVertical: 7,
-        minHeight: 44,
+        paddingHorizontal: 8,
+        paddingVertical: 8,
+        minHeight: 48,
         justifyContent: 'center',
         borderRadius: 4,
-        borderWidth: 1,
+        // Chromium can quantize 2 authored CSS px below 2 at fractional zoom.
+        borderWidth: Platform.OS === 'web' ? 3 : 2,
         borderColor: EDITORIAL.controlOnBackground,
         backgroundColor: 'transparent',
     },
@@ -84,7 +88,8 @@ export default StyleSheet.create({
         maxWidth: '100%',
         textAlign: 'center',
         fontFamily: EDITORIAL.fontRegular,
-        fontSize: 14,
+        fontSize: 16,
+        lineHeight: 24,
         color: '#FFFFFF',
         letterSpacing: 0,
     },
@@ -109,25 +114,34 @@ export default StyleSheet.create({
     },
 
     accountSection: { paddingTop: 24, paddingBottom: 8 },
-    logoutButton: { minHeight: 44, alignSelf: 'center', paddingHorizontal: 16, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-    logoutText: { color: '#FFFFFF', fontFamily: EDITORIAL.fontBold, fontSize: 16 },
-    deleteButton: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 12, marginTop: 4 },
-    deleteText: { color: '#FFD2D9', fontFamily: EDITORIAL.fontRegular, fontSize: 14, textDecorationLine: 'underline' },
+    logoutButton: { minHeight: 48, maxWidth: '100%', alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 8, borderRadius: EDITORIAL.radius.sm, borderWidth: Platform.OS === 'web' ? 3 : 2, borderColor: EDITORIAL.controlOnBackground, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    logoutText: { color: '#FFFFFF', fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 24, flexShrink: 1, textAlign: 'center' },
+    deleteButton: { minHeight: 48, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, marginTop: 4 },
+    deleteText: {
+        color: '#FFD2D9', fontFamily: EDITORIAL.fontRegular, fontSize: 16, lineHeight: 24, textAlign: 'center', textDecorationLine: 'underline',
+        ...Platform.select({ web: { textDecorationThickness: 2, textUnderlineOffset: '0.3em', textDecorationSkipInk: 'auto', overflow: 'visible' } as TextStyle }),
+    },
     radiusControl: { paddingTop: 4, paddingBottom: 8 },
-    radiusValue: { color: '#FFFFFF', fontFamily: EDITORIAL.fontBold, fontSize: 18, textAlign: 'right' },
+    radiusValue: { color: '#FFFFFF', fontFamily: EDITORIAL.fontBold, fontSize: 18, lineHeight: 28, textAlign: 'right' },
     radiusSlider: { width: '100%', height: 48 },
     radiusLimits: { flexDirection: 'row', justifyContent: 'space-between' },
     footer: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.16)' },
     footerLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 12, rowGap: 0 },
-    footerLink: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-    footerText: { color: '#F0CDD9', fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20, textDecorationLine: 'underline' },
+    footerLink: { minHeight: 48, maxWidth: '100%', justifyContent: 'center', alignItems: 'center', paddingVertical: 8 },
+    footerText: {
+        color: '#F0CDD9', fontFamily: EDITORIAL.fontRegular, fontSize: 16, lineHeight: 24, textAlign: 'center', textDecorationLine: 'underline',
+        ...Platform.select({ web: { textDecorationThickness: 2, textUnderlineOffset: '0.3em', textDecorationSkipInk: 'auto', overflow: 'visible' } as TextStyle }),
+    },
     versionText: {
         fontFamily: EDITORIAL.fontRegular,
         textAlign: 'center',
-        fontSize: 14,
+        fontSize: 16,
+        lineHeight: 24,
         color: '#F0CDD9',
         letterSpacing: 0,
         marginTop: 0,
         marginBottom: 0,
     },
+    availability: { color: '#F0CDD9', fontFamily: EDITORIAL.fontRegular, fontSize: 16, lineHeight: 24, marginBottom: 8 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
 });

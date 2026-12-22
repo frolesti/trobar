@@ -52,7 +52,7 @@ function service() {
         documents: value => { docs = value; }, response: value => { response = value; },
     };
 }
-test('moderation inbox keeps legacy report links, bounded pagination and rejects malformed records', async () => {
+test('moderation inbox reads structured bar ids and legacy links with bounded pagination', async () => {
     const { api, calls, Timestamp, documents } = service();
     assert.equal(api.reportBarId('Local: Un local\nIdentificador: bar-123\nMotiu: El local ha tancat\n\n'), 'bar-123');
     assert.equal(api.reportBarId('Identificador: ../private'), undefined);
@@ -63,6 +63,10 @@ test('moderation inbox keeps legacy report links, bounded pagination and rejects
     assert.equal(page.cursor, null);
     assert.equal('email' in page.items[0], false);
     assert.deepEqual(calls[0].at(-1), ['limit', 30]);
+    documents([{ id: 'structured-report', data: () => ({ subject: 'No es pot veure el Barça', message: '', barId: 'bar-123', createdAt: new Timestamp() }) }]);
+    const structured = await api.listModerationReports();
+    assert.equal(structured.items[0].barId, 'bar-123');
+    assert.equal(structured.items[0].message, '');
     documents(Array.from({ length: 30 }, (_, index) => ({ id: String(index), data: () => ({ name: `Bar ${index}`, moderationHidden: index === 1 }) })));
     const bars = await api.listModerationBars();
     assert.equal(bars.items[1].hidden, true);

@@ -98,10 +98,10 @@ export default function AuthActionPage() {
               onChange={event => setConfirmation(event.target.value)} />
             <label className={styles.toggle}><input type="checkbox" checked={showPassword}
               onChange={event => setShowPassword(event.target.checked)} /> Mostra les contrasenyes</label>
-            <button type="submit" disabled={submitting}>{submitting ? 'Desant…' : 'Desar la contrasenya'}</button>
+            <button type="submit" disabled={submitting}>{submitting ? 'Desant…' : 'Desa la contrasenya'}</button>
           </form>}
-          {!loading && action?.kind === 'verified' && <a className={styles.primaryLink} href="/registra-bar">Continuar amb el registre</a>}
-          {!loading && <a className={styles.back} href="trobar://login">Obrir l’app de troBar</a>}
+          {!loading && action?.kind === 'verified' && <a className={styles.primaryLink} href="/registra-bar">Continua amb el registre</a>}
+          {!loading && <a className={styles.back} href="trobar://login">Obre l’app de troBar</a>}
         </div>
         <footer className={styles.footer}>El teu equip. El teu bar. <a href="/">troBar</a></footer>
       </section>

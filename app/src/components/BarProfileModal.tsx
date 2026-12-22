@@ -329,7 +329,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                     onPress={onClose}
                     testID="premium-profile-close"
                     accessibilityRole="button"
-                    accessibilityLabel="Tancar les dades del bar"
+                    accessibilityLabel="Tanca les dades del bar"
                     style={{
                         position: 'absolute', top: embedded ? -20 : 8, right: 8, zIndex: 10,
                         width: 44, height: 44,
@@ -377,7 +377,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                     onPress={handleToggleSubscription}
                                     disabled={togglingSubscription}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`${isSubscribed ? 'Deixar de seguir' : 'Seguir'} ${displayName}`}
+                                    accessibilityLabel={`${isSubscribed ? 'Deixa de seguir' : 'Segueix'} ${displayName}`}
                                     accessibilityState={{ busy: togglingSubscription, disabled: togglingSubscription, selected: isSubscribed }}
                                     style={{
                                         flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
@@ -394,7 +394,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                         fontSize: embedded ? 14 : 13, lineHeight: embedded ? 20 : 18, fontFamily: EDITORIAL.fontBold,
                                         color: P.text,
                                     }}>
-                                        {togglingSubscription ? 'Desant…' : isSubscribed ? 'Deixar de seguir' : 'Seguir el bar'}
+                                        {togglingSubscription ? 'Desant…' : isSubscribed ? 'Deixa de seguir' : 'Segueix el bar'}
                                     </Text>
                                 </TouchableOpacity>
                             )}
@@ -451,7 +451,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                 onPress={() => Linking.openURL(`tel:${pd.phoneNumber}`)}
                                 style={infoRowStyle}
                                 accessibilityRole="link"
-                                accessibilityLabel={`Trucar al ${pd.phoneNumber}`}
+                                accessibilityLabel={`Truca al ${pd.phoneNumber}`}
                             >
                                 <Text style={infoTextStyle}>{pd.phoneNumber}</Text>
                             </TouchableOpacity>
@@ -463,7 +463,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                 onPress={() => Linking.openURL(pd.websiteUri!)}
                                 style={infoRowStyle}
                                 accessibilityRole="link"
-                                accessibilityLabel={`Obrir el web de ${displayName}`}
+                                accessibilityLabel={`Obre el web de ${displayName}`}
                             >
                                 <Text numberOfLines={1} style={[infoTextStyle, { flex: 1 }]}>
                                     {pd.websiteUri.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
@@ -492,7 +492,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                             }}
                                             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                                             accessibilityRole="button"
-                                            accessibilityLabel="Editar serveis del bar"
+                                            accessibilityLabel="Edita els serveis del bar"
                                         >
                                             <AppIcon name="edit-2" size={16} color={P.accent} />
                                         </TouchableOpacity>
@@ -554,7 +554,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                                 activeOpacity={0.7}
                                             >
                                                 <Text style={{ fontSize: 14, fontFamily: EDITORIAL.fontRegular, fontWeight: '700', color: P.buttonText }}>
-                                                    {savingAmenities ? 'Desant…' : 'Desar'}
+                                                    {savingAmenities ? 'Desant…' : 'Desa'}
                                                 </Text>
                                             </TouchableOpacity>
                                             <TouchableOpacity
@@ -720,7 +720,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                             }}
                                             activeOpacity={0.7}
                                             accessibilityRole={isDemo ? 'button' : 'link'}
-                                            accessibilityLabel={`Obrir ${key}`}
+                                            accessibilityLabel={`Obre ${key}`}
                                         >
                                             {config.family === 'mci' ? (
                                                 <AppIcon name={config.icon as any} size={24} color={P.text} />
@@ -757,14 +757,14 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                 <TouchableOpacity
                                     onPress={() => setShowReviewForm(true)}
                                     accessibilityRole="button"
-                                    accessibilityLabel="Escriure una ressenya a troBar"
+                                    accessibilityLabel="Escriu una ressenya a troBar"
                                     style={{
                                         flexDirection: 'row', alignItems: 'center',
                                         backgroundColor: P.accent, minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6,
                                         borderRadius: 8,
                                     }}
                                 >
-                                    <Text style={{ fontSize: 14, color: P.buttonText, fontFamily: EDITORIAL.fontBold }}>Escriure</Text>
+                                    <Text style={{ fontSize: 14, color: P.buttonText, fontFamily: EDITORIAL.fontBold }}>Escriu</Text>
                                 </TouchableOpacity>
                             )}
                         </View>
@@ -787,7 +787,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                             <View style={{ marginBottom: 12, gap: 8 }}>
                                 <UserNotice tone="error" message={reviewsError} />
                                 <TouchableOpacity onPress={loadReviews} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
-                                    <Text style={{ color: P.text, fontFamily: EDITORIAL.fontBold, textDecorationLine: 'underline' }}>Reintentar les ressenyes de troBar</Text>
+                                    <Text style={{ color: P.text, fontFamily: EDITORIAL.fontBold, textDecorationLine: 'underline' }}>Torna a carregar les ressenyes de troBar</Text>
                                 </TouchableOpacity>
                             </View>
                         )}
@@ -838,12 +838,12 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                         onPress={() => { setShowReviewForm(false); setNewComment(''); setNewRating(5); }}
                                         style={{ paddingHorizontal: 16, paddingVertical: 8 }}
                                     >
-                                        <Text style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14 }}>Cancel·lar</Text>
+                                        <Text style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14 }}>Cancel·la</Text>
                                     </TouchableOpacity>
                                     <TouchableOpacity
                                         onPress={handleSubmitReview}
                                         accessibilityRole="button"
-                                        accessibilityLabel={isDemo ? 'Desar la ressenya en aquest dispositiu' : 'Publicar la ressenya a troBar'}
+                                        accessibilityLabel={isDemo ? 'Desa la ressenya en aquest dispositiu' : 'Publica la ressenya a troBar'}
                                         accessibilityState={{ busy: submittingReview }}
                                         disabled={submittingReview || newRating === 0}
                                         style={{
@@ -853,7 +853,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                         }}
                                     >
                                         <Text style={{ color: P.buttonText, fontWeight: 'bold', fontFamily: EDITORIAL.fontRegular, fontSize: 14 }}>
-                                            {submittingReview ? 'Enviant...' : isDemo ? 'Desar' : 'Publicar'}
+                                            {submittingReview ? 'Enviant...' : isDemo ? 'Desa' : 'Publica'}
                                         </Text>
                                     </TouchableOpacity>
                                 </View>
@@ -897,7 +897,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                                     onPress={() => handleDeleteReview(review.id)}
                                                     style={{ padding: 6 }}
                                                     accessibilityRole="button"
-                                                    accessibilityLabel="Eliminar la meva ressenya"
+                                                    accessibilityLabel="Elimina la meva ressenya"
                                                 >
                                                     <AppIcon name="trash-2" size={14} color={P.textMuted} />
                                                 </TouchableOpacity>

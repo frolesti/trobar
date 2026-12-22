@@ -57,6 +57,13 @@ export default StyleSheet.create({
         height: 116,
         tintColor: BRAND_CREAM,
     },
+    circularLogo: {
+        width: 88,
+        height: 88,
+        borderRadius: 44,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.25)',
+    },
     eyebrow: {
         fontSize: 14,
         color: GRANA,
@@ -78,6 +85,11 @@ export default StyleSheet.create({
         height: 60,
         marginTop: -6,
         tintColor: BRAND_CREAM,
+    },
+    circularWordmark: {
+        width: 110,
+        height: 59,
+        marginTop: -25,
     },
     subtitle: {
         alignSelf: 'stretch',

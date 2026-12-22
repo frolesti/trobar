@@ -7,6 +7,7 @@ const thumb = '<path d="M7 10v11H3V10zM7 10l5-8c3 0 3 4 2 7h5a2 2 0 0 1 2 2l-2 8
 const circle = '<circle cx="12" cy="12" r="9"/>';
 export const MAP_CONTROL_SHAPES: Record<string, string> = {
     x: '<path d="m6 6 12 12M6 18 18 6"/>',
+    check: '<path d="m4 12 5 5L20 6"/>',
     search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
     'map-pin': '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
     clock: circle + '<path d="M12 6v6l4 2"/>',

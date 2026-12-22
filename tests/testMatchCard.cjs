@@ -104,7 +104,7 @@ test('a calendar-only stack omits filter actions and retains an accessible match
     const Card = loadCard('MatchCard', { ...React, memo: component => component, useState: initial => [initial, () => {}] });
     const content = Card(card.props);
     function descendants(node) { return Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : []; }
-    assert(!descendants(content).some(node => /Aplicar filtre|Treure filtre/.test(node.props.accessibilityLabel || '')));
+    assert(!descendants(content).some(node => /Aplica filtre|Treu filtre/.test(node.props.accessibilityLabel || '')));
 });
 
 test('Supercopa keeps its own name and semifinal label instead of the Copa del Rey logo', () => {
@@ -146,7 +146,7 @@ test('result has exactly one competition logo between the goals and no duplicate
     assert(!html.includes('>La Liga<'));
     assert(!html.includes('>Primera Division<'));
     assert(!html.includes('>Final<'));
-    assert(!html.includes('Trobar bars'));
+    assert(!html.includes('Troba bars'));
     assert(!html.includes('>Masculí<'));
     assert(!html.includes('>Femení<'));
     assert.match(html, /aria-label="Barcelona - Getafe, masculí, Victòria del Barça"/);
@@ -194,10 +194,10 @@ test('find bars only appears for eligible upcoming fixtures, not finished or pos
     const Card = loadCard();
     const match = { id: 'future', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10'), league: '1', status: 'scheduled' };
     const render = (hasBroadcast, status = 'scheduled') => renderToStaticMarkup(React.createElement(Card, { match: { ...match, status }, hasBroadcast, onPress: () => {}, grana: true }));
-    assert(render(true).includes('Trobar bars'));
-    assert(!render(false).includes('Trobar bars'));
-    assert(!render(true, 'finished').includes('Trobar bars'));
-    assert(!render(true, 'postponed').includes('Trobar bars'));
+    assert(render(true).includes('Troba bars'));
+    assert(!render(false).includes('Troba bars'));
+    assert(!render(true, 'finished').includes('Troba bars'));
+    assert(!render(true, 'postponed').includes('Troba bars'));
 });
 
 test('match cards preserve grana category colors and accessible category names without visible gender labels', () => {
@@ -235,7 +235,7 @@ test('map cards expose category and switching actions on their actual filter con
     let switches = 0, filters = 0;
     const tree = Card({ match, compact: true, showCategory: false, onToggleFilter: () => filters++, onSwitchMatch: () => switches++ });
     function descendants(node) { return Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : []; }
-    const controls = descendants(tree).filter(node => node.props.accessibilityLabel?.startsWith('Aplicar filtre'));
+    const controls = descendants(tree).filter(node => node.props.accessibilityLabel?.startsWith('Aplica filtre'));
     assert.equal(controls.length, 2);
     for (const control of controls) {
         assert.match(control.props.accessibilityLabel, /femení/);
@@ -259,7 +259,7 @@ test('map cards expose category and switching actions on their actual filter con
         for (const isFilter of [false, true]) {
             const nodes = descendants(Card({ match: { ...match, category }, compact: true, mapSurface: true, isFilter, onToggleFilter() {} }));
             assert(!nodes.some(node => typeof node.props.children === 'string' && /Femení|Masculí|Filtre actiu/.test(node.props.children)));
-            const control = nodes.find(node => node.props.accessibilityLabel?.startsWith(isFilter ? 'Treure filtre' : 'Aplicar filtre'));
+            const control = nodes.find(node => node.props.accessibilityLabel?.startsWith(isFilter ? 'Treu filtre' : 'Aplica filtre'));
             assert.match(control.props.accessibilityLabel, new RegExp(label));
             assert.equal(control.props.accessibilityState.selected, isFilter);
             assert.equal(control.props['aria-pressed'], isFilter);
@@ -375,7 +375,7 @@ test('knockout labels retain accessible context on compact and list cards', () =
     const match = { id: 'tie', homeTeam: 'FC Barcelona', awayTeam: 'Opponent', date: new Date('2026-01-01'), status: 'finished', homeScore: 3, awayScore: 0, knockoutLeg: 2, knockoutOutcome: 'advanced' };
     const descendants = node => Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : [];
     const compact = descendants(Card({ match, compact: true, onToggleFilter() {} }));
-    assert(compact.some(node => /Aplicar filtre:.*Tornada.*Victòria del Barça.*Classificat: Barça/.test(node.props.accessibilityLabel || '')));
+    assert(compact.some(node => /Aplica filtre:.*Tornada.*Victòria del Barça.*Classificat: Barça/.test(node.props.accessibilityLabel || '')));
     const list = descendants(Card({ match }));
     assert(list.some(node => /FC Barcelona - Opponent, masculí, Tornada/.test(node.props.accessibilityLabel || '')));
     assert(list.some(node => /Victòria del Barça.*Classificat: Barça/.test(node.props.accessibilityLabel || '')));
@@ -481,10 +481,10 @@ test('compact card taps only toggle the match filter and have no separate action
     } });
     const elements = node => Array.isArray(node) ? node.flatMap(elements) : node?.props ? [node, ...elements(node.props.children)] : [];
     const controls = elements(tree).filter(node => node.props.onPress);
-    controls.find(node => node.props.accessibilityLabel.startsWith('Aplicar filtre')).props.onPress();
+    controls.find(node => node.props.accessibilityLabel.startsWith('Aplica filtre')).props.onPress();
     assert.equal(filters, 1);
     assert.equal(switches, 0);
-    assert(!renderToStaticMarkup(React.createElement(Card, { compact: true, onToggleFilter() {}, match: { id: 'future', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10') } })).includes('Trobar bars'));
+    assert(!renderToStaticMarkup(React.createElement(Card, { compact: true, onToggleFilter() {}, match: { id: 'future', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10') } })).includes('Troba bars'));
 });
 
 test('map stack keeps its gesture and accessible switch independent of filter taps', () => {
@@ -495,7 +495,7 @@ test('map stack keeps its gesture and accessible switch independent of filter ta
     assert.equal((html.match(/>Chelsea</g) || []).length, 1, 'the alternative has one representation, not a preview plus a second card');
     assert.equal((html.match(/>Getafe</g) || []).length, 1);
     assert(html.includes('data-background="#F4E6CC"'));
-    assert(!html.includes('Trobar bars'));
+    assert(!html.includes('Troba bars'));
     assert(!html.includes('>Masculí<'));
     assert(!html.includes('>Femení<'));
     assert(!html.includes('Filtre actiu'));

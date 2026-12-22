@@ -445,13 +445,8 @@ const MatchesScreen = ({ navigation }: Props) => {
                     <AppIcon name="arrow-forward" size={22} color={MATCHES_COLORS.text} />
                 </TouchableOpacity>
             </View>
-            <View ref={categoriesTarget} collapsable={false} style={{ height: 54, backgroundColor: MATCHES_COLORS.header }}>
-                <ScrollView 
-                    horizontal 
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ paddingHorizontal: 16, alignItems: 'center', gap: 8 }}
-                    style={{ flex: 1 }}
-                >
+            <View ref={categoriesTarget} collapsable={false} style={{ backgroundColor: MATCHES_COLORS.header }}>
+                <View testID="match-category-filters" style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingVertical: 3, gap: 8 }}>
                     {/* Pestanyes de categoria */}
                     {(['MASCULI', 'FEMENI'] as const).map((tab) => (
                          <TouchableOpacity 
@@ -472,12 +467,13 @@ const MatchesScreen = ({ navigation }: Props) => {
                                 paddingHorizontal: 14,
                                 borderRadius: 8,
                                 backgroundColor: tab === 'MASCULI' ? EDITORIAL.masculine : EDITORIAL.feminine,
-                                borderWidth: 1,
-                                borderColor: filter === tab ? MATCHES_COLORS.text : MATCHES_COLORS.line,
+                                borderWidth: 2,
+                                borderColor: filter === tab ? MATCHES_COLORS.text : EDITORIAL.controlOnBackground,
                                 flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
                             }}
                             hitSlop={{ top: 2, bottom: 2 }}
                         >
+                            {filter === tab && <AppIcon name="check" size={16} strokeWidth={2} color={MATCHES_COLORS.text} />}
                             <Text style={{
                                 color: MATCHES_COLORS.text,
                                 fontFamily: filter === tab ? EDITORIAL.fontBold : EDITORIAL.fontRegular,
@@ -489,6 +485,13 @@ const MatchesScreen = ({ navigation }: Props) => {
                         </TouchableOpacity>
                     ))}
 
+                </View>
+                <ScrollView
+                    testID="match-competition-filters"
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ paddingHorizontal: 16, alignItems: 'center', gap: 8 }}
+                >
                     {/* Pestanyes de competició */}
                     {COMPETITION_FILTERS.map(c => {
                         return (
@@ -503,14 +506,12 @@ const MatchesScreen = ({ navigation }: Props) => {
                                     minHeight: 48, width: 48, alignItems: 'center', justifyContent: 'center',
                                     borderRadius: 8,
                                     backgroundColor: selectedComp === c.id ? MATCHES_COLORS.text : 'transparent',
-                                    borderWidth: 1,
-                                    borderColor: selectedComp === c.id ? MATCHES_COLORS.text : MATCHES_COLORS.line,
                                 }}
                                 hitSlop={{ top: 2, bottom: 2 }}
                             >
                                 {c.id === 'supercup'
-                                    ? <AppIcon name="trophy" size={24} color={selectedComp === c.id ? EDITORIAL.granaDeep : MATCHES_COLORS.text} />
-                                    : <Image source={filter === 'FEMENI' ? c.womenLogo : c.logo} style={{ width: 28, height: 28 }} contentFit="contain" tintColor={selectedComp === c.id ? EDITORIAL.granaDeep : MATCHES_COLORS.text} />}
+                                    ? <AppIcon name="trophy" size={30} strokeWidth={2} color={selectedComp === c.id ? EDITORIAL.granaDeep : MATCHES_COLORS.text} />
+                                    : <Image source={filter === 'FEMENI' ? c.womenLogo : c.logo} style={{ width: 34, height: 34 }} contentFit="contain" tintColor={selectedComp === c.id ? EDITORIAL.granaDeep : MATCHES_COLORS.text} />}
                             </TouchableOpacity>
                         );
                     })}
@@ -567,7 +568,7 @@ const MatchesScreen = ({ navigation }: Props) => {
                         <TouchableOpacity
                             onPress={handleRefresh}
                             disabled={isRefreshing || competitionLoading}
-                            accessibilityLabel="Carregar 10 partits anteriors"
+                            accessibilityLabel="Carrega 10 partits anteriors"
                             style={{
                                 alignSelf: 'center',
                                 width: 44,

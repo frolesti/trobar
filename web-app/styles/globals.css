@@ -129,7 +129,11 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 .split-grid--reverse .split-copy { grid-column: 1; grid-row: 1; }
 :focus-visible { outline: 2px solid var(--gold) !important; outline-offset: 4px; }
 
-::selection { background: var(--gold); color: var(--black); }
+::selection { background: var(--brand-grana); color: var(--brand-cream); }
+.site-header ::selection, .site-footer ::selection {
+  background: var(--brand-cream);
+  color: var(--brand-grana);
+}
 
 .registration-form {
   scroll-margin-top: 110px;
@@ -366,7 +370,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 .site-header-brand > img:not(.site-header-head) {
   width: 86px;
   height: auto;
-  margin-top: -9px;
+  margin-top: -15px;
 }
 .site-header-brand[data-footer-visible="true"] > img { opacity: 0; }
 .site-header-brand:focus-visible > img { opacity: 1; }
@@ -378,7 +382,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   display: block;
   width: 48px;
   height: 48px;
-  margin: 0 auto -12px;
+  margin: 0 auto -21px;
 }
 .footer-brand-lockup[data-in-transit="true"] > img { opacity: 0; }
 .mascot-flight {
@@ -399,8 +403,8 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   mask: url('/assets/logos/mascot-head-cream.svg') center / contain no-repeat;
 }
 .mascot-flight-wordmark {
-  -webkit-mask: url('/assets/logos/wordmark-cream.svg') center / contain no-repeat;
-  mask: url('/assets/logos/wordmark-cream.svg') center / contain no-repeat;
+  -webkit-mask: url('/assets/logos/wordmark-circle-cream.svg') center / contain no-repeat;
+  mask: url('/assets/logos/wordmark-circle-cream.svg') center / contain no-repeat;
 }
 .mascot-flight[hidden] { display: none; }
 .site-header-lockup {
@@ -581,7 +585,7 @@ ul.legal li::before {
   }
   .site-header-brand > img:not(.site-header-head) {
     width: 66px;
-    margin-top: -9px;
+    margin-top: -12px;
   }
 
   .site-header-burger {

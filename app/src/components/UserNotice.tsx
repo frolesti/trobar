@@ -31,11 +31,11 @@ export default function UserNotice({ message, tone = 'info', title, onDismiss, a
                 {(title || tone === 'error') && <Text style={[styles.title, compact && styles.centered, light && styles.lightText]}>{sanitizeUserMessage(title || 'No ho hem pogut completar')}</Text>}
                 <Text style={[styles.message, compact && styles.centered, light && styles.lightText]}>{sanitizeUserMessage(message)}</Text>
                 {action && <TouchableOpacity onPress={action.onPress} accessibilityRole="button" style={[styles.action, compact && styles.fullAction, light && styles.lightAction]}>
-                    <Text style={[styles.actionText, styles.centered, light && styles.lightText]}>{sanitizeUserMessage(action.label, 'Continuar')}</Text>
+                    <Text style={[styles.actionText, styles.centered, light && styles.lightText]}>{sanitizeUserMessage(action.label, 'Continua')}</Text>
                 </TouchableOpacity>}
             </View>
             {onDismiss && (
-                <TouchableOpacity onPress={onDismiss} accessibilityRole="button" accessibilityLabel="Tancar avís" style={[styles.close, compact && styles.compactClose]}>
+                <TouchableOpacity onPress={onDismiss} accessibilityRole="button" accessibilityLabel="Tanca l’avís" style={[styles.close, compact && styles.compactClose]}>
                     <Feather name="x" size={18} color={light ? EDITORIAL.granaDeep : '#F4E6CC'} />
                 </TouchableOpacity>
             )}

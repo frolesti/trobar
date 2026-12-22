@@ -37,8 +37,10 @@ export async function getModerationBar(id: string): Promise<ModerationBar> {
 export async function listModerationReports(cursor?: ModerationCursor | null): Promise<ModerationPage<ModerationReport>> {
     const snapshot = await getDocs(query(collection(db, 'contactMessages'), orderBy('createdAt', 'desc'), ...(cursor ? [startAfter(cursor)] : []), limit(PAGE_SIZE)));
     const items = snapshot.docs.map(record => {
-        const data = record.data(), message = requiredText(data.message);
-        return { id: record.id, subject: requiredText(data.subject), message, date: dateText(data.createdAt), barId: reportBarId(message) };
+        const data = record.data();
+        const message = typeof data.barId === 'string' && typeof data.message === 'string' ? data.message : requiredText(data.message);
+        const barId = typeof data.barId === 'string' ? data.barId : reportBarId(message);
+        return { id: record.id, subject: requiredText(data.subject), message, date: dateText(data.createdAt), ...(barId ? { barId } : {}) };
     });
     return { items, cursor: snapshot.size === PAGE_SIZE ? snapshot.docs[snapshot.size - 1] : null };
 }

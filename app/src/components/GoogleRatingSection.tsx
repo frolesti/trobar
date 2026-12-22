@@ -31,7 +31,7 @@ export default function GoogleRatingSection({ enabled, placeDetails, isDemo }: P
             </Text>
             {mapsUri && (
                 <TouchableOpacity onPress={openMaps} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
-                    <Text style={{ color: EDITORIAL.onBackground, textDecorationLine: 'underline' }}>Veure el local a Google Maps</Text>
+                    <Text style={{ color: EDITORIAL.onBackground, textDecorationLine: 'underline' }}>Mira el local a Google Maps</Text>
                 </TouchableOpacity>
             )}
         </View>

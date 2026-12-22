@@ -838,7 +838,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
     const canSubmit = !existingAccount || existingAccount === 'password'
     return (
       <div ref={cardRef} className="contact-form-card registration-form" style={cardStyle}>
-        {backButton(handleBackToPage, 'Tornar a la pàgina anterior')}
+        {backButton(handleBackToPage, 'Torna a la pàgina anterior')}
         <div style={{ textAlign: 'center', marginBottom: 36, paddingTop: 4 }}>
           <h2 style={{ margin: '0 0 6px', fontSize: 24, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
             Crea el teu compte
@@ -850,7 +850,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
         <p className="registration-field-guide">Els camps amb * són obligatoris.</p>
         {!authReady && (!status
           ? <p role="status">Preparant el registre…</p>
-          : <button type="button" onClick={() => { setStatus(null); setAuthAttempt(value => value + 1) }} style={buttonSecondary}>Tornar-ho a provar</button>)}
+          : <button type="button" onClick={() => { setStatus(null); setAuthAttempt(value => value + 1) }} style={buttonSecondary}>Torna-ho a provar</button>)}
 
         <div style={{ display: 'grid', gap: 14 }}>
           <label style={labelStyle}>
@@ -937,7 +937,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
-                aria-label={showPassword ? 'Amagar contrasenya' : 'Mostrar contrasenya'}
+                aria-label={showPassword ? 'Amaga la contrasenya' : 'Mostra la contrasenya'}
               >
                 {showPassword ? (
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1029,7 +1029,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
             cursor: loading || !canSubmit || !authReady ? 'not-allowed' : 'pointer',
           }}
         >
-          {loading ? 'Connectant…' : 'Continuar'}
+          {loading ? 'Connectant…' : 'Continua'}
         </button>
         {statusMessage}
         {progressBar}
@@ -1041,7 +1041,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
   if (step === 2) {
     return (
       <div ref={cardRef} className="registration-form" style={cardStyle}>
-        {backButton(handleBackToAccount, 'Tornar al compte')}
+        {backButton(handleBackToAccount, 'Torna al compte')}
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <h2 style={{ margin: 0, fontSize: 24, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
             Revisa el teu correu
@@ -1064,7 +1064,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
         <div style={{ textAlign: 'center', marginTop: 16 }}>
           {cooldown > 0 ? (
             <p style={{ color: 'var(--muted)', fontSize: 16 }}>
-              Reenviar en {cooldown}s
+              El correu es podrà tornar a enviar d’aquí a {cooldown}s
             </p>
           ) : (
             <button
@@ -1075,7 +1075,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
                 textDecoration: 'underline', fontFamily: 'inherit',
               }}
             >
-              Reenviar correu de verificació
+              Reenvia el correu de verificació
             </button>
           )}
         </div>
@@ -1090,7 +1090,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
   if (step === 3) {
     return (
       <div ref={cardRef} className="registration-form" style={{ ...cardStyle, maxWidth: 560 }}>
-        {backButton(handleBackToAccount, 'Tornar al compte')}
+        {backButton(handleBackToAccount, 'Torna al compte')}
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <h2 style={{ margin: 0, fontSize: 22, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
             Troba el teu bar
@@ -1167,7 +1167,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
             fontSize: 16,
           }}
         >
-          Introduir les dades manualment
+          Introdueix les dades manualment
         </button>
         {progressBar}
       </div>
@@ -1178,7 +1178,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
   if (step === 4) {
     return (
       <div ref={cardRef} className="registration-form" style={{ ...cardStyle, maxWidth: 600 }}>
-        {backButton(() => { setStep(3); setStatus(null); setFieldErrors({}) }, 'Tornar a la cerca del bar', searching || loading)}
+        {backButton(() => { setStep(3); setStatus(null); setFieldErrors({}) }, 'Torna a la cerca del bar', searching || loading)}
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <h2 style={{ margin: 0, fontSize: 22, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
             Dades del teu bar
@@ -1224,7 +1224,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
 
         <p style={{ ...labelStyle, marginTop: 20, marginBottom: 0 }}>Ubicació al mapa *</p>
         <button {...fieldProps('location')} type="button" onClick={handleLocateAddress} disabled={searching || loading} style={buttonSecondary}>
-          {searching ? 'Localitzant…' : state.location ? 'Tornar a localitzar l’adreça' : 'Localitza l’adreça al mapa'}
+          {searching ? 'Localitzant…' : state.location ? 'Torna a localitzar l’adreça' : 'Localitza l’adreça al mapa'}
         </button>
         {fieldError('location')}
         <p style={{ fontSize: 16, color: 'var(--muted)' }}>
@@ -1298,7 +1298,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
             disabled={searching || loading}
             style={{ ...buttonPrimary, flex: 2 }}
           >
-            Continuar: subscripció
+            Continua: subscripció
           </button>
         </div>
         {statusMessage}
@@ -1318,7 +1318,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
 
     return (
       <div ref={cardRef} className="registration-form" style={cardStyle}>
-        {backButton(() => { setStep(4); setStatus(null); setFieldErrors({}) }, 'Tornar a les dades del bar')}
+        {backButton(() => { setStep(4); setStatus(null); setFieldErrors({}) }, 'Torna a les dades del bar')}
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <h2 style={{ margin: 0, fontSize: 22, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
             Tria la facturació
@@ -1416,7 +1416,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
               cursor: loading ? 'wait' : 'pointer',
             }}
           >
-            {loading ? 'Obrint Stripe…' : 'Continuar a Stripe'}
+            {loading ? 'Obrint Stripe…' : 'Continua a Stripe'}
           </button>
         </div>
         {statusMessage}
@@ -1435,7 +1435,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
   return (
     <div ref={cardRef} className="registration-form registration-confirmation" style={cardStyle} aria-busy={loading || checkingSubscription}>
       {!subscription?.active && !checkingSubscription && !checkoutSucceeded &&
-        backButton(() => { setStep(5); setStatus(null); setFieldErrors({}) }, 'Tornar a la subscripció')}
+        backButton(() => { setStep(5); setStatus(null); setFieldErrors({}) }, 'Torna a la subscripció')}
       <div style={{ textAlign: 'center' }}>
         <h2 style={{ margin: 0, fontSize: 26, color: 'var(--brand-grana)', fontFamily: 'var(--font-editorial)' }}>
           {loading ? 'Obrint Stripe…' : checkingSubscription ? 'Confirmant…'
@@ -1467,7 +1467,7 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
               </>
             ) : (
               <p>La data de cobrament encara no està disponible.
-                {' '}<button type="button" onClick={() => setSubscriptionCheck(value => value + 1)} className="registration-inline-action">Tornar a comprovar</button>
+                {' '}<button type="button" onClick={() => setSubscriptionCheck(value => value + 1)} className="registration-inline-action">Torna a comprovar</button>
               </p>
             )}
           </div>
@@ -1477,11 +1477,11 @@ export default function ContactForm({ onOpenLegal, onStepChange }: ContactFormPr
             {subscription && (!subscription.status || ['canceled', 'incomplete_expired'].includes(subscription.status))
               && new URLSearchParams(window.location.search).get('checkout') !== 'success' ? (
                 <button onClick={handleCheckout} disabled={loading} style={buttonPrimary}>
-                  Continuar a Stripe
+                  Continua a Stripe
                 </button>
               ) : (
                 <button onClick={() => { setStatus(null); setSubscriptionCheck(value => value + 1) }} style={buttonSecondary}>
-                  Comprovar confirmació
+                  Comprova la confirmació
                 </button>
             )}
             {subscription?.status && !['canceled', 'incomplete_expired'].includes(subscription.status) && (

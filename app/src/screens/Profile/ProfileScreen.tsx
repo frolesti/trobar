@@ -197,7 +197,7 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.container}>
       {isFocused && <StatusBar style="light" />}
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Tornar enrere" {...(Platform.OS === 'web' ? { title: 'Tornar enrere' } : {})}>
+        <TouchableOpacity onPress={handleBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Torna enrere" {...(Platform.OS === 'web' ? { title: 'Torna enrere' } : {})}>
           <AppIcon name="arrow-back" size={22} color="#FFFFFF" />
         </TouchableOpacity>
         <Text accessibilityRole="header" style={styles.headerTitle}>Perfil</Text>
@@ -207,7 +207,7 @@ export default function ProfileScreen() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView ref={tutorialScroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
             <View style={styles.body}>
-              <TouchableOpacity ref={photoTarget} style={styles.avatarContainer} onPress={pickImage} disabled={isLoading || isSaving} accessibilityRole="button" accessibilityLabel="Canviar la foto de perfil" accessibilityState={{ busy: isLoading, disabled: isLoading || isSaving }} {...(Platform.OS === 'web' ? { title: 'Canviar la foto de perfil' } : {})}>
+              <TouchableOpacity ref={photoTarget} style={styles.avatarContainer} onPress={pickImage} disabled={isLoading || isSaving} accessibilityRole="button" accessibilityLabel="Canvia la foto de perfil" accessibilityState={{ busy: isLoading, disabled: isLoading || isSaving }} {...(Platform.OS === 'web' ? { title: 'Canvia la foto de perfil' } : {})}>
                 {avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarPlaceholder]}><AppIcon name="user" size={40} color="#FFFFFF" /></View>}
                 <View style={styles.changePhotoButton}>
                   {isLoading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <AppIcon name="camera" size={20} color="#FFFFFF" />}
@@ -223,7 +223,7 @@ export default function ProfileScreen() {
                 <Text selectable style={styles.value}>{user.email}</Text>
                 {(isSaving || !!saveStatus) && <View style={styles.saveStatusRow}>
                   {saveError ? <View style={{ flex: 1 }}><UserNotice tone="error" message={saveStatus} /></View> : <Text accessibilityLiveRegion="polite" style={styles.saveStatus}>{isSaving ? 'Desant...' : saveStatus}</Text>}
-                  {saveError && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reintentar desar el perfil" onPress={() => { void saveData(); }} style={styles.retryButton}><AppIcon name="refresh-cw" size={18} color="#FFFFFF" /></TouchableOpacity>}
+                  {saveError && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Torna a desar el perfil" onPress={() => { void saveData(); }} style={styles.retryButton}><AppIcon name="refresh-cw" size={18} color="#FFFFFF" /></TouchableOpacity>}
                 </View>}
               </View>
               <View onLayout={event => { settingsTop.current = event.nativeEvent.layout.y; }}>

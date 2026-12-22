@@ -87,7 +87,7 @@ export function nearbyEligible(user: RecordData, bar: RecordData, kind: 'newBarN
     const origin = coordinates(location);
     const target = coordinates(bar.location ?? bar);
     const radius = user.preferences?.display?.searchRadius ?? 2000;
-    if (!origin || !target || ![500, 1000, 2000, 5000].includes(radius)) return false;
+    if (!origin || !target || ![500, 1000, 2000, 5000, 10000].includes(radius)) return false;
     const radians = (degrees: number): number => degrees * Math.PI / 180;
     const latitudeDelta = radians(target.latitude - origin.latitude);
     const longitudeDelta = radians(target.longitude - origin.longitude);

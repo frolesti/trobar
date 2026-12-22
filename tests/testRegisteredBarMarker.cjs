@@ -171,7 +171,7 @@ test('discovered, free and premium profiles share the header and details templat
         assert.equal(card.text.includes('Com arribar-hi'), verified);
         if (!verified) {
             const primary = card.nodes.find(node => node.props?.accessibilityLabel === 'Sí, avisa tothom!');
-            const secondary = card.nodes.find(node => node.props?.accessibilityLabel === 'Tancar la fitxa de Bar del barri');
+            const secondary = card.nodes.find(node => node.props?.accessibilityLabel === 'Tanca la fitxa de Bar del barri');
             assert(primary && secondary);
             assert.equal(primary.props.style.backgroundColor, theme.granaDeep);
             primary.props.onPress();
@@ -201,7 +201,7 @@ test('premium summaries retain essential details without vertical scrolling and 
         assert.deepEqual(card.calls, []);
         if (expand) { assert.equal(expand.props.light, true); expand.props.onOpen(); assert.deepEqual(card.calls, ['expand']); }
         card.nodes.find(node => node.props?.accessibilityLabel === 'Com arribar a Bar del barri').props.onPress();
-        card.nodes.find(node => node.props?.accessibilityLabel === 'Tancar la fitxa de Bar del barri').props.onPress();
+        card.nodes.find(node => node.props?.accessibilityLabel === 'Tanca la fitxa de Bar del barri').props.onPress();
         assert.deepEqual(card.calls.slice(-2), ['navigate', 'close']);
         assert(!card.text.includes('Veure totes les dades'));
         assert.equal(card.text.includes('PREMIUM'), tier === 'premium');
@@ -281,7 +281,7 @@ test('both marker types use decoded 3D pins with bottom anchors', () => {
     assert.equal(scanned.props.tracksViewChanges, true, 'the image must load before its native snapshot freezes');
     assert.equal(scanned.props.children.props.style.width, 52);
     assert.equal(scanned.props.children.props.style.height, 52);
-    assert.equal(scanned.props.children.props.accessibilityLabel, 'Veure Zurito');
+    assert.equal(scanned.props.children.props.accessibilityLabel, 'Mira Zurito');
     assert.equal(scanned.props.stopPropagation, true);
     scanned.props.onPress({ stopPropagation() { stopped++; } });
     assert.equal(stopped, 1);

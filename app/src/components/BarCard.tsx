@@ -73,7 +73,7 @@ const BarCard: React.FC<BarCardProps> = ({
                     <TouchableOpacity
                         activeOpacity={0.8}
                         accessibilityRole="button"
-                        accessibilityLabel={`Tancar la fitxa de ${displayName}`}
+                        accessibilityLabel={`Tanca la fitxa de ${displayName}`}
                         disabled={isSubmitting}
                         onPress={close}
                         style={{ position: 'absolute', top: 0, right: 0, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}

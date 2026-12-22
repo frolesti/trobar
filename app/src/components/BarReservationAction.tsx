@@ -39,7 +39,7 @@ export default function BarReservationAction({ bar, matchId, demo = false, mapCa
                 activeOpacity={mapCard ? 0.8 : undefined}
                 testID="bar-reservation-button"
                 accessibilityRole="link"
-                accessibilityLabel={full ? 'Reserves tancades per a aquest partit' : 'Reservar al web del bar'}
+                accessibilityLabel={full ? 'Reserves tancades per a aquest partit' : 'Reserva al web del bar'}
                 accessibilityState={{ disabled: full }}
                 disabled={full}
                 onPress={openReservation}
@@ -56,7 +56,7 @@ export default function BarReservationAction({ bar, matchId, demo = false, mapCa
                 }}
             >
                 <Text style={{ flexShrink: 1, textAlign: 'center', color: full ? (mapCard ? EDITORIAL.inkMuted : EDITORIAL.onBackgroundMuted) : mapCard ? '#FFFFFF' : EDITORIAL.background, textDecorationLine: 'none', fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 22 }}>
-                    {full ? 'Reserves tancades' : 'Reservar'}
+                    {full ? 'Reserves tancades' : 'Reserva'}
                 </Text>
             </TouchableOpacity>}
         </View>

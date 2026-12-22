@@ -28,6 +28,7 @@ test('header uses the mascot head and preserves its accessible navigation', () =
   assert.equal(head.props.alt, '');
   assert.equal(wordmark.type, 'Wordmark');
   assert.equal(wordmark.props.variant, 'cream');
+  assert.equal(wordmark.props.circular, true);
   assert.equal(burger.props['aria-controls'], navigation.props.id);
   const svg = fs.readFileSync(path.resolve(__dirname, '..', 'assets', 'web', 'logos', 'brand-lockup-cream.svg'), 'utf8');
   assert.match(svg, /Monofett/);
@@ -52,10 +53,10 @@ test('complete brand follows the scroll, adapts to its surface and returns to th
     getBoundingClientRect: () => ({ left: 41, top: 10, bottom: 46, width: 36, height: 36 }),
   };
   const wordmark = {
-    getBoundingClientRect: () => ({ left: 16, top: 37, width: 86, height: 30 }),
+    getBoundingClientRect: () => ({ left: 16, top: 31, width: 86, height: 46 }),
   };
   const brand = {
-    dataset: {}, getBoundingClientRect: () => ({ left: 16, top: 10, width: 86, height: 57 }),
+    dataset: {}, getBoundingClientRect: () => ({ left: 16, top: 10, width: 86, height: 67 }),
     querySelector: () => wordmark,
   };
   const footerBrand = {
@@ -104,7 +105,7 @@ test('complete brand follows the scroll, adapts to its surface and returns to th
   assert.match(traveller.style.transform, /translate3d/);
   assert.equal(travellingHead.style.width, '36px');
   assert.equal(travellingWordmark.style.width, '86px');
-  assert.equal(travellingWordmark.style.marginTop, '-9px');
+  assert.equal(travellingWordmark.style.marginTop, '-15px');
   assert.equal(traveller.dataset.lightSurface, 'true');
   backgroundColor = 'rgb(122, 0, 51)';
   listeners.scroll(); scheduled();

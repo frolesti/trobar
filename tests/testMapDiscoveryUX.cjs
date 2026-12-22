@@ -339,7 +339,7 @@ test('one map mounts immediately with the original platform provider, without fo
     assert.equal(delay, null);
     assert(source.includes("useScreenLoading('MapScreen', false)"), 'a global opaque splash must not occlude native map rendering');
     assert(source.includes('collapsable={false}'));
-    assert(source.includes("label: 'Tornar-ho a provar'"));
+    assert(source.includes("label: 'Torna-ho a provar'"));
     for (const platform of ['ios', 'android', 'web']) {
         for (const role of ['bar_owner', 'user']) {
             const style = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 };
@@ -459,7 +459,7 @@ test('discovery renders one readable loading panel over the entire map, not a se
         for (const edge of ['top', 'bottom', 'left', 'right']) assert.equal(overlay.props.style[edge], 0);
         assert.equal(overlay.props.children, undefined, 'no loading popup or separate modal content');
         const action = tree.props.children[0].props.children.props.children;
-        assert.equal(action.props.accessibilityLabel, 'Cancel·lar la cerca');
+        assert.equal(action.props.accessibilityLabel, 'Cancel·la la cerca');
         assert(action.props.style.minHeight >= 48);
         action.props.onPress();
     }
@@ -467,14 +467,14 @@ test('discovery renders one readable loading panel over the entire map, not a se
     context.isScanning = false;
     const idle = context.render();
     assert.equal(idle.props.children[1], false);
-    assert.equal(textOf(idle).includes('Tornar a cercar en aquesta zona'), true);
+    assert.equal(textOf(idle).includes('Torna a cercar en aquesta zona'), true);
     context.canRepeatScan = false;
-    for (const [searchedRegions, expected] of [[[], 'Cercar bars'], [[{}], 'Amagar bars no registrats']]) {
+    for (const [searchedRegions, expected] of [[[], 'Cerca bars'], [[{}], 'Amaga bars no registrats']]) {
         context.searchedRegions = searchedRegions;
         assert.equal(context.render().props.children[0].props.children.props.children.props.accessibilityLabel, expected);
     }
     context.scanFailed = true;
-    assert.equal(context.render().props.children[0].props.children.props.children.props.accessibilityLabel, 'Tornar a cercar en aquesta zona');
+    assert.equal(context.render().props.children[0].props.children.props.children.props.accessibilityLabel, 'Torna a cercar en aquesta zona');
 });
 
 test('manual discovery shows the same results for partial coverage and retains actionable total-failure errors', async () => {
@@ -640,11 +640,15 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
     assert.equal(calls.filter(call => call[0] === 'report').length, 0, 'tutorial previews never register a real bar');
     const card = tree.find(node => node.type === 'BarCard');
     assert.equal(card.props.address, 'Major, Terrassa');
+    const measuredCard = tree.find(node => node.type === 'View' && typeof node.props.onLayout === 'function' && nodes(node).some(child => child.type === 'BarCard'));
+    measuredCard.props.onLayout({ nativeEvent: { layout: { height: 420 } } });
     card.props.onConfirm();
     assert.equal(calls.filter(call => call[0] === 'report').length, 0, 'first action only explains the consequence, never writes data');
     let confirmation = render().find(node => node.props.testID === 'bar-registration-confirmation');
     assert(confirmation);
-    const back = nodes(confirmation).find(node => node.type === 'TouchableOpacity' && node.props.accessibilityLabel === 'Tornar enrere');
+    assert.equal(confirmation.props.style.minHeight, 420, 'confirmation keeps the measured first step as its minimum and may grow');
+    assert.equal(confirmation.props.style.height, undefined);
+    const back = nodes(confirmation).find(node => node.type === 'TouchableOpacity' && node.props.accessibilityLabel === 'Torna enrere');
     assert.equal(back.props.style.width, 48);
     assert(nodes(back).some(node => node.type === 'Icon' && node.props.name === 'arrow-back'));
     back.props.onPress();
@@ -652,7 +656,7 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
     assert.equal(calls.filter(call => call[0] === 'report').length, 0);
     render().find(node => node.type === 'BarCard').props.onConfirm();
     confirmation = render().find(node => node.props.testID === 'bar-registration-confirmation');
-    const confirm = nodes(confirmation).find(node => node.props.accessibilityLabel === 'Confirmar el local');
+    const confirm = nodes(confirmation).find(node => node.props.accessibilityLabel === 'Confirma el local');
     const first = confirm.props.onPress();
     const second = confirm.props.onPress();
     card.props.onCancel();
@@ -663,7 +667,7 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
     assert.equal(timers.size, 1);
     const success = render().find(node => node.props.testID === 'bar-registration-success');
     assert(success);
-    assert(nodes(success).some(node => node.type === 'Image' && node.props.accessibilityLabel === 'troBar'), 'success uses the existing troBar logo');
+    assert(nodes(success).some(node => node.type === 'Image' && node.props.accessibilityLabel === 'troBar'), 'success exposes one accessible logo');
     assert(!nodes(success).some(node => node.type === 'Feather'), 'no generic check mark');
     assert.equal(success.props.accessibilityLiveRegion, 'polite');
     assert(!render().some(node => node.type === 'UserNotice'), 'success uses the existing popup surface, not another card');

@@ -293,14 +293,14 @@ const LoginModal = ({ navigation }: Props) => {
             <TouchableOpacity
                 style={[styles.button, styles.primaryButton]}
                 onPress={handleEmailSubmit}
-                accessibilityLabel={isRegistering ? 'Registrar-se' : 'Entrar'}
+                accessibilityLabel={isRegistering ? "Registra't" : 'Entra'}
                 accessibilityState={{ busy: isLoading || authInProgress, disabled: isLoading || authInProgress || resetBusy }}
                 disabled={isLoading || authInProgress || resetBusy}
             >
                 {isLoading || authInProgress ? (
                     <LoadingIndicator size="small" />
                 ) : (
-                    <Text style={styles.primaryButtonText}>{isRegistering ? 'Registrar-se' : 'Entrar'}</Text>
+                    <Text style={styles.primaryButtonText}>{isRegistering ? "Registra't" : 'Entra'}</Text>
                 )}
             </TouchableOpacity>
 
@@ -332,13 +332,17 @@ const LoginModal = ({ navigation }: Props) => {
                     <View style={styles.topBar}>
                         <View testID="login-brand" style={styles.brand}>
                         <Image
-                            source={require('../../../../assets/app/img/logo/mascot-open-cloche.png')}
-                            style={styles.logoImg}
+                            source={Platform.OS === 'web'
+                                ? require('../../../../assets/app/img/logo/mascot-open-cloche.png')
+                                : require('../../../../assets/app/img/logo/mascot-head-cream.png')}
+                            style={[styles.logoImg, Platform.OS !== 'web' && styles.circularLogo]}
                             resizeMode="contain"
                         />
                         {!showEmailForm && <Image
-                            source={require('../../../../assets/web/logos/wordmark-cream.png')}
-                            style={styles.wordmark}
+                            source={Platform.OS === 'web'
+                                ? require('../../../../assets/web/logos/wordmark-cream.png')
+                                : require('../../../../assets/app/img/logo/wordmark-circle-cream.png')}
+                            style={[styles.wordmark, Platform.OS !== 'web' && styles.circularWordmark]}
                             resizeMode="contain"
                             accessibilityLabel="troBar"
                             accessibilityRole="header"
@@ -366,7 +370,7 @@ const LoginModal = ({ navigation }: Props) => {
                                 }
                             }}
                         >
-                            <Text style={styles.closeText}>Tornar</Text>
+                            <Text style={styles.closeText}>Torna</Text>
                         </TouchableOpacity>
                     </View>
 
@@ -391,7 +395,7 @@ const LoginModal = ({ navigation }: Props) => {
                             <>
                                 <TouchableOpacity
                                     accessibilityRole="button"
-                                    accessibilityLabel="Continuar amb Google"
+                                    accessibilityLabel="Continua amb Google"
                                     style={[styles.button, styles.googleButton]}
                                     onPress={handleGoogleLogin}
                                     disabled={isLoading || authInProgress || resetBusy}
@@ -399,20 +403,20 @@ const LoginModal = ({ navigation }: Props) => {
                                 >
                                     <AppIcon name="google" size={20} color="#EA4335" style={styles.buttonIcon} />
                                     <Text style={[styles.buttonText, { color: SKETCH_THEME.colors.text }]}>
-                                        {isLoading ? 'Carregant…' : 'Continuar amb Google'}
+                                        {isLoading ? 'Carregant…' : 'Continua amb Google'}
                                     </Text>
                                 </TouchableOpacity>
 
                                 <TouchableOpacity
                                     accessibilityRole="button"
-                                    accessibilityLabel="Continuar amb Apple"
+                                    accessibilityLabel="Continua amb Apple"
                                     style={[styles.button, styles.appleButton]}
                                     onPress={handleAppleLogin}
                                     disabled={isLoading || authInProgress || resetBusy}
                                     activeOpacity={0.85}
                                 >
                                     <AppIcon name="logo-apple" size={20} color="#FFFFFF" style={styles.buttonIcon} />
-                                    <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>Continuar amb Apple</Text>
+                                    <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>Continua amb Apple</Text>
                                 </TouchableOpacity>
 
                                 <View style={styles.dividerRow}>
@@ -427,7 +431,7 @@ const LoginModal = ({ navigation }: Props) => {
                                     activeOpacity={0.7}
                                 >
                                     <Text style={styles.emailLinkText}>
-                                        Continuar amb el meu correu
+                                        Continua amb el meu correu
                                     </Text>
                                 </TouchableOpacity>
                             </>

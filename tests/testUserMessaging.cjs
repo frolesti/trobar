@@ -72,7 +72,7 @@ test('shared inline and transient notice visuals filter text and retain accessib
     const action = nodes(notice).find(node => node.type === 'TouchableOpacity' && text(node) === 'Obrir configuració');
     assert(Object.assign({}, ...action.props.style.filter(Boolean)).minHeight >= 44);
     action.props.onPress();
-    const close = nodes(notice).find(node => node.props.accessibilityLabel === 'Tancar avís');
+    const close = nodes(notice).find(node => node.props.accessibilityLabel === 'Tanca l’avís');
     const closeStyle = Object.assign({}, ...close.props.style.filter(Boolean));
     assert(closeStyle.width >= 44);
     assert(closeStyle.height >= 44);
@@ -99,7 +99,7 @@ test('shared inline and transient notice visuals filter text and retain accessib
     const dismissibleStyle = Object.assign({}, ...dismissible.props.style.filter(Boolean));
     assert(dismissibleStyle.paddingLeft >= 44);
     assert(dismissibleStyle.paddingRight >= 44);
-    const dismissButton = nodes(dismissible).find(node => node.props.accessibilityLabel === 'Tancar avís');
+    const dismissButton = nodes(dismissible).find(node => node.props.accessibilityLabel === 'Tanca l’avís');
     assert.equal(Object.assign({}, ...dismissButton.props.style.filter(Boolean)).position, 'absolute');
     assert.equal(nodes(content).find(node => node.props.accessibilityRole === 'button').props.style[1].alignSelf, 'stretch');
 });
@@ -172,7 +172,7 @@ test('alerts delegate lifecycle to the toast library with safe messages, sticky 
     assert.deepEqual(visibility, [true, false]);
 });
 
-function loginHarness(emailForm = true) {
+function loginHarness(emailForm = true, platform = 'web') {
     const slots = [], alerts = [], resetCalls = [], loginCalls = [];
     let cursor = 0, resetFailure, loginFailure, resume;
     const hooks = { ...React,
@@ -183,7 +183,7 @@ function loginHarness(emailForm = true) {
     const auth = { currentUser: null };
     const screen = load('app\\src\\screens\\LoginModal\\LoginModal.tsx', {
         react: hooks,
-        'react-native': { ...Object.fromEntries(['View', 'ScrollView', 'TextInput', 'TouchableOpacity', 'Image', 'KeyboardAvoidingView'].map(key => [key, key])), Platform: { OS: 'web' }, PanResponder: { create: () => ({ panHandlers: {} }) } },
+        'react-native': { ...Object.fromEntries(['View', 'ScrollView', 'TextInput', 'TouchableOpacity', 'Image', 'KeyboardAvoidingView'].map(key => [key, key])), Platform: { OS: platform }, PanResponder: { create: () => ({ panHandlers: {} }) } },
         '@react-navigation/native': { useIsFocused: () => true },
         'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
         'expo-status-bar': { StatusBar: 'StatusBar' },
@@ -205,12 +205,14 @@ function loginHarness(emailForm = true) {
         './LoginModal.styles': { __esModule: true, default: {} },
         '../../../../assets/app/img/logo/mascot-open-cloche.png': 0,
         '../../../../assets/web/logos/wordmark-cream.png': 1,
+        '../../../../assets/app/img/logo/mascot-head-cream.png': 2,
+        '../../../../assets/app/img/logo/wordmark-circle-cream.png': 3,
     }, { console: { info() {} } });
     const render = () => { cursor = 0; return screen.default({ navigation: { canGoBack: () => true, goBack() {} } }); };
     const button = label => nodes(render()).find(node => node.type === 'TouchableOpacity' && text(node).includes(label));
     const field = placeholder => nodes(render()).find(node => node.props.placeholder === placeholder);
     if (emailForm) {
-        button('Continuar amb el meu correu').props.onPress();
+        button('Continua amb el meu correu').props.onPress();
         field('Correu electrònic').props.onChangeText('  persona@example.test  ');
         field('Contrasenya').props.onChangeText('not-a-real-password');
     }
@@ -221,7 +223,7 @@ function loginHarness(emailForm = true) {
     };
 }
 
-test('login retains product copy and centers the open-cloche mascot above the troBar-only heading', () => {
+test('web login retains product copy and its existing mascot and heading', () => {
     const ui = loginHarness(false);
     const tree = ui.render();
     const heading = nodes(tree).find(node => node.props.accessibilityRole === 'header');
@@ -234,6 +236,8 @@ test('login retains product copy and centers the open-cloche mascot above the tr
     assert(!text(tree).includes('El partit es viu millor junts.'));
     const mascot = nodes(tree).find(node => node.type === 'Image');
     assert.equal(mascot.props.resizeMode, 'contain');
+    assert.equal(mascot.props.source, 0);
+    assert.equal(heading.props.source, 1);
     const styles = load('app\\src\\screens\\LoginModal\\LoginModal.styles.ts', {
         'react-native': { StyleSheet: { create: value => value } },
         '../../theme/editorialTheme': { EDITORIAL: {} },
@@ -251,10 +255,22 @@ test('login retains product copy and centers the open-cloche mascot above the tr
     assert(styles.wordmark.marginTop <= 0);
 });
 
+test('native login shows only the head and circular wordmark, including when opening the email form', () => {
+    for (const platform of ['ios', 'android']) {
+        const ui = loginHarness(false, platform);
+        const brand = () => nodes(ui.render()).find(node => node.props.testID === 'login-brand');
+        let images = nodes(brand()).filter(node => node.type === 'Image');
+        assert.deepEqual(images.map(image => image.props.source), [2, 3]);
+        ui.button('Continua amb el meu correu').props.onPress();
+        images = nodes(brand()).filter(node => node.type === 'Image');
+        assert.deepEqual(images.map(image => image.props.source), [2]);
+    }
+});
+
 test('failed login shows only a safe inline notice without account lookup or backend details', async () => {
     const ui = loginHarness();
     ui.failLogin({ code: 'auth/invalid-credential', message: '[API FAIL] private' });
-    await ui.button('Entrar').props.onPress();
+    await ui.button('Entra').props.onPress();
     const notice = nodes(ui.render()).find(node => node.type === 'UserNotice');
     assert.equal(notice.props.message, messages.STANDARD_MESSAGES.credentials);
     assert.equal(ui.alerts.length, 0);
@@ -267,7 +283,7 @@ test('recovery confirms neutrally, blocks concurrent reset/login and reports act
     const reset = ui.button('Has oblidat');
     const first = reset.props.onPress();
     await reset.props.onPress();
-    await ui.button('Entrar').props.onPress();
+    await ui.button('Entra').props.onPress();
     assert.equal(ui.resetCalls.length, 1);
     assert.equal(ui.loginCalls.length, 0);
     assert.equal(ui.alerts.length, 0);

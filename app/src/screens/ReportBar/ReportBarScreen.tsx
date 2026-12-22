@@ -34,6 +34,7 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitSuccess, setSubmitSuccess] = useState(false);
     const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
+    const [initialHeight, setInitialHeight] = useState(0);
     const [placeDetails, setPlaceDetails] = useState<PlaceDetails | null>(null);
     const [loadingDetails, setLoadingDetails] = useState(false);
     const busy = useRef(false);
@@ -118,14 +119,14 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
         <View>
                         {submitSuccess ? (
                             <View testID="bar-registration-success" accessibilityLiveRegion="polite" style={{ alignItems: 'center', paddingVertical: 16, gap: 10 }}>
-                                <Image source={require('../../../../assets/app/img/logo/logo-nav.jpg')} accessibilityLabel="troBar" contentFit="contain" style={{ width: 72, height: 72 }} />
+                                <Image source={require('../../../../assets/app/img/logo/mascot-head-cream.png')} accessibilityLabel="troBar" contentFit="contain" tintColor={EDITORIAL.granaDeep} style={{ width: 72, height: 72 }} />
                                 <Text style={{ color: EDITORIAL.ink, fontFamily: EDITORIAL.fontBold, fontSize: 18 }}>Bar registrat.</Text>
                                 <Text style={{ color: EDITORIAL.inkMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, textAlign: 'center' }}>Gràcies per ajudar la comunitat!</Text>
                             </View>
                         ) : awaitingConfirmation ? (
-                            <View testID="bar-registration-confirmation" style={{ gap: 12 }}>
+                            <View testID="bar-registration-confirmation" style={{ gap: 12, minHeight: initialHeight }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                                    <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Tornar enrere"
+                                    <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Torna enrere"
                                         accessibilityState={{ disabled: isSubmitting }} disabled={isSubmitting}
                                         onPress={() => { if (!busy.current) setAwaitingConfirmation(false); }}
                                         style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
@@ -139,14 +140,15 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
                                 <Text style={{ color: EDITORIAL.inkMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 }}>
                                     El local apareixerà al mapa amb el pin grana, confirmat per la comunitat. Això no verifica el propietari ni confirma l’emissió d’un partit concret.
                                 </Text>
-                                <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Confirmar el local"
+                                <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Confirma el local"
                                     accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }} disabled={isSubmitting}
                                     onPress={handleConfirm} style={{ minHeight: 48, borderRadius: 6, backgroundColor: EDITORIAL.granaDeep, alignItems: 'center', justifyContent: 'center', padding: 10 }}>
                                     {isSubmitting ? <ActivityIndicator accessibilityLabel="Desant el local" color={EDITORIAL.brandCream} />
-                                        : <Text style={{ color: EDITORIAL.brandCream, fontFamily: EDITORIAL.fontBold, fontSize: 14 }}>Confirmar el local</Text>}
+                                        : <Text style={{ color: EDITORIAL.brandCream, fontFamily: EDITORIAL.fontBold, fontSize: 14 }}>Confirma el local</Text>}
                                 </TouchableOpacity>
                             </View>
                         ) : (
+                        <View onLayout={event => setInitialHeight(event.nativeEvent.layout.height)}>
                         <BarCard
                             name={osmBar.name}
                             address={getAddress()}
@@ -165,6 +167,7 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
                             tutorialConfirmRef={tutorialConfirmRef}
                             confirmationDisabled={readOnly}
                         />
+                        </View>
                         )}
                         {!attributionInMap && (osmBar.googlePlaceId || osmBar.source === 'google' || placeDetails) && <View style={{ marginTop: 6 }}>
                             <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14 }}>Google Maps</Text>
@@ -185,7 +188,7 @@ const ReportBarScreen = ({ navigation, route }: Props) => {
     const close = () => { if (!busy) navigation.goBack(); };
     return (
         <View style={{ flex: 1 }}>
-            <TouchableOpacity accessibilityLabel="Tancar la fitxa del local" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} activeOpacity={1} onPress={close} />
+            <TouchableOpacity accessibilityLabel="Tanca la fitxa del local" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} activeOpacity={1} onPress={close} />
             <View style={{ position: 'absolute', bottom: Math.round(height * 0.25) + 30, left: 16, right: 16, maxHeight: Math.round(height * 0.55), backgroundColor: EDITORIAL.brandCream, borderRadius: 16, padding: 16 }}>
                 <ScrollView nestedScrollEnabled>
                     <ReportBarContent osmBar={route.params.osmBar} onClose={close} onBusyChange={setBusy} onRegistered={() => navigation.navigate('Map', { refresh: Date.now() })} />

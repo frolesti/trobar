@@ -125,7 +125,7 @@ test('filter panel renders every checkbox, active state, all groups and working 
     assert(html.includes('Disponibilitat'));
     assert(html.includes('Reserves'));
     assert(html.includes('Amb reserva en línia'));
-    assert(html.includes('Amagar complets'));
+    assert(html.includes('Amaga complets'));
     assert(html.indexOf('map-filter-reservations') < html.indexOf('Esports'));
     for (const option of AMENITY_OPTIONS) {
         assert(html.includes(`data-testid="map-filter-${option.key}"`));
@@ -134,17 +134,17 @@ test('filter panel renders every checkbox, active state, all groups and working 
     for (const category of AMENITY_CATEGORIES) assert(html.includes(category.label));
     assert.match(html, /aria-label="WiFi" aria-checked="true"/);
     assert(html.includes('1 filtre'));
-    for (const label of ['Oberts ara', 'Amagar complets', 'Amb reserva en línia', ...AMENITY_OPTIONS.map(option => option.label)]) {
+    for (const label of ['Oberts ara', 'Amaga complets', 'Amb reserva en línia', ...AMENITY_OPTIONS.map(option => option.label)]) {
         actions.get(label)();
     }
     assert.equal(activeFilters.size, 18);
     const selectedHtml = renderToStaticMarkup(panel());
     assert(selectedHtml.includes('La resta no garanteix places.'));
     context.selectedMatch = null;
-    assert.match(renderToStaticMarkup(panel()), /aria-label="Amagar complets" aria-checked="true" aria-disabled="true" disabled=""/);
-    actions.get('Netejar tots els filtres')();
+    assert.match(renderToStaticMarkup(panel()), /aria-label="Amaga complets" aria-checked="true" aria-disabled="true" disabled=""/);
+    actions.get('Neteja tots els filtres')();
     assert.equal(activeFilters.size, 0);
-    actions.get('Veure resultats dels filtres')();
+    actions.get('Mostra els resultats dels filtres')();
     assert.equal(visible, false);
     assert.match(source, /showsVerticalScrollIndicator=\{true\}/);
     assert.equal((source.match(/matchesBarFilters\(bar, activeFilters, \(selectedMatch \|\| nextMatch\)\?\.id\)/g) || []).length, 2);

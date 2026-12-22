@@ -48,6 +48,6 @@ export default function BarEmailTips({ demo = false }: { demo?: boolean }) {
         <Switch accessibilityLabel="Rebre un únic consell de perfil per correu" value={enabled} disabled={demo || !ready || busy} onValueChange={value => { void update(value); }} trackColor={{ true: EDITORIAL.grana }} />
         {demo && <Text style={{ color: EDITORIAL.inkMuted }}>No disponible al bar de demostració.</Text>}
         {!!error && <Text accessibilityRole="alert" style={{ color: EDITORIAL.grana }}>{error}</Text>}
-        {!demo && !ready && !!error && <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: EDITORIAL.grana }}>Tornar-ho a provar</Text></TouchableOpacity>}
+        {!demo && !ready && !!error && <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: EDITORIAL.grana }}>Torna-ho a provar</Text></TouchableOpacity>}
     </View>;
 }

@@ -108,7 +108,7 @@ export default function PremiumBarSheet({
             )}
             {presenting && (
                 <Animated.View style={[StyleSheet.absoluteFill, { opacity: progress, backgroundColor: 'rgba(0,0,0,0.5)' }]}>
-                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Plegar el perfil del bar" onPress={() => settle(false)} style={StyleSheet.absoluteFill} />
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Plega el perfil del bar" onPress={() => settle(false)} style={StyleSheet.absoluteFill} />
                 </Animated.View>
             )}
             <Animated.View

@@ -108,6 +108,8 @@ test('selecting a named venue preserves its existing pin identity across Google 
         useCallback: fn => fn, bars: [], scannedBars: scanned, handleMapGesture() {},
         hiddenBarsRef: { current: [] }, showAlert: () => selected.push('unavailable'),
         setSearchFocused() {}, searchInputRef: { current: null }, Keyboard: { dismiss() {} },
+        locationSearchState: 'ready',
+        setLocationSearchState: value => { state.locationSearchState = value; },
         searchRequestRef: { current: 0 }, searchTimerRef: { current: null },
         setCenterLocation() {}, setSearchQuery() {}, setGeoSuggestions() {},
         isSameVenue: service.isSameVenue, mergeDiscoveredBars: service.mergeDiscoveredBars,
@@ -123,8 +125,11 @@ test('selecting a named venue preserves its existing pin identity across Google 
     assert.equal(scanned.length, 1, 'named selection must not duplicate an existing candidate');
     assert.equal(selected[0].id, existing.id, 'selected card and rendered marker must use the same canonical ID');
     assert.equal(selected[0].googlePlaceId, 'rangas');
+    assert.equal(state.locationSearchState, 'idle', 'selecting a venue closes the active search state');
     assert.equal(movements.length, 0, 'venue selection opens the card rather than a generic geographic destination');
+    state.locationSearchState = 'ready';
     state.select({ display_name: 'Tignes, France', lat: '45.47', lon: '6.90' });
+    assert.equal(state.locationSearchState, 'idle', 'selecting a geographic result also ends the search');
     assert.equal(selected.length, 1, 'a town never opens a bar card');
     assert.equal(movements[0].latitude, 45.47);
     state.hiddenBarsRef.current = [{ ...existing, latitude: existing.lat, longitude: existing.lon }];

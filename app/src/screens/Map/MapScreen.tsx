@@ -223,7 +223,7 @@ const ScannedBarMarker: React.FC<{
             onPress={event => { event.stopPropagation(); onPress(); }}
             zIndex={isSelected ? 200 : 1}
         >
-            <View accessible accessibilityRole="button" accessibilityLabel={`Veure ${osmBar.name}`} style={{ width: Math.max(44, size), height: Math.max(44, size), alignItems: 'center', justifyContent: 'flex-end' }}>
+            <View accessible accessibilityRole="button" accessibilityLabel={`Mira ${osmBar.name}`} style={{ width: Math.max(44, size), height: Math.max(44, size), alignItems: 'center', justifyContent: 'flex-end' }}>
                 <MapImage testID="discovered-bar-pin" source={getMapIcon('discovered')} contentFit="contain" transition={0} style={{ width: size, height: size }} onDisplay={() => setLoaded(true)} />
             </View>
         </Marker>
@@ -368,7 +368,7 @@ const MapScreen = () => {
 
     // Suggeriments de geocodificació (Nominatim)
     const [geoSuggestions, setGeoSuggestions] = useState<MapSuggestion[]>([]);
-    const [locationSearchState, setLocationSearchState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
+    const [locationSearchState, setLocationSearchState] = useState<'idle' | 'loading' | 'ready' | 'partial' | 'empty' | 'error'>('idle');
     const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const searchRequestRef = useRef(0);
 
@@ -649,7 +649,7 @@ const MapScreen = () => {
         if (!isFocused || !mapLoadFailed) return;
         showAlert({
             tone: 'error', position: 'bottom', message: "No s'ha pogut carregar el mapa. Torna-ho a provar.",
-            action: { label: 'Tornar-ho a provar', onPress: () => {
+            action: { label: 'Torna-ho a provar', onPress: () => {
                 setMapReady(false);
                 setMapLoadFailed(false);
                 setNativeMapRevision(previous => previous + 1);
@@ -1723,11 +1723,10 @@ const MapScreen = () => {
             const suggestions = result.suggestions.filter(suggestion => !suggestion.venue
                 || !hiddenBarsRef.current.some(bar => isSameVenue(suggestion.venue!, bar)));
             setGeoSuggestions(suggestions);
-            setLocationSearchState(suggestions.length ? 'ready' : result.partial ? 'error' : 'empty');
+            setLocationSearchState(result.partial ? suggestions.length ? 'partial' : 'error' : suggestions.length ? 'ready' : 'empty');
         } catch (e) {
             console.info('[MapScreen] Search failed', e);
             if (request !== searchRequestRef.current) return;
-            setGeoSuggestions([]);
             setLocationSearchState('error');
         }
     }, [centerLocation?.latitude, centerLocation?.longitude]);
@@ -1741,7 +1740,8 @@ const MapScreen = () => {
         setSearchQuery(text);
         searchRequestRef.current++;
         setGeoSuggestions([]);
-        setLocationSearchState(text.trim().length >= 3 ? 'loading' : 'idle');
+        // Debouncing is not a request: keep the map clear until search starts.
+        setLocationSearchState('idle');
         setShowFiltersPanel(false); // Tancar filtres quan es busca
         if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
         if (text.trim().length >= 3) searchTimerRef.current = setTimeout(() => searchNominatim(text), 1000);
@@ -1754,6 +1754,7 @@ const MapScreen = () => {
         }
         handleMapGesture();
         setSearchFocused(false);
+        setLocationSearchState('idle');
         searchInputRef.current?.blur();
         Keyboard.dismiss();
         searchRequestRef.current++;
@@ -2043,7 +2044,7 @@ const MapScreen = () => {
                 }).catch(error => {
                     if (request !== tutorialDiscoveryRequest.current) return;
                     console.info('[Tutorial] Discovery unavailable', error);
-                    showAlert({ tone: 'info', message: 'No hem pogut carregar locals sense confirmar. Pots tornar a cercar-los amb el botó «Cercar bars».' });
+                    showAlert({ tone: 'info', message: 'No hem pogut carregar locals sense confirmar. Pots tornar a cercar-los amb el botó «Cerca bars».' });
                 }).finally(() => {
                     if (request === tutorialDiscoveryRequest.current) setTutorialDiscovery('ready');
                 });
@@ -2282,7 +2283,7 @@ const MapScreen = () => {
         const opts: { key: BarFilterKey; label: string; icon: string; iconFamily?: 'feather' | 'mci'; category?: string }[] = [
             { key: 'open_now', label: 'Oberts ara', icon: 'clock', iconFamily: 'feather', category: 'availability' },
             { key: 'online_reservations', label: 'Amb reserva en línia', icon: 'calendar', iconFamily: 'feather', category: 'booking' },
-            { key: 'hide_full', label: 'Amagar complets', icon: 'users', iconFamily: 'feather', category: 'availability' },
+            { key: 'hide_full', label: 'Amaga complets', icon: 'users', iconFamily: 'feather', category: 'availability' },
         ];
         // Totes les amenities agrupades
         AMENITY_OPTIONS.forEach(a => {
@@ -2361,8 +2362,8 @@ const MapScreen = () => {
                         <Text style={{ fontSize: 14, lineHeight: 20, fontFamily: EDITORIAL.fontRegular, color: EDITORIAL.inkMuted }}>Combina els filtres al teu gust</Text>
                     </View>
                     {activeFilters.size > 0 && (
-                        <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Netejar tots els filtres" onPress={() => setActiveFilters(new Set())} style={{ minHeight: 48, flexShrink: 1, paddingHorizontal: 8, justifyContent: 'center' }}>
-                            <Text style={{ fontSize: 16, fontFamily: EDITORIAL.fontBold, color: EDITORIAL.granaDeep }}>Netejar tot</Text>
+                        <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Neteja tots els filtres" onPress={() => setActiveFilters(new Set())} style={{ minHeight: 48, flexShrink: 1, paddingHorizontal: 8, justifyContent: 'center' }}>
+                            <Text style={{ fontSize: 16, fontFamily: EDITORIAL.fontBold, color: EDITORIAL.granaDeep }}>Neteja-ho tot</Text>
                         </TouchableOpacity>
                     )}
                 </View>
@@ -2393,9 +2394,9 @@ const MapScreen = () => {
                         </View>
                     ))}
                 </ScrollView>
-                <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Veure resultats dels filtres" onPress={() => setShowFiltersPanel(false)} style={styles.filterResults}>
+                <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Mostra els resultats dels filtres" onPress={() => setShowFiltersPanel(false)} style={styles.filterResults}>
                     <Text style={{ color: '#FFFFFF', fontFamily: EDITORIAL.fontBold, fontSize: 16 }}>
-                        Veure resultats{activeFilters.size > 0 ? ` · ${activeFilters.size} ${activeFilters.size === 1 ? 'filtre' : 'filtres'}` : ''}
+                        Mostra els resultats{activeFilters.size > 0 ? ` · ${activeFilters.size} ${activeFilters.size === 1 ? 'filtre' : 'filtres'}` : ''}
                     </Text>
                 </TouchableOpacity>
             </View>
@@ -2470,7 +2471,7 @@ const MapScreen = () => {
                     onSubmitEditing={() => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current); void searchNominatim(searchQuery); }}
                 />
                 {searchQuery !== '' && (
-                    <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Esborrar la cerca" onPress={() => { searchRequestRef.current++; if (searchTimerRef.current) clearTimeout(searchTimerRef.current); setSearchQuery(''); setGeoSuggestions([]); setLocationSearchState('idle'); searchInputRef.current?.focus(); }} style={{ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+                    <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Esborra la cerca" onPress={() => { searchRequestRef.current++; if (searchTimerRef.current) clearTimeout(searchTimerRef.current); setSearchQuery(''); setGeoSuggestions([]); setLocationSearchState('idle'); searchInputRef.current?.focus(); }} style={{ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
                         <AppIcon name="x" size={16} strokeWidth={2} color={EDITORIAL.granaDeep} />
                     </TouchableOpacity>
                 )}
@@ -2482,7 +2483,8 @@ const MapScreen = () => {
 
     /** Overlay flotant per suggeriments i filtres — renderitzat al nivell superior de la pantalla */
     const renderSearchDropdownOverlay = () => {
-        const showSuggestions = searchFocused && !showFiltersPanel;
+        const showSuggestions = searchFocused && !showFiltersPanel
+            && searchQuery.trim().length >= 3 && locationSearchState !== 'idle';
         if (!showSuggestions && !showFiltersPanel) return null;
         return (
             <View
@@ -2503,7 +2505,7 @@ const MapScreen = () => {
                     <View style={{
                         backgroundColor: EDITORIAL.brandCream,
                         borderRadius: 8,
-                        borderWidth: 1, borderColor: EDITORIAL.hairlineStrong,
+                        borderWidth: Platform.OS === 'web' ? 3 : 2, borderColor: EDITORIAL.inkMuted,
                         overflow: 'hidden',
                         ...Platform.select({
                             ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.14, shadowRadius: 10 },
@@ -2512,18 +2514,23 @@ const MapScreen = () => {
                         }),
                     }}>
                         <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: Math.max(100, height * 0.3) }}>
-                        {geoSuggestions.length === 0 && <Text accessibilityLiveRegion="polite" style={{ color: EDITORIAL.inkMuted, fontSize: 14, lineHeight: 20, padding: 16 }}>
-                            {locationSearchState === 'loading' ? 'Cercant llocs i locals…'
-                                : locationSearchState === 'empty' ? 'No hem trobat coincidències. Prova el nom del local i el municipi.'
-                                : locationSearchState === 'error' ? 'Ara no podem cercar locals. Torna-ho a provar.'
-                                : 'Cerca un local o una adreça.'}
+                        {locationSearchState === 'loading' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}>
+                            <ActivityIndicator accessible={false} color={EDITORIAL.granaDeep} />
+                            <Text accessibilityLiveRegion="polite" style={{ color: EDITORIAL.inkMuted, fontSize: 16, lineHeight: 24, flexShrink: 1 }}>Cercant llocs i locals…</Text>
+                        </View>}
+                        {(locationSearchState === 'empty' || locationSearchState === 'error' || locationSearchState === 'partial') &&
+                        <Text accessibilityLiveRegion="polite" style={{ color: EDITORIAL.inkMuted, fontSize: 16, lineHeight: 24, padding: 16 }}>
+                            {locationSearchState === 'empty' ? 'No hem trobat coincidències. Prova el nom del local i el municipi.'
+                                : locationSearchState === 'partial' ? 'Algunes fonts no han respost. Els resultats són parcials.'
+                                : 'Ara no podem completar la cerca.'}
                         </Text>}
-                        {locationSearchState === 'error' && <TouchableOpacity activeOpacity={0.8} accessibilityRole="button"
+                        {(locationSearchState === 'error' || locationSearchState === 'partial') && <TouchableOpacity focusOutlineWidth={3} activeOpacity={0.8} accessibilityRole="button"
                             onPress={() => { void searchNominatim(searchQuery); }} style={{ minHeight: 48, padding: 16, justifyContent: 'center' }}>
-                            <Text style={{ color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold, fontSize: 16 }}>Tornar-ho a provar</Text>
+                            <Text style={{ color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold, fontSize: 16 }}>Torna-ho a provar</Text>
                         </TouchableOpacity>}
                         {geoSuggestions.map((s, i) => (
                             <TouchableOpacity
+                                focusOutlineWidth={3}
                                 activeOpacity={0.8}
                                 key={`${s.lat}-${s.lon}-${i}`}
                                 accessibilityRole="button"
@@ -2542,19 +2549,21 @@ const MapScreen = () => {
                         </ScrollView>
                         <MapDataAttribution
                             venues={[...scannedBars, ...geoSuggestions.flatMap(suggestion => suggestion.venue ? [suggestion.venue] : [])]}
+                            textSize={16}
                             googleDetails={!!placeDetails || discoveredGoogleDetails || geoSuggestions.some(suggestion => suggestion.source === 'google' || !!suggestion.venue?.googlePlaceId)}
                             osmGeocoding={geoSuggestions.some(suggestion => suggestion.source !== 'google' && !suggestion.venue?.googlePlaceId)}
                             style={{ paddingHorizontal: 16, paddingVertical: 0 }}
                         />
-                        <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Tancar la cerca"
+                        <TouchableOpacity focusOutlineWidth={3} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Tanca la cerca"
                             onPress={() => {
                                 searchRequestRef.current++;
                                 if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
                                 setSearchFocused(false);
+                                setLocationSearchState('idle');
                                 searchInputRef.current?.blur();
                                 Keyboard.dismiss();
                             }} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
-                            <Text style={{ color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold, fontSize: 16 }}>Tancar</Text>
+                            <Text style={{ color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold, fontSize: 16 }}>Tanca</Text>
                         </TouchableOpacity>
                     </View>
                 )}
@@ -2600,7 +2609,7 @@ const MapScreen = () => {
 
                     <TouchableOpacity activeOpacity={0.8} ref={accountTarget}
                         accessibilityRole="button"
-                        accessibilityLabel="Crear un compte o iniciar sessió"
+                        accessibilityLabel="Crea un compte o inicia sessió"
 
                         style={{ marginLeft: 16, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
 
@@ -2729,7 +2738,7 @@ const MapScreen = () => {
                                     activeOpacity={0.8}
                                     ref={node => { discoveryTarget(node); if (!tutorialDiscoveredBar) reportTarget(node); }}
                                     accessibilityRole="button"
-                                    accessibilityLabel={isScanning ? 'Cancel·lar la cerca' : scanFailed || canRepeatScan ? 'Tornar a cercar en aquesta zona' : searchedRegions.length ? 'Amagar bars no registrats' : 'Cercar bars'}
+                                    accessibilityLabel={isScanning ? 'Cancel·la la cerca' : scanFailed || canRepeatScan ? 'Torna a cercar en aquesta zona' : searchedRegions.length ? 'Amaga bars no registrats' : 'Cerca bars'}
                                     accessibilityState={{ busy: isScanning }}
                                     onPress={handleScanToggle}
                                     onLayout={event => {
@@ -2739,7 +2748,7 @@ const MapScreen = () => {
                                     style={{ minHeight: 48, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 8, backgroundColor: EDITORIAL.brandCream, borderWidth: 2, borderColor: EDITORIAL.granaDeep, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}
                                 >
                                     {isScanning ? <ActivityIndicator size="small" color={EDITORIAL.granaDeep} /> : <AppIcon name={searchedRegions.length && !canRepeatScan && !scanFailed ? 'eye-off' : 'search'} size={18} strokeWidth={2} inlineLineHeight={22} color={EDITORIAL.granaDeep} />}
-                                    <Text style={{ color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold, fontSize: 16, flexShrink: 1, textAlign: 'center' }}>{isScanning ? 'Cancel·lar la cerca' : scanFailed || canRepeatScan ? 'Tornar a cercar en aquesta zona' : searchedRegions.length ? 'Amagar bars no registrats' : 'Cercar bars'}</Text>
+                                    <Text style={{ color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold, fontSize: 16, flexShrink: 1, textAlign: 'center' }}>{isScanning ? 'Cancel·la la cerca' : scanFailed || canRepeatScan ? 'Torna a cercar en aquesta zona' : searchedRegions.length ? 'Amaga bars no registrats' : 'Cerca bars'}</Text>
                                 </TouchableOpacity>
                             </View>
                         </View>
@@ -2983,7 +2992,7 @@ const MapScreen = () => {
                         disabled={isScanning}
                         accessibilityRole="button"
                         accessibilityState={{ disabled: isScanning }}
-                        accessibilityLabel="Centrar a la meva ubicaci\u00f3"
+                        accessibilityLabel="Centra a la meva ubicaci\u00f3"
                     >
                         <MapImage source={getMapIcon('target')} style={{ width: 26, height: 26 }} contentFit="contain" transition={0} />
                     </TouchableOpacity>
@@ -3086,7 +3095,7 @@ const MapScreen = () => {
 
                             onPress={() => navigation.navigate(user?.role === 'bar_owner' ? 'BarDashboard' : 'Profile')}
                             accessibilityRole="button"
-                            accessibilityLabel="Obrir el perfil"
+                            accessibilityLabel="Obre el perfil"
 
                         >
 
@@ -3146,7 +3155,7 @@ const MapScreen = () => {
                         disabled={isScanning}
                         accessibilityRole="button"
                         accessibilityState={{ disabled: isScanning }}
-                        accessibilityLabel="Centrar a la meva ubicaci\u00f3"
+                        accessibilityLabel="Centra a la meva ubicaci\u00f3"
                     >
                         <MapImage source={getMapIcon('target')} style={{ width: 26, height: 26 }} contentFit="contain" transition={0} />
                     </TouchableOpacity>

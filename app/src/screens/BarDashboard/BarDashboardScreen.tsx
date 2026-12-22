@@ -514,13 +514,13 @@ export default function BarDashboardScreen() {
                 </View>
             ))}
             <TouchableOpacity
-                testID="bar-profile-save" accessibilityRole="button" accessibilityLabel="Desar canvis"
+                testID="bar-profile-save" accessibilityRole="button" accessibilityLabel="Desa els canvis"
                 accessibilityState={{ disabled: saving || !hasChanges, busy: saving }}
                 disabled={saving || !hasChanges}
                 onPress={async () => { if (await handleSaveProfile()) setProfileMode('overview'); }}
                 style={[styles.saveButton, { marginHorizontal: 0, opacity: saving || !hasChanges ? 0.6 : 1 }]}
             >
-                {saving ? <ActivityIndicator color={EDITORIAL.onBackground} /> : <Text style={styles.saveButtonText}>Desar canvis</Text>}
+                {saving ? <ActivityIndicator color={EDITORIAL.onBackground} /> : <Text style={styles.saveButtonText}>Desa els canvis</Text>}
             </TouchableOpacity>
         </ScrollView>
     );
@@ -541,15 +541,15 @@ export default function BarDashboardScreen() {
             </TouchableOpacity>}
             <View style={styles.managerQuickActions}>
                 <TouchableOpacity ref={editTarget} testID="bar-management-edit" accessibilityRole="button" onPress={() => openEditor()} style={styles.managerPrimary}>
-                    <AppIcon name="edit-3" size={19} color="#FFFFFF" /><Text style={styles.managerPrimaryText}>Editar el perfil</Text>
+                    <AppIcon name="edit-3" size={19} color="#FFFFFF" /><Text style={styles.managerPrimaryText}>Edita el perfil</Text>
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="button" onPress={() => setShowBarProfile(true)} style={styles.managerSecondary}>
-                    <AppIcon name="eye" size={19} color="#A50044" /><Text style={styles.managerSecondaryText}>Veure com queda</Text>
+                    <AppIcon name="eye" size={19} color="#A50044" /><Text style={styles.managerSecondaryText}>Mira com queda</Text>
                 </TouchableOpacity>
             </View>
             <View style={styles.managerSectionHeader}>
                 <Text accessibilityRole="header" style={styles.managerSectionTitle}>La pròxima jornada</Text>
-                <TouchableOpacity ref={ownerMatchesTarget} accessibilityRole="button" onPress={() => openEditor('matches')} style={styles.managerTextAction}><Text style={styles.managerSecondaryText}>Triar partits</Text><AppIcon name="chevron-right" size={17} color="#A50044" /></TouchableOpacity>
+                <TouchableOpacity ref={ownerMatchesTarget} accessibilityRole="button" onPress={() => openEditor('matches')} style={styles.managerTextAction}><Text style={styles.managerSecondaryText}>Tria partits</Text><AppIcon name="chevron-right" size={17} color="#A50044" /></TouchableOpacity>
             </View>
             {nextOwnerMatch ? <View style={styles.managerMatch}>
                 <Text style={styles.managerMatchStatus}>{broadcastingIds.has(nextOwnerMatch.id) ? 'HAS MARCAT QUE L’EMETS' : 'ENCARA NO HAS MARCAT SI L’EMETS'}</Text>
@@ -568,7 +568,7 @@ export default function BarDashboardScreen() {
                     <AppIcon name="chevron-right" size={18} color="#66707D" />
                 </TouchableOpacity>)}
             </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Veure el meu bar al mapa" style={styles.managerMapAction}
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mira el meu bar al mapa" style={styles.managerMapAction}
                 onPress={() => requestLeave(() => navigation.popTo('Map'))}>
                 <View style={styles.managerIcon}><AppIcon name="map-pin" size={22} color="#A50044" /></View>
                 <View style={{ flex: 1, gap: 4 }}><Text style={styles.managerRowTitle}>El teu lloc al mapa</Text><Text style={styles.managerMuted}>Mira com et troba la gent.</Text></View>
@@ -731,7 +731,7 @@ export default function BarDashboardScreen() {
                 <View style={styles.settingsFooter}>
                     <TouchableOpacity style={styles.logoutButton} onPress={() => requestLeave(() => { void handleLogout(); })} activeOpacity={0.7}>
                         <AppIcon name="log-out" size={18} color={EDITORIAL.onBackground} />
-                        <Text style={styles.logoutText}>Tancar sessió</Text>
+                        <Text style={styles.logoutText}>Tanca la sessió</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         onPress={() => {
@@ -743,7 +743,7 @@ export default function BarDashboardScreen() {
                         style={{ alignSelf: 'center', padding: 10, marginTop: 4, opacity: isDeleting ? 0.4 : 0.7 }}
                     >
                         <Text style={{ color: '#66707D', fontWeight: '600', fontSize: 14, textDecorationLine: 'underline' }}>
-                            {isDeleting ? 'Eliminant...' : 'Eliminar el compte'}
+                            {isDeleting ? 'Eliminant...' : 'Elimina el compte'}
                         </Text>
                     </TouchableOpacity>
                 </View>
@@ -791,7 +791,7 @@ export default function BarDashboardScreen() {
                         </Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                             <Text style={{ color: EDITORIAL.ink, flex: 1 }}>Vull mostrar la meva puntuació</Text>
-                            <Switch disabled={saving} accessibilityLabel="Mostrar la puntuació de Google Maps" value={showGoogleRating} onValueChange={setShowGoogleRating} trackColor={{ true: EDITORIAL.grana }} />
+                            <Switch disabled={saving} accessibilityLabel="Mostra la puntuació de Google Maps" value={showGoogleRating} onValueChange={setShowGoogleRating} trackColor={{ true: EDITORIAL.grana }} />
                         </View>
                     </View>
                 );
@@ -844,7 +844,7 @@ export default function BarDashboardScreen() {
                                     />
                                 </View>
                                 {socials[net.key]?.trim() ? (
-                                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Esborrar ${net.label}`} style={styles.socialClear}
+                                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Esborra ${net.label}`} style={styles.socialClear}
                                         onPress={() => setSocials(prev => ({ ...prev, [net.key]: '' }))}>
                                         <AppIcon name="x" size={14} color="rgba(255,255,255,0.5)" />
                                     </TouchableOpacity>
@@ -957,7 +957,7 @@ export default function BarDashboardScreen() {
                             >
                                 <AppIcon name={allFilteredSelected ? 'x-square' : 'check-square'} size={14} color="#FFFFFF" />
                                 <Text style={styles.selectAllText}>
-                                    {allFilteredSelected ? 'Deseleccionar tots' : 'Seleccionar tots'}
+                                    {allFilteredSelected ? 'Desselecciona’ls tots' : 'Selecciona’ls tots'}
                                 </Text>
                             </TouchableOpacity>
                         )}
@@ -1070,7 +1070,7 @@ export default function BarDashboardScreen() {
             {/* ── Capçalera ── */}
                 <View style={styles.header}>
                     {activeTab === 'profile' && profileMode === 'edit'
-                        ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tornar al meu bar" style={styles.headerBtn} onPress={() => setProfileMode('overview')}><AppIcon name="chevron-left" size={23} color="#FFFFFF" /></TouchableOpacity>
+                        ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Torna al meu bar" style={styles.headerBtn} onPress={() => setProfileMode('overview')}><AppIcon name="chevron-left" size={23} color="#FFFFFF" /></TouchableOpacity>
                         : <View style={{ width: 44 }} />}
                     <View style={styles.headerCenter}>
                         <Text style={styles.headerTitle} numberOfLines={1}>
@@ -1111,7 +1111,7 @@ export default function BarDashboardScreen() {
                 <Modal transparent animationType="fade" onRequestClose={() => { if (!saving) { leaveAction.current = null; setShowUnsavedChanges(false); } }}>
                 <View style={styles.unsavedBackdrop} accessibilityViewIsModal>
                     <View style={styles.unsavedCard}>
-                        <TouchableOpacity testID="bar-leave-cancel" accessibilityRole="button" accessibilityLabel="Tancar i continuar editant" disabled={saving} style={styles.unsavedClose}
+                        <TouchableOpacity testID="bar-leave-cancel" accessibilityRole="button" accessibilityLabel="Tanca i continua editant" disabled={saving} style={styles.unsavedClose}
                             onPress={() => { leaveAction.current = null; setShowUnsavedChanges(false); }}>
                             <AppIcon name="x" size={22} color="#202631" />
                         </TouchableOpacity>
@@ -1119,7 +1119,7 @@ export default function BarDashboardScreen() {
                         <Text accessibilityRole="header" style={styles.unsavedTitle}>Abans de marxar…</Text>
                         <Text style={styles.unsavedBody}>Has fet canvis al perfil. Els desem perquè tothom els pugui veure?</Text>
                         <TouchableOpacity testID="bar-leave-save" accessibilityRole="button" disabled={saving} style={styles.unsavedSave} onPress={async () => { if (await handleSaveProfile()) continueLeaving(); }}>
-                            <Text style={styles.saveButtonText}>{saving ? 'Desant…' : 'Desar i sortir'}</Text>
+                            <Text style={styles.saveButtonText}>{saving ? 'Desant…' : 'Desa i surt'}</Text>
                         </TouchableOpacity>
                         <TouchableOpacity testID="bar-leave-discard" accessibilityRole="button" disabled={saving} style={styles.unsavedDiscard} onPress={() => {
                             if (!bar) return;
@@ -1134,7 +1134,7 @@ export default function BarDashboardScreen() {
                             setShowGoogleRating(persisted.showGoogleRating === true);
                             continueLeaving();
                         }}>
-                            <Text style={{ color: '#66707D', fontSize: 15 }}>Sortir sense desar</Text>
+                            <Text style={{ color: '#66707D', fontSize: 15 }}>Surt sense desar</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -1157,7 +1157,7 @@ export default function BarDashboardScreen() {
                         <Text style={{ color: EDITORIAL.ink, fontSize: 16, fontWeight: '700' }}>Notificacions</Text>
                         {notifications.length > 0 && (
                             <TouchableOpacity onPress={() => setNotifications([])}>
-                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14 }}>Esborrar tot</Text>
+                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14 }}>Esborra-ho tot</Text>
                             </TouchableOpacity>
                         )}
                     </View>
@@ -1280,7 +1280,7 @@ export default function BarDashboardScreen() {
                                 onPress={handleSaveNotifPrefs}
                                 activeOpacity={0.8}
                             >
-                                <Text style={styles.saveButtonText}>Desar preferències</Text>
+                                <Text style={styles.saveButtonText}>Desa les preferències</Text>
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -1508,7 +1508,7 @@ export default function BarDashboardScreen() {
                                         onPress={() => { setShowDeleteModal(false); setDeleteStep(1); }}
                                         activeOpacity={0.7}
                                     >
-                                        <Text style={{ color: EDITORIAL.inkMuted, fontWeight: '600', fontSize: 14 }}>No, mantenir</Text>
+                                        <Text style={{ color: EDITORIAL.inkMuted, fontWeight: '600', fontSize: 14 }}>No, mantén-lo</Text>
                                     </TouchableOpacity>
                                     <TouchableOpacity
                                         style={{
@@ -1520,7 +1520,7 @@ export default function BarDashboardScreen() {
                                         onPress={() => setDeleteStep(2)}
                                         activeOpacity={0.7}
                                     >
-                                        <Text style={{ color: '#a50044', fontWeight: '700', fontSize: 14 }}>Sí, continuar</Text>
+                                        <Text style={{ color: '#a50044', fontWeight: '700', fontSize: 14 }}>Sí, continua</Text>
                                     </TouchableOpacity>
                                 </View>
                             </View>
@@ -1592,7 +1592,7 @@ export default function BarDashboardScreen() {
                                             </View>
                                         ) : (
                                             <Text style={{ color: EDITORIAL.ink, fontWeight: '700', fontSize: 14 }}>
-                                                Eliminar definitivament
+                                                Elimina definitivament
                                             </Text>
                                         )}
                                     </TouchableOpacity>

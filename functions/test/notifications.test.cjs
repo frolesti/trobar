@@ -130,6 +130,10 @@ test('nearby requires paid verification, explicit fresh foreground consent and v
     const invalidRadius = user();
     invalidRadius.preferences.display.searchRadius = 100000;
     assert.equal(nearbyEligible(invalidRadius, bar(), 'barPromotions', NOW), false);
+    const tenKilometres = user();
+    tenKilometres.preferences.display.searchRadius = 10000;
+    assert.equal(nearbyEligible(tenKilometres, bar({ latitude: 41.44 }), 'newBarNearby', NOW), true);
+    assert.equal(nearbyEligible(tenKilometres, bar({ latitude: 41.48 }), 'newBarNearby', NOW), false);
     assert.equal(newlyVerified({}, bar()), true);
     assert.equal(newlyVerified(bar({ tier: 'free' }), bar()), false);
     assert.equal(newlyVerified(bar(), bar()), false);

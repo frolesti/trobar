@@ -20,7 +20,7 @@ import { getUserFriendlyError } from '../../utils/errorHandler';
 const KINDS: { value: ContactKind; label: string }[] = [
     { value: 'issue', label: 'Incidència' }, { value: 'improvement', label: 'Millora' }, { value: 'other', label: 'Altres' },
 ];
-const BAR_ISSUES = ['El local ha tancat', 'L’adreça no és correcta', 'Altres incidències'];
+const BAR_ISSUES = ['El local ha tancat', 'L’adreça no és correcta', 'No es pot veure el Barça', 'Altres incidències'];
 type FieldErrors = { subject?: string; message?: string; consent?: string };
 
 export default function ContactScreen() {
@@ -30,7 +30,7 @@ export default function ContactScreen() {
     const { user } = useAuth();
     const [kind, setKind] = useState<ContactKind>('issue');
     const [subject, setSubject] = useState(bar ? `Informació de ${bar.name}`.slice(0, 120) : '');
-    const [barIssue, setBarIssue] = useState(BAR_ISSUES[2]);
+    const [barIssue, setBarIssue] = useState(BAR_ISSUES[3]);
     const [message, setMessage] = useState('');
     const [consent, setConsent] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -56,14 +56,13 @@ export default function ContactScreen() {
         });
         return () => { current = false; subscription.remove(); shake.stopAnimation(); };
     }, [shake]);
-    const prefix = bar ? `Local: ${bar.name}\nIdentificador: ${bar.id}\nMotiu: ${barIssue}\n\n` : '';
-    const messageLimit = 5000 - prefix.length;
+    const messageLimit = 5000;
     const changed = () => { requestId.current = null; setError(''); };
     const send = async () => {
         if (pending.current) return;
         if (!user) { setError('Inicia sessió per enviar una consulta.'); return; }
         const invalid: FieldErrors = {};
-        if (subject.trim().length < 3 || subject.trim().length > 120) invalid.subject = 'Escriu un assumpte de 3 a 120 caràcters.';
+        if (!bar && (subject.trim().length < 3 || subject.trim().length > 120)) invalid.subject = 'Escriu un assumpte de 3 a 120 caràcters.';
         if ((!bar && message.trim().length < 20) || message.trim().length > messageLimit) {
             invalid.message = bar ? 'Redueix els detalls al límit indicat.' : 'Escriu un missatge de 20 a 5.000 caràcters.';
         }
@@ -90,7 +89,9 @@ export default function ContactScreen() {
         try {
             requestId.current ??= randomUUID();
             const id = await submitContact({
-                requestId: requestId.current, kind: bar ? 'issue' : kind, subject: subject.trim(), message: prefix + message.trim(), consent,
+                requestId: requestId.current, kind: bar ? 'issue' : kind, subject: bar ? barIssue : subject.trim(), message: message.trim(),
+                ...(bar ? { barId: bar.id } : {}),
+                consent,
                 platform: Platform.OS, appVersion: Constants.expoConfig?.version || 'unknown',
             });
             setReceipt(id);
@@ -143,7 +144,7 @@ export default function ContactScreen() {
                                 </>}
                                 <Text style={styles.label}>Assumpte</Text>
                                 <TextInput surface="dark" ref={subjectRef} accessibilityLabel="Assumpte" accessibilityHint={fieldErrors.subject} aria-invalid={!!fieldErrors.subject} aria-describedby={fieldErrors.subject ? 'contact-subject-error' : undefined}
-                                    value={subject} editable={!busy} maxLength={120} onChangeText={value => { changed(); setSubject(value); setFieldErrors(previous => ({ ...previous, subject: undefined })); }}
+                                    value={bar ? barIssue : subject} editable={!bar && !busy} maxLength={120} onChangeText={value => { changed(); setSubject(value); setFieldErrors(previous => ({ ...previous, subject: undefined })); }}
                                     style={[styles.input, !!fieldErrors.subject && styles.invalid]} placeholder="Què ens vols explicar?" placeholderTextColor={EDITORIAL.onBackgroundMuted} selectionColor={EDITORIAL.matchday} />
                                 {!!fieldErrors.subject && <Text nativeID="contact-subject-error" style={styles.fieldError}>{fieldErrors.subject}</Text>}
                                 <Text style={styles.label}>{bar ? 'Detalls (opcional)' : 'Missatge'}</Text>
@@ -164,7 +165,7 @@ export default function ContactScreen() {
                                 </Animated.View>
                                 {!!error && <UserNotice tone="error" message={error} />}
                                 <TouchableOpacity accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={send} style={[styles.submit, busy && { opacity: 0.6 }]}>
-                                    {busy ? <ActivityIndicator color={EDITORIAL.granaDeep} /> : <Text style={styles.submitText}>{bar ? 'Enviar avís' : 'Enviar consulta'}</Text>}
+                                    {busy ? <ActivityIndicator color={EDITORIAL.granaDeep} /> : <Text style={styles.submitText}>{bar ? 'Envia avís' : 'Envia consulta'}</Text>}
                                 </TouchableOpacity>
                                 <TouchableOpacity accessibilityRole="link" disabled={busy} onPress={() => navigation.navigate('PrivacyPolicy')} style={{ minHeight: 44, justifyContent: 'center', marginTop: 8 }}>
                                     <Text style={styles.link}>Política de privacitat</Text>
@@ -189,14 +190,14 @@ const styles = StyleSheet.create({
     description: { color: EDITORIAL.onBackgroundMuted, fontSize: 14, lineHeight: 20 },
     label: { color: '#FFFFFF', fontFamily: EDITORIAL.fontBold, marginTop: 20, marginBottom: 8 },
     options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    option: { maxWidth: '100%', minHeight: 44, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: EDITORIAL.controlOnBackground },
+    option: { maxWidth: '100%', minHeight: 48, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 2, borderColor: EDITORIAL.controlOnBackground },
     selected: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-    input: { minHeight: 48, padding: 12, borderWidth: 1, borderColor: EDITORIAL.borderOnBackground, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)', color: '#FFFFFF', fontFamily: EDITORIAL.fontRegular, fontSize: 16 },
-    messageFrame: { borderWidth: 1, borderColor: EDITORIAL.controlOnBackground, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)', overflow: 'hidden' },
+    input: { minHeight: 48, padding: 12, borderWidth: 2, borderColor: EDITORIAL.controlOnBackground, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)', color: '#FFFFFF', fontFamily: EDITORIAL.fontRegular, fontSize: 16 },
+    messageFrame: { borderWidth: 2, borderColor: EDITORIAL.controlOnBackground, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)', overflow: 'hidden' },
     message: { minHeight: 120, borderWidth: 0, backgroundColor: 'transparent', borderRadius: 0 },
     counter: { paddingHorizontal: 12, paddingBottom: 8, textAlign: 'right', color: EDITORIAL.onBackgroundMuted, fontSize: 14, lineHeight: 20 },
     consent: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, marginTop: 16 },
-    checkbox: { width: 24, height: 24, borderWidth: 1, borderRadius: 4, borderColor: EDITORIAL.controlOnBackground, alignItems: 'center', justifyContent: 'center' },
+    checkbox: { width: 24, height: 24, borderWidth: 2, borderRadius: 4, borderColor: EDITORIAL.controlOnBackground, alignItems: 'center', justifyContent: 'center' },
     link: { color: '#FFFFFF', textDecorationLine: 'underline' },
     invalid: { borderColor: '#FFD2D9', borderWidth: 2 },
     fieldError: { color: '#FFD2D9', marginTop: 4, fontSize: 14, lineHeight: 20 },

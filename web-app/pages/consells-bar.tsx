@@ -69,17 +69,17 @@ export default function ConsellsBar() {
         <p>Inicia sessió amb el compte del bar per consultar o desactivar aquesta preferència.</p>
         <label className="field-label">Correu<input className="field-input" type="email" autoComplete="email" required disabled={busy} value={email} onChange={event => setEmail(event.target.value)} /></label>
         <label className="field-label">Contrasenya<input className="field-input" type="password" autoComplete="current-password" required disabled={busy} value={password} onChange={event => setPassword(event.target.value)} /></label>
-        <button className="btn-slab" disabled={busy} type="submit">{busy ? 'Entrant…' : 'Iniciar sessió'}</button>
+        <button className="btn-slab" disabled={busy} type="submit">{busy ? 'Entrant…' : 'Inicia sessió'}</button>
       </form> : !user.emailVerified ? <p role="alert">Verifica el correu del compte abans de gestionar aquesta preferència.</p> : <section>
         <p>Compte: {user.email}</p>
-        {!loaded ? <><p role="status">Consultant la preferència…</p>{error && <button type="button" onClick={() => setAttempt(value => value + 1)}>Tornar-ho a provar</button>}</> : <>
+        {!loaded ? <><p role="status">Consultant la preferència…</p>{error && <button type="button" onClick={() => setAttempt(value => value + 1)}>Torna-ho a provar</button>}</> : <>
           <label style={{ display: 'flex', gap: 12, alignItems: 'start', padding: '16px 0' }}>
             <input type="checkbox" checked={enabled} disabled={busy} onChange={event => { void save(event.target.checked) }} />
             Vull rebre un únic consell per completar el perfil del meu bar.
           </label>
-          <button type="button" className="btn-slab" disabled={busy || !enabled} onClick={() => { void save(false) }}>Deixar de rebre consells</button>
+          <button type="button" className="btn-slab" disabled={busy || !enabled} onClick={() => { void save(false) }}>Deixa de rebre consells</button>
         </>}
-        <p><a href="trobar://bar-dashboard">Obrir el perfil del bar a l’app</a></p>
+        <p><a href="trobar://bar-dashboard">Obre el perfil del bar a l’app</a></p>
       </section>}
       {!!status && <p role="status">{status}</p>}
       {!!error && <p role="alert">{error}</p>}

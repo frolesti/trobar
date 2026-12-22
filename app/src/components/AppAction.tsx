@@ -3,8 +3,9 @@ import { Platform, StyleSheet, TouchableOpacity, TouchableOpacityProps, ViewStyl
 import { EDITORIAL } from '../theme/editorialTheme';
 
 /** Shared action mechanics; callers retain their hierarchy, paint and layout. */
-const AppAction = forwardRef<React.ComponentRef<typeof TouchableOpacity>, TouchableOpacityProps>(
-    ({ style, accessibilityRole, accessibilityState, disabled, onFocus, onBlur, ...props }, ref) => {
+type Props = TouchableOpacityProps & { focusOutlineWidth?: number };
+const AppAction = forwardRef<React.ComponentRef<typeof TouchableOpacity>, Props>(
+    ({ style, accessibilityRole, accessibilityState, disabled, onFocus, onBlur, focusOutlineWidth = 2, ...props }, ref) => {
         const [focused, setFocused] = useState(false);
         const spacePressed = useRef(false);
         const requested = StyleSheet.flatten(style);
@@ -46,7 +47,7 @@ const AppAction = forwardRef<React.ComponentRef<typeof TouchableOpacity>, Toucha
                 onFocus?.(event);
             }}
             onBlur={event => { spacePressed.current = false; setFocused(false); onBlur?.(event); }}
-            style={[style, target, focused && Platform.OS === 'web' && styles.focus]}
+            style={[style, target, focused && Platform.OS === 'web' && [styles.focus, { outlineWidth: focusOutlineWidth }]]}
         />;
     },
 );

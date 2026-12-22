@@ -33,8 +33,8 @@
 .copy { padding: 48px 40px; align-self: center; }
 .copy p:last-child { margin-bottom: 0; }
 .community { background: var(--brand-grana); color: var(--brand-cream); }
-.community :global(.eyebrow) { color: var(--brand-cream); }
 .community a:focus-visible { outline-color: var(--brand-cream) !important; }
+.hero ::selection, .community ::selection, .bars ::selection { background: var(--brand-cream); color: var(--brand-grana); }
 .how { padding: 64px 32px; border-block: 1px solid var(--brand-rule); }
 .how h2 { margin-bottom: 40px; color: var(--brand-grana); }
 .how ol { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; list-style: none; counter-reset: steps; }
@@ -51,12 +51,23 @@
 .testflight li + li { margin-top: 8px; }
 .testflight p { margin: 16px 0 0; }
 .testflight a { color: var(--brand-grana); text-decoration: underline; }
+.testflight .testflightDownload {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--brand-grana);
+  color: var(--brand-cream);
+  font-weight: 600;
+  text-decoration: none;
+}
 .bars { position: relative; min-height: 360px; display: flex; align-items: center; overflow: hidden; background: var(--brand-grana); color: var(--brand-cream); }
 .bars > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .bars::after { content: ''; position: absolute; inset: 0; background: rgba(75, 0, 30, 0.88); }
 .bars > div { position: relative; z-index: 1; padding: 48px 40px; max-width: 680px; }
 .bars p { max-width: 480px; }
-.bars :global(.eyebrow) { color: var(--brand-cream); }
 .bars :global(.btn) { border-color: var(--brand-cream); color: var(--brand-cream); }
 .skipLink { position: fixed; top: 8px; left: 16px; transform: translateY(-180%); padding: 12px 20px; background: var(--brand-cream); color: var(--brand-grana); z-index: 2000; }
 .skipLink:focus { transform: none; }

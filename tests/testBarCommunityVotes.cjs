@@ -112,7 +112,7 @@ test('map feedback puts the count before each thumb and uses fill, not a check, 
     assert(feedbackRow, 'map-card question and vote controls reflow in a full-width row');
     assert.equal(ui.button(`${up}, 12 vots a favor`).props.style.minHeight, 48, 'each vote target remains comfortable');
     const warning = tree.find(node => node.props.testID === 'bar-vote-warning');
-    const report = tree.find(node => node.type === 'Button' && text(node) === 'Informar d’un problema');
+    const report = tree.find(node => node.type === 'Button' && text(node) === 'Informa d’un problema');
     assert(!warning && report, 'a positive majority does not show a warning');
     assert.equal(report.props.style[0].minHeight, 44);
     assert.equal(report.props.style.at(-1).alignSelf, 'flex-start');
@@ -133,7 +133,7 @@ test('map votes do not invent totals while loading and keep counts when saving',
     assert(pending.props.accessibilityState.busy && pending.props.disabled);
     assert(nodes(pending).some(node => node.type === 'Spinner'));
     assert(nodes(ui.render()).some(node => node.props.testID === 'bar-vote-warning'));
-    assert(ui.button('Informar d’un problema').props.disabled);
+    assert(ui.button('Informa d’un problema').props.disabled);
 });
 
 test('votes block duplicate taps, retain old totals on failure and explicitly offer retry through the same buttons', async () => {
@@ -224,7 +224,7 @@ test('owners and read-only tutorials cannot vote; a failed load is not presented
     assert(text(ui.render()).includes('No hem pogut carregar els vots.'));
     assert.equal(ui.button(down).props.disabled, true);
     assert(!text(ui.render()).includes('0'));
-    ui.button('Reintentar').props.onPress();
+    ui.button('Torna-ho a provar').props.onPress();
     ui.render();
     assert.equal(ui.subscriptions[0].stopped, true);
     assert.equal(ui.subscriptions.length, 2);
