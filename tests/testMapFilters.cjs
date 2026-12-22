@@ -106,7 +106,7 @@ test('filter panel renders every checkbox, active state, all groups and working 
     const context = {
         React, AMENITY_OPTIONS, AMENITY_CATEGORIES, useMemo: fn => fn(), useCallback: fn => fn,
         View: container, TouchableOpacity: container, ScrollView: container, Text: container,
-        MaterialCommunityIcons: () => null, Feather: () => null,
+        MaterialCommunityIcons: () => null, Feather: () => null, AppIcon: () => null,
         Platform: { select: () => ({}) }, EDITORIAL: {}, styles: {},
         activeFilters, selectedMatch: { id: 'men' }, nextMatch: null, height: 844, mobileDropdownTop: 66, safeBottomInset: 34,
         setActiveFilters: value => {

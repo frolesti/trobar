@@ -21,7 +21,7 @@ const compile = code => ts.transpileModule(code, {
 test('one grana action fits beside GPS and systemic toasts sit above it at every supported inset', () => {
     for (const width of [320, 375, 430, 768, 1024, 1440]) {
         for (const safeBottomInset of [8, 34, 48]) for (const signedIn of [false, true]) for (const discoveryButtonHeight of [48, 64, 80]) {
-            const context = { width, safeBottomInset, discoveryButtonHeight, user: signedIn ? { id: 'test' } : null };
+            const context = { width, safeBottomInset, discoveryButtonHeight, insets: { left: 0, right: 0 }, user: signedIn ? { id: 'test' } : null };
             const keys = ['isDesktop', 'mobileFabBottom', 'mapControlsBottom', 'mapNoticeBottom', 'mapNoticeRight', 'mapNoticeLeft'];
             const layout = vm.runInNewContext(keys.map(key => `const ${key} = ${declarations[key]};`).join('\n')
                 + '\n({mapControlsBottom, mapNoticeBottom, mapNoticeRight, mapNoticeLeft})', context);
@@ -34,10 +34,18 @@ test('one grana action fits beside GPS and systemic toasts sit above it at every
     assert.equal((source.match(/onPress=\{handleScanToggle\}/g) || []).length, 1);
     assert.doesNotMatch(source, /getMapIcon\('(search|hide)'\)/);
     assert.match(source, /<AlertBannerHost\s+active=\{isFocused\}\s+bottomOffset=\{mapNoticeBottom\}/);
-    assert.match(source, /horizontalInsets=\{\{ left: mapNoticeLeft, right: mapNoticeLeft \}\}\s+fullWidth/);
-    assert.match(source, /collapsedLeft=\{16\}/);
-    assert.match(source, /collapsedWidth=\{isDesktop \? 368 : width - 32\}/);
+    assert.match(source, /horizontalInsets=\{\{ left: mapNoticeLeft, right: isDesktop \? 16 : insets\.right \+ 16 \}\}\s+fullWidth/);
+    assert.match(source, /collapsedLeft=\{mapNoticeLeft\}/);
+    assert.match(source, /collapsedWidth=\{isDesktop \? 368 : width - mapNoticeLeft - insets\.right - 16\}/);
     assert.match(source, /const availableBottom = height - mobileFabBottom - 48 - 16/);
+    for (const insets of [{ left: 44, right: 0 }, { left: 0, right: 44 }, { left: 20, right: 20 }]) {
+        const layout = vm.runInNewContext(
+            `const isDesktop = false; const mapNoticeLeft = ${declarations.mapNoticeLeft}; const mapNoticeRight = ${declarations.mapNoticeRight}; ({mapNoticeLeft, mapNoticeRight})`,
+            { insets },
+        );
+        assert.equal(layout.mapNoticeLeft, insets.left + 16);
+        assert.equal(layout.mapNoticeRight, insets.right + 80);
+    }
 });
 
 test('scan results use the systemic bottom toast rather than a second locally rendered notice', () => {
@@ -115,7 +123,7 @@ test('floating map controls keep 16px insets, paper surfaces and grana actions',
                 Platform: { select: value => value.web || value.default },
             };
             if (name.includes('sketchTheme')) return { SKETCH_THEME: { colors: { bg: paper, text: '#29121C', primary: grana } } };
-            if (name.includes('editorialTheme')) return { EDITORIAL: { paper, grana, granaDeep: '#7A0033', hairline: '#DDCCD2', hairlineStrong: '#B9A6AE', ink: '#29121C', inkMuted: '#624B55' } };
+            if (name.includes('editorialTheme')) return { EDITORIAL: { paper, brandCream: '#F4E6CC', grana, granaDeep: '#7A0033', hairline: '#DDCCD2', hairlineStrong: '#B9A6AE', ink: '#29121C', inkMuted: '#624B55' } };
             throw new Error(`Unexpected dependency ${name}`);
         },
     });
@@ -128,10 +136,16 @@ test('floating map controls keep 16px insets, paper surfaces and grana actions',
     assert.equal(styles.fabSettings.right, 16);
     assert.equal(styles.filterResults.marginHorizontal, 16);
     assert.equal(styles.settingsOverlay.padding, 16);
-    for (const key of ['searchBar', 'avatarButton', 'headerIconButton', 'fabGps', 'fabSettings', 'filterChip', 'webGuestFilterPanel']) {
+    for (const key of ['searchBar', 'avatarButton', 'headerIconButton', 'fabGps', 'fabSettings', 'filterChip']) {
+        assert.equal(styles[key].backgroundColor, '#F4E6CC', `${key} uses the website beige`);
+    }
+    for (const key of ['webGuestFilterPanel']) {
         assert.equal(styles[key].backgroundColor, paper, `${key} remains a paper control surface`);
     }
-    for (const key of ['filterChipActive', 'filterResults', 'webGuestFilterButton']) {
+    for (const key of ['filterChipActive', 'filterResults']) {
+        assert.equal(styles[key].backgroundColor, '#7A0033', `${key} uses the shared map accent`);
+    }
+    for (const key of ['webGuestFilterButton']) {
         assert.equal(styles[key].backgroundColor, grana, `${key} remains a brand-grana action`);
     }
 });

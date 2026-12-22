@@ -16,26 +16,27 @@ type Props = {
     action?: NoticeAction;
     compact?: boolean;
     fullWidth?: boolean;
+    light?: boolean;
 };
 
-export default function UserNotice({ message, tone = 'info', title, onDismiss, action, compact = false, fullWidth = false }: Props) {
+export default function UserNotice({ message, tone = 'info', title, onDismiss, action, compact = false, fullWidth = false, light = false }: Props) {
     return (
         <View
             testID="user-notice"
             accessibilityRole={tone === 'error' ? 'alert' : undefined}
             accessibilityLiveRegion={tone === 'error' ? 'assertive' : 'polite'}
-            style={[styles.card, compact && styles.compactCard, compact && onDismiss && styles.compactDismissible, fullWidth && styles.wideCard]}
+            style={[styles.card, compact && styles.compactCard, compact && onDismiss && styles.compactDismissible, fullWidth && styles.wideCard, light && styles.lightCard]}
         >
             <View style={[styles.content, compact && !fullWidth && styles.compactContent]}>
-                {(title || tone === 'error') && <Text style={[styles.title, compact && styles.centered]}>{sanitizeUserMessage(title || 'No ho hem pogut completar')}</Text>}
-                <Text style={[styles.message, compact && styles.centered]}>{sanitizeUserMessage(message)}</Text>
-                {action && <TouchableOpacity onPress={action.onPress} accessibilityRole="button" style={[styles.action, compact && styles.fullAction]}>
-                    <Text style={[styles.actionText, styles.centered]}>{sanitizeUserMessage(action.label, 'Continuar')}</Text>
+                {(title || tone === 'error') && <Text style={[styles.title, compact && styles.centered, light && styles.lightText]}>{sanitizeUserMessage(title || 'No ho hem pogut completar')}</Text>}
+                <Text style={[styles.message, compact && styles.centered, light && styles.lightText]}>{sanitizeUserMessage(message)}</Text>
+                {action && <TouchableOpacity onPress={action.onPress} accessibilityRole="button" style={[styles.action, compact && styles.fullAction, light && styles.lightAction]}>
+                    <Text style={[styles.actionText, styles.centered, light && styles.lightText]}>{sanitizeUserMessage(action.label, 'Continuar')}</Text>
                 </TouchableOpacity>}
             </View>
             {onDismiss && (
                 <TouchableOpacity onPress={onDismiss} accessibilityRole="button" accessibilityLabel="Tancar avís" style={[styles.close, compact && styles.compactClose]}>
-                    <Feather name="x" size={18} color="#F4E6CC" />
+                    <Feather name="x" size={18} color={light ? EDITORIAL.granaDeep : '#F4E6CC'} />
                 </TouchableOpacity>
             )}
         </View>
@@ -44,6 +45,9 @@ export default function UserNotice({ message, tone = 'info', title, onDismiss, a
 
 const styles = StyleSheet.create({
     card: { width: '100%', flexDirection: 'row', alignItems: 'center', backgroundColor: EDITORIAL.granaDeep, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(244,230,204,0.28)', paddingVertical: 6, paddingLeft: 16, paddingRight: 6, gap: 8, shadowColor: '#260010', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.18, shadowRadius: 14, elevation: 8 },
+    lightCard: { backgroundColor: EDITORIAL.brandCream, borderColor: EDITORIAL.granaDeep },
+    lightText: { color: EDITORIAL.ink },
+    lightAction: { borderColor: EDITORIAL.granaDeep },
     content: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
     compactCard: { width: 'auto', maxWidth: '100%', alignSelf: 'center', paddingLeft: 16, paddingRight: 16 },
     compactContent: { flexGrow: 0, flexBasis: 'auto' },

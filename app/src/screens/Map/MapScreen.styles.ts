@@ -13,13 +13,13 @@ export default StyleSheet.create({
     filterChip: {
         flexDirection: 'row', alignItems: 'center', flexGrow: 1, flexBasis: '45%', minWidth: 130,
         minHeight: 48, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8, gap: 8,
-        backgroundColor: EDITORIAL.paper, borderWidth: 1, borderColor: EDITORIAL.hairlineStrong,
+        backgroundColor: EDITORIAL.brandCream, borderWidth: 2, borderColor: EDITORIAL.granaDeep,
     },
-    filterChipActive: { backgroundColor: EDITORIAL.grana, borderColor: EDITORIAL.grana },
+    filterChipActive: { backgroundColor: EDITORIAL.granaDeep, borderColor: EDITORIAL.granaDeep },
     filterHint: { fontSize: 14, lineHeight: 20, color: EDITORIAL.inkMuted, paddingTop: 16, fontFamily: EDITORIAL.fontRegular },
     filterResults: {
         minHeight: 48, marginHorizontal: 16, marginTop: 16, marginBottom: 16, paddingHorizontal: 16, borderRadius: 8,
-        backgroundColor: EDITORIAL.grana, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+        backgroundColor: EDITORIAL.granaDeep, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     },
     loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: SKETCH_THEME.colors.primary },
     
@@ -39,30 +39,30 @@ export default StyleSheet.create({
     scanButton: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6, elevation: 2 },
     searchBar: {
         flexDirection: 'row',
-        backgroundColor: EDITORIAL.paper,
+        backgroundColor: EDITORIAL.brandCream,
         borderRadius: 8,
         minHeight: 56,
         paddingVertical: 4,
         paddingHorizontal: 12,
         alignItems: 'center',
-        borderWidth: 1,
-        borderColor: EDITORIAL.hairlineStrong,
+        borderWidth: 2,
+        borderColor: EDITORIAL.granaDeep,
         ...Platform.select({ web: { boxShadow: '0 2px 10px rgba(15,27,45,0.06)' } })
     },
     searchIconPlaceholder: { width: 12, height: 12, backgroundColor: EDITORIAL.ink, marginRight: 10, borderRadius: 6 },
     searchInput: { flex: 1, minWidth: 0, minHeight: 48, fontSize: 16, color: EDITORIAL.ink, fontFamily: EDITORIAL.fontRegular },
     avatarButton: {
         width: 48, height: 48, borderRadius: 24, marginLeft: 16,
-        backgroundColor: EDITORIAL.paper,
+        backgroundColor: EDITORIAL.brandCream,
         justifyContent: 'center', alignItems: 'center',
-        borderWidth: 1, borderColor: EDITORIAL.grana,
+        borderWidth: 2, borderColor: EDITORIAL.granaDeep,
         ...Platform.select({ web: { boxShadow: '0 2px 10px rgba(15,27,45,0.06)', cursor: 'pointer' } })
     },
     headerIconButton: {
         width: 48, height: 48, borderRadius: 24, marginLeft: 16,
-        backgroundColor: EDITORIAL.paper,
+        backgroundColor: EDITORIAL.brandCream,
         justifyContent: 'center', alignItems: 'center',
-        borderWidth: 1, borderColor: EDITORIAL.grana,
+        borderWidth: 2, borderColor: EDITORIAL.granaDeep,
         ...Platform.select({ web: { boxShadow: '0 2px 10px rgba(15,27,45,0.06)', cursor: 'pointer' } })
     },
 
@@ -111,15 +111,15 @@ export default StyleSheet.create({
     // Botó flotant (Fab)
     fabGps: {
         position: 'absolute', right: 16, width: 48, height: 48, borderRadius: 24,
-        backgroundColor: EDITORIAL.paper,
-        borderWidth: 1, borderColor: EDITORIAL.grana,
+        backgroundColor: EDITORIAL.brandCream,
+        borderWidth: 2, borderColor: EDITORIAL.granaDeep,
         justifyContent: 'center', alignItems: 'center', zIndex: 15,
         shadowColor: '#0F1B2D', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 4, elevation: 3,
         ...Platform.select({ web: { boxShadow: '0 2px 6px rgba(15,27,45,0.12)', cursor: 'pointer' } })
     },
     fabSettings: {
         position: 'absolute', right: 16, bottom: 190, width: 48, height: 48, borderRadius: 24,
-        backgroundColor: EDITORIAL.paper, borderWidth: 1, borderColor: EDITORIAL.grana,
+        backgroundColor: EDITORIAL.brandCream, borderWidth: 2, borderColor: EDITORIAL.granaDeep,
         justifyContent: 'center', alignItems: 'center', zIndex: 15,
         ...Platform.select({ web: { boxShadow: '3px 3px 0px rgba(0,0,0,0.1)', cursor: 'pointer' } })
     },
@@ -140,7 +140,7 @@ export default StyleSheet.create({
     webGuestFilterButton: {
         backgroundColor: EDITORIAL.grana, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8,
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start',
-        borderWidth: 1, borderColor: EDITORIAL.grana,
+        borderWidth: 2, borderColor: EDITORIAL.grana,
         ...Platform.select({ web: { boxShadow: '2px 2px 0px rgba(0,0,0,0.1)', cursor: 'pointer' } })
     },
     webGuestFilterPanel: {
@@ -150,7 +150,7 @@ export default StyleSheet.create({
     webSelectContainer: { 
         backgroundColor: EDITORIAL.paper,
         borderRadius: 10, 
-        borderWidth: 1,
+        borderWidth: 2,
         borderColor: EDITORIAL.hairlineStrong,
         height: 48, 
         justifyContent: 'center', 
@@ -221,7 +221,7 @@ export default StyleSheet.create({
         paddingVertical: 10,
         paddingHorizontal: 12,
         borderRadius: 12,
-        borderWidth: 1,
+        borderWidth: 2,
         borderColor: EDITORIAL.hairlineStrong,
         backgroundColor: 'transparent',
         ...Platform.select({ web: { cursor: 'pointer' } })
@@ -236,7 +236,7 @@ export default StyleSheet.create({
         paddingHorizontal: 20,
         borderRadius: 12,
         backgroundColor: EDITORIAL.grana,
-        borderWidth: 1,
+        borderWidth: 2,
         borderColor: EDITORIAL.grana,
         ...Platform.select({ web: { boxShadow: '3px 3px 0px rgba(0,0,0,0.1)', cursor: 'pointer' } }),
     },

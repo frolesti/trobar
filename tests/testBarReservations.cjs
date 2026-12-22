@@ -50,7 +50,7 @@ function actionHarness({ fail = false } = {}) {
         } } },
         './AppText': { __esModule: true, default: 'Text' },
         './AppAction': { __esModule: true, default: 'Button' },
-        '../theme/editorialTheme': { EDITORIAL: { matchday: '#F4D35E', background: '#7A0033', grana: require('../app/src/theme/brandColors.json').primary } },
+        '../theme/editorialTheme': { EDITORIAL: { matchday: '#F4D35E', background: '#7A0033', granaDeep: '#7A0033', grana: require('../app/src/theme/brandColors.json').primary } },
         '../utils/barReservations': reservations, './AlertBanner': { showAlert: value => alerts.push(value) },
     }, { console: { info: (...args) => logs.push(args) } }).default;
     return { render: props => nodes(Action({ bar: premium, ...props })), links, alerts, logs };
@@ -82,8 +82,8 @@ test('map reservations stay secondary and respect match capacity', () => {
     for (const matchId of ['other', 'full']) {
         const button = h.render({ mapCard: true, matchId }).find(node => node.props.testID === 'bar-reservation-button');
         assert.equal(button.props.style.backgroundColor, matchId === 'full'
-            ? 'rgba(255,255,255,0.08)'
-            : require('../app/src/theme/brandColors.json').primary);
+            ? 'transparent'
+            : '#7A0033');
         assert.equal(button.props.disabled, matchId === 'full');
         button.props.onPress();
     }

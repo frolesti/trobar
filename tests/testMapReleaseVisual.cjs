@@ -35,7 +35,7 @@ test('active map icon is larger without underlining its label or changing recent
     assert(start > 0 && end > start);
     assert.match(map.slice(start - 300, start), /onPress=\{centerMapToGPS\}/);
     assert.match(control, /accessibilityState=\{\{ selected: true, disabled: isScanning \}\}/);
-    assert.match(control, /<Feather name="map-pin" size=\{30\}/);
+    assert.match(control, /<AppIcon name="map-pin" size=\{30\} strokeWidth=\{2\}/);
     assert(!control.includes('textDecorationLine'));
     const owner = read('app/src/components/OwnerBottomNav.tsx');
     assert.match(owner, /tab\.key === 'map' && active === 'map' \? 28 : 23/);

@@ -10,11 +10,12 @@ type Props = {
     onDrag?: (dy: number) => void;
     onDragEnd?: (dy: number, vy: number) => void;
     onDragCancel?: () => void;
+    light?: boolean;
 };
 const OPEN_DISTANCE = 32;
 const HANDLE_TRAVEL = 12;
 
-export default function PremiumProfileSlider({ name, onOpen, ...gestures }: Props) {
+export default function PremiumProfileSlider({ name, onOpen, light = false, ...gestures }: Props) {
     const offset = useRef(new Animated.Value(0)).current;
     const opening = useRef(false);
     const latestOpen = useRef(onOpen);
@@ -84,7 +85,7 @@ export default function PremiumProfileSlider({ name, onOpen, ...gestures }: Prop
             }}
             onAccessibilityTap={open}
         >
-            <View style={styles.line} />
+            <View style={[styles.line, light && { backgroundColor: EDITORIAL.granaDeep }]} />
         </Animated.View>
     );
 }

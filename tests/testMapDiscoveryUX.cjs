@@ -438,7 +438,7 @@ test('discovery renders one readable loading panel over the entire map, not a se
     let cancelled = 0;
     const context = {
         React, View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity',
-        UserNotice: 'UserNotice', ActivityIndicator: 'ActivityIndicator', Feather: 'Feather',
+        UserNotice: 'UserNotice', ActivityIndicator: 'ActivityIndicator', Feather: 'Feather', AppIcon: 'Icon',
         StyleSheet: native.StyleSheet, EDITORIAL: theme.exports.EDITORIAL,
         isScanning: true, isDesktop: false, mobileHeaderHeight: 260,
         mapLoadFailed: false, transientAlertVisible: false, selectedLocation: null,
@@ -598,7 +598,7 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
             if (name === '@react-navigation/native') return { useIsFocused: () => true };
             if (name === '@expo/vector-icons') return { Feather: 'Feather' };
             if (name === 'expo-image') return { Image: 'Image' };
-            if (name.endsWith('.png')) return name;
+            if (/\.(png|jpe?g)$/i.test(name)) return name;
             if (name.endsWith('editorialTheme')) return { EDITORIAL: {} };
             if (name.endsWith('AuthContext')) return { useAuth: () => ({ user: { id: 'alice' } }) };
             if (name.endsWith('barService')) return { addUserReportedBar: (...args) => { calls.push(['report', ...args]); return new Promise(resolve => { release = resolve; }); } };
@@ -611,6 +611,7 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
             if (name.endsWith('BarCard')) return { __esModule: true, default: 'BarCard' };
             if (name.endsWith('UserNotice')) return { __esModule: true, default: 'UserNotice' };
             if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
+            if (name.endsWith('AppIcon')) return { __esModule: true, default: 'Icon' };
             throw new Error(`Unexpected dependency ${name}`);
         },
     });
@@ -643,7 +644,9 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
     assert.equal(calls.filter(call => call[0] === 'report').length, 0, 'first action only explains the consequence, never writes data');
     let confirmation = render().find(node => node.props.testID === 'bar-registration-confirmation');
     assert(confirmation);
-    const back = nodes(confirmation).find(node => node.type === 'TouchableOpacity' && nodes(node).some(child => child.props.children === 'Tornar enrere'));
+    const back = nodes(confirmation).find(node => node.type === 'TouchableOpacity' && node.props.accessibilityLabel === 'Tornar enrere');
+    assert.equal(back.props.style.width, 48);
+    assert(nodes(back).some(node => node.type === 'Icon' && node.props.name === 'arrow-back'));
     back.props.onPress();
     assert(render().some(node => node.type === 'BarCard'));
     assert.equal(calls.filter(call => call[0] === 'report').length, 0);

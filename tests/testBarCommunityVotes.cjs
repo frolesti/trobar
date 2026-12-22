@@ -38,7 +38,7 @@ function harness({ user = { id: 'alice' }, ownerId, readOnly = false, initial = 
     };
     const Component = load('../app/src/components/BarCommunityVotes.tsx', name => {
         if (name === 'react') return hooks;
-        if (name === 'react-native') return { Platform: { OS: 'web' }, View: 'View', TouchableOpacity: 'Button', ActivityIndicator: 'Spinner', StyleSheet: { create: value => value } };
+        if (name === 'react-native') return { Platform: { OS: 'web', select: value => value.web }, View: 'View', TouchableOpacity: 'Button', ActivityIndicator: 'Spinner', StyleSheet: { create: value => value } };
         if (name.endsWith('AppAction')) return { __esModule: true, default: 'Button' };
         if (name.includes('AuthContext')) return { useAuth: () => ({ user }) };
         if (name.endsWith('AlertBanner')) return { showAlert: value => calls.push(value) };
@@ -108,8 +108,8 @@ test('map feedback puts the count before each thumb and uses fill, not a check, 
         }
     }
     const tree = nodes(ui.render());
-    const feedbackRow = tree.find(node => node.type === 'View' && node.props.style?.some?.(style => style?.minHeight === 48 && style.flexDirection === 'column'));
-    assert(feedbackRow, 'map-card question and vote controls stack within the narrow right column');
+    const feedbackRow = tree.find(node => node.type === 'View' && node.props.style?.some?.(style => style?.minHeight === 48 && style.flexWrap === 'wrap'));
+    assert(feedbackRow, 'map-card question and vote controls reflow in a full-width row');
     assert.equal(ui.button(`${up}, 12 vots a favor`).props.style.minHeight, 48, 'each vote target remains comfortable');
     const warning = tree.find(node => node.props.testID === 'bar-vote-warning');
     const report = tree.find(node => node.type === 'Button' && text(node) === 'Informar d’un problema');

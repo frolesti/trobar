@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ActivityIndicator, View, ScrollView, useWindowDimensions, Linking } from 'react-native';
 import TouchableOpacity from '../../components/AppAction';
 import { Image } from 'expo-image';
+import AppIcon from '../../components/AppIcon';
 import Text from '../../components/AppText';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
@@ -117,29 +118,32 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
         <View>
                         {submitSuccess ? (
                             <View testID="bar-registration-success" accessibilityLiveRegion="polite" style={{ alignItems: 'center', paddingVertical: 16, gap: 10 }}>
-                                <Image source={require('../../../../assets/web/logos/logo-white.png')} accessibilityLabel="troBar" contentFit="contain" style={{ width: 72, height: 72 }} />
-                                <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 18 }}>Bar registrat.</Text>
-                                <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, textAlign: 'center' }}>Gràcies per ajudar la comunitat!</Text>
+                                <Image source={require('../../../../assets/app/img/logo/logo-nav.jpg')} accessibilityLabel="troBar" contentFit="contain" style={{ width: 72, height: 72 }} />
+                                <Text style={{ color: EDITORIAL.ink, fontFamily: EDITORIAL.fontBold, fontSize: 18 }}>Bar registrat.</Text>
+                                <Text style={{ color: EDITORIAL.inkMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, textAlign: 'center' }}>Gràcies per ajudar la comunitat!</Text>
                             </View>
                         ) : awaitingConfirmation ? (
                             <View testID="bar-registration-confirmation" style={{ gap: 12 }}>
-                                <Text accessibilityRole="header" style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 18, lineHeight: 24 }}>
-                                    Confirmes que aquí s’hi veuen partits?
-                                </Text>
-                                <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 15 }}>{osmBar.name}</Text>
-                                <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                    <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Tornar enrere"
+                                        accessibilityState={{ disabled: isSubmitting }} disabled={isSubmitting}
+                                        onPress={() => { if (!busy.current) setAwaitingConfirmation(false); }}
+                                        style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+                                        <AppIcon name="arrow-back" size={22} strokeWidth={2} color={EDITORIAL.granaDeep} />
+                                    </TouchableOpacity>
+                                    <Text accessibilityRole="header" style={{ flex: 1, color: EDITORIAL.ink, fontFamily: EDITORIAL.fontBold, fontSize: 18, lineHeight: 24 }}>
+                                        Confirmes que aquí s’hi veuen partits?
+                                    </Text>
+                                </View>
+                                <Text style={{ color: EDITORIAL.ink, fontFamily: EDITORIAL.fontBold, fontSize: 15 }}>{osmBar.name}</Text>
+                                <Text style={{ color: EDITORIAL.inkMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 }}>
                                     El local apareixerà al mapa amb el pin grana, confirmat per la comunitat. Això no verifica el propietari ni confirma l’emissió d’un partit concret.
                                 </Text>
-                                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Confirmar el local"
+                                <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Confirmar el local"
                                     accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }} disabled={isSubmitting}
-                                    onPress={handleConfirm} style={{ minHeight: 48, borderRadius: 6, backgroundColor: EDITORIAL.onBackground, alignItems: 'center', justifyContent: 'center', padding: 10 }}>
-                                    {isSubmitting ? <ActivityIndicator accessibilityLabel="Desant el local" color={EDITORIAL.background} />
-                                        : <Text style={{ color: EDITORIAL.background, fontFamily: EDITORIAL.fontBold, fontSize: 14 }}>Confirmar el local</Text>}
-                                </TouchableOpacity>
-                                <TouchableOpacity accessibilityRole="button" disabled={isSubmitting}
-                                    onPress={() => { if (!busy.current) setAwaitingConfirmation(false); }}
-                                    style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-                                    <Text style={{ color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14 }}>Tornar enrere</Text>
+                                    onPress={handleConfirm} style={{ minHeight: 48, borderRadius: 6, backgroundColor: EDITORIAL.granaDeep, alignItems: 'center', justifyContent: 'center', padding: 10 }}>
+                                    {isSubmitting ? <ActivityIndicator accessibilityLabel="Desant el local" color={EDITORIAL.brandCream} />
+                                        : <Text style={{ color: EDITORIAL.brandCream, fontFamily: EDITORIAL.fontBold, fontSize: 14 }}>Confirmar el local</Text>}
                                 </TouchableOpacity>
                             </View>
                         ) : (
@@ -163,11 +167,11 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
                         />
                         )}
                         {!attributionInMap && (osmBar.googlePlaceId || osmBar.source === 'google' || placeDetails) && <View style={{ marginTop: 6 }}>
-                            <Text style={{ color: '#F4E6CC', fontSize: 14 }}>Google Maps</Text>
+                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14 }}>Google Maps</Text>
                             {osmBar.attributions?.map(item => <TouchableOpacity key={item.uri} accessibilityRole="link" onPress={() => {
                                 if (item.uri.startsWith('https://')) void Linking.openURL(item.uri).catch(error => console.info('[ReportBar] Attribution link failed', error));
                             }} style={{ minHeight: 44, justifyContent: 'center' }}>
-                                <Text style={{ color: '#F4E6CC', fontSize: 14 }}>{item.name}</Text>
+                                <Text style={{ color: EDITORIAL.granaDeep, fontSize: 14 }}>{item.name}</Text>
                             </TouchableOpacity>)}
                         </View>}
         </View>
@@ -182,12 +186,12 @@ const ReportBarScreen = ({ navigation, route }: Props) => {
     return (
         <View style={{ flex: 1 }}>
             <TouchableOpacity accessibilityLabel="Tancar la fitxa del local" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} activeOpacity={1} onPress={close} />
-            <View style={{ position: 'absolute', bottom: Math.round(height * 0.25) + 30, left: 14, right: 14, maxHeight: Math.round(height * 0.55), backgroundColor: EDITORIAL.granaDeep, borderRadius: 16, padding: 16 }}>
+            <View style={{ position: 'absolute', bottom: Math.round(height * 0.25) + 30, left: 16, right: 16, maxHeight: Math.round(height * 0.55), backgroundColor: EDITORIAL.brandCream, borderRadius: 16, padding: 16 }}>
                 <ScrollView nestedScrollEnabled>
                     <ReportBarContent osmBar={route.params.osmBar} onClose={close} onBusyChange={setBusy} onRegistered={() => navigation.navigate('Map', { refresh: Date.now() })} />
                 </ScrollView>
             </View>
-            <AlertBanner active={focused} priority={1} />
+            <AlertBanner active={focused} priority={1} light />
         </View>
     );
 };

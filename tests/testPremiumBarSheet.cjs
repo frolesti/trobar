@@ -46,8 +46,8 @@ function harness({ reducedMotion = false } = {}) {
     }).outputText, { module, exports: module.exports, console, require(name) {
         if (name === 'react') return hooks;
         if (name === 'react-native') return native;
-        if (name.includes('safe-area')) return { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) };
-        if (name.includes('editorialTheme')) return { EDITORIAL: { background: '#7a0033', matchday: '#F4D35E' } };
+        if (name.includes('safe-area')) return { useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
+        if (name.includes('editorialTheme')) return { EDITORIAL: { background: '#7a0033', granaDeep: '#7a0033', brandCream: '#F4E6CC', matchday: '#F4D35E' } };
         if (name.endsWith('PremiumProfileSlider')) return { __esModule: true, default: 'Handle' };
         throw new Error(name);
     } });
@@ -67,6 +67,27 @@ function harness({ reducedMotion = false } = {}) {
     return { props, animations, render, handle: () => render().find(node => node.type === 'Handle').props,
         frame: () => render().find(node => node.props.testID === 'premium-bar-sheet').props.style };
 }
+
+test('the existing cream summary and dark expanded profile keep distinct surfaces and 2-unit outlines', () => {
+    const sheet = harness();
+    assert.equal(sheet.frame().backgroundColor, '#F4E6CC');
+    assert.equal(sheet.frame().borderColor, '#7a0033');
+    assert.equal(sheet.frame().borderWidth, 2);
+    assert.equal(sheet.handle().light, true);
+    sheet.handle().onOpen();
+    assert.equal(sheet.frame().backgroundColor, '#7a0033');
+    assert.equal(sheet.frame().borderColor, '#F4D35E');
+    assert.equal(sheet.frame().borderWidth, 2);
+    assert.equal(sheet.handle().light, false);
+    sheet.handle().onCollapse();
+    assert.equal(sheet.frame().backgroundColor, '#F4E6CC');
+    assert.equal(sheet.frame().borderColor, '#7a0033');
+    assert.equal(sheet.handle().light, true);
+    sheet.props.expandable = false;
+    assert.equal(sheet.frame().borderColor, '#7a0033');
+    assert.equal(sheet.frame().borderWidth, 2);
+    assert(!sheet.render().some(node => node.type === 'Handle'));
+});
 
 test('premium card follows the finger before release and settles back after a short drag', () => {
     const sheet = harness();
@@ -225,4 +246,11 @@ test('the directions tutorial highlights navigation, never the close action', ()
     assert.equal(directions.props.accessibilityLabel, 'Com arribar a Bar del barri');
     directions.props.onPress();
     assert.deepEqual(calls, ['directions']);
+    const restored = allNodes(Card({ ...shared, verified: true, latitude: 41, longitude: 2, placeDetails: null, loadingPlaceDetails: false,
+        communityFeedback: React.createElement('Feedback') }));
+    assert(!restored.some(node => node.props.testID === 'venue-card-community-grid'));
+    const detailsIndex = restored.findIndex(node => node.props.testID === 'venue-card-details');
+    const votesIndex = restored.findIndex(node => node.type === 'Feedback');
+    const directionsIndex = restored.findIndex(node => node.props.accessibilityLabel === 'Com arribar a Bar del barri');
+    assert(detailsIndex >= 0 && detailsIndex < votesIndex && votesIndex < directionsIndex, 'details and votes retain the full-width historical order');
 });

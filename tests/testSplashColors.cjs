@@ -84,8 +84,18 @@ test('native splash, fallback and both wordmarks use the same cream with unchang
   assert.equal((html.match(/\/gif\/trobar\.gif\?ink=f4e6cc/g) || []).length, 2, 'preload and image must both bypass the old cached GIF');
   const splash = config.expo.plugins.find(p => Array.isArray(p) && p[0] === 'expo-splash-screen');
   assert.equal(splash[1].image, './assets/app/img/logo/LOGO_blanc.png');
-  const reportLogo = fs.readFileSync(require.resolve('../assets/web/logos/logo-white.png'));
-  assert.equal(hash(reportLogo), '63263ac6081f570e8501482949879e383cabe8224e7020565d4317c5eff82ee5');
+  const whiteLogo = fs.readFileSync(require.resolve('../assets/web/logos/logo-white.png'));
+  assert.equal(hash(whiteLogo), '63263ac6081f570e8501482949879e383cabe8224e7020565d4317c5eff82ee5');
+});
+
+test('registration success reuses the unchanged canonical startup logo rather than the web wordmark', () => {
+  const logo = fs.readFileSync(require.resolve('../assets/app/img/logo/logo-nav.jpg'));
+  // This canonical asset is byte-identical to HEAD; this test does not recolor it.
+  assert.equal(hash(logo), '1d0564f34642cdc16f923e6d65041723214e7175da02be9025c9fd8576aa6e3e');
   const report = fs.readFileSync(require.resolve('../app/src/screens/ReportBar/ReportBarScreen.tsx'), 'utf8');
-  assert(report.includes("require('../../../../assets/web/logos/logo-white.png')"));
+  const startup = fs.readFileSync(require.resolve('../app/src/screens/Startup/StartupScreen.tsx'), 'utf8');
+  const canonicalSource = "require('../../../../assets/app/img/logo/logo-nav.jpg')";
+  assert(report.includes(canonicalSource));
+  assert(startup.includes(canonicalSource));
+  assert.match(report, /<Image source=\{require\('[^']+logo-nav\.jpg'\)\} accessibilityLabel="troBar" contentFit="contain" style=\{\{ width: 72, height: 72 \}\}/);
 });

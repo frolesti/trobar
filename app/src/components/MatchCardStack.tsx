@@ -171,7 +171,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                     zIndex: exchanged ? 2 : 1,
                     transform: [{ translateY: reveal }],
                 }]} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    <MatchCard match={alternativeMatch} compact isFilter={false} showCategory={false} onHeaderLayout={event => setRevealSpace(Math.max(48, Math.ceil(event.nativeEvent.layout.height)))} />
+                    <MatchCard match={alternativeMatch} compact mapSurface isFilter={false} showCategory={false} onHeaderLayout={event => setRevealSpace(Math.max(48, Math.ceil(event.nativeEvent.layout.height)))} />
                 </Animated.View>
             )}
             <View collapsable={false} style={[styles.frontFrame, { paddingTop: alternativeMatch ? revealSpace : 0, zIndex: exchanged ? 1 : 2 }]}>
@@ -191,6 +191,7 @@ export default function MatchCardStack({ match, alternativeMatch, onSwitchMatch,
                     onToggleFilter={props.onToggleFilter ? () => { if (!suppressTap.current && !transitioning.current) props.onToggleFilter?.(); } : undefined}
                     match={match}
                     compact
+                    mapSurface
                     isNextMatch
                     showCategory={false}
                     onSwitchMatch={alternativeMatch ? switchMatch : undefined}

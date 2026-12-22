@@ -26,6 +26,7 @@ function loadCard(component = 'MatchCard', react = React, clock = Date, nativeOv
             if (name === 'expo-image') return { Image: props => React.createElement('img', { alt: props.accessibilityLabel, 'data-tint': props.tintColor }) };
             if (name === '@expo/vector-icons') return { Feather: 'Feather' };
             if (name === './AppText') return { default: text, __esModule: true };
+            if (name === './AppIcon') return { default: 'Icon', __esModule: true };
             if (name === './MatchCard') return { default: loadCard(), __esModule: true };
             if (name.includes('editorialTheme')) return { EDITORIAL: { masculine: '#8C003B', feminine: '#AD2857', onBackground: '#FFFFFF', brandCream: '#F4E6CC', matchday: '#F4D35E', blueSoft: '#E5F3FB' } };
             if (name.includes('teamName')) return { formatTeamNameForDisplay: value => value };
@@ -249,10 +250,44 @@ test('map cards expose category and switching actions on their actual filter con
     assert.equal(switches, 6);
     assert.equal(filters, 1);
     for (const compact of [false, true]) {
-        const card = Card({ match, compact });
+        const card = Card({ match, compact, mapSurface: compact });
         const nodes = descendants(card);
-        assert(!nodes.some(node => node.props.children === 'Femení' || node.props.children === 'Masculí'));
+        assert(!nodes.some(node => typeof node.props.children === 'string' && /Femení|Masculí|Filtre actiu/.test(node.props.children)));
         assert(nodes.some(node => /femení/.test(node.props.accessibilityLabel || '')));
+    }
+    for (const [category, label] of [['femenino', 'femení'], ['masculino', 'masculí']]) {
+        for (const isFilter of [false, true]) {
+            const nodes = descendants(Card({ match: { ...match, category }, compact: true, mapSurface: true, isFilter, onToggleFilter() {} }));
+            assert(!nodes.some(node => typeof node.props.children === 'string' && /Femení|Masculí|Filtre actiu/.test(node.props.children)));
+            const control = nodes.find(node => node.props.accessibilityLabel?.startsWith(isFilter ? 'Treure filtre' : 'Aplicar filtre'));
+            assert.match(control.props.accessibilityLabel, new RegExp(label));
+            assert.equal(control.props.accessibilityState.selected, isFilter);
+            assert.equal(control.props['aria-pressed'], isFilter);
+        }
+    }
+});
+
+test('map cards keep the beige body while showing the match-page category grana in the date strip', () => {
+    const Card = loadCard();
+    const render = category => renderToStaticMarkup(React.createElement(Card, {
+        compact: true, mapSurface: true, isNextMatch: true,
+        match: {
+            id: `next-${category}`, category, homeTeam: 'Barcelona', awayTeam: 'Opponent',
+            date: new Date('2030-10-10T18:30:00Z'), competition: { name: 'Primera Division' }, matchday: 18,
+        },
+    }));
+    const men = render('masculino');
+    const women = render('femenino');
+    assert(men.includes('data-background="#F4E6CC"'), 'the card remains on the map beige');
+    assert(women.includes('data-background="#F4E6CC"'), 'the women’s card keeps the same beige surface');
+    assert(men.includes('data-background="#8C003B"'), 'men’s matches use the darker page category paint');
+    assert(women.includes('data-background="#AD2857"'), 'women’s matches use the lighter page category paint');
+    for (const [html, category] of [[men, 'masculí'], [women, 'femení']]) {
+        assert(html.includes('Proper partit'));
+        assert(html.includes('Jornada 18'));
+        assert(html.includes(`Barcelona - Opponent, ${category}`), 'the category remains available to assistive technology');
+        assert(!html.includes('>Masculí<'));
+        assert(!html.includes('>Femení<'));
     }
 });
 
@@ -459,11 +494,11 @@ test('map stack keeps its gesture and accessible switch independent of filter ta
     const html = renderToStaticMarkup(React.createElement(Stack, { match, alternativeMatch, onSwitchMatch: () => {}, onToggleFilter: () => {} }));
     assert.equal((html.match(/>Chelsea</g) || []).length, 1, 'the alternative has one representation, not a preview plus a second card');
     assert.equal((html.match(/>Getafe</g) || []).length, 1);
-    assert(html.includes('data-background="#AD2857"'));
-    assert(html.includes('data-background="#8C003B"'));
+    assert(html.includes('data-background="#F4E6CC"'));
     assert(!html.includes('Trobar bars'));
     assert(!html.includes('>Masculí<'));
     assert(!html.includes('>Femení<'));
+    assert(!html.includes('Filtre actiu'));
     assert(!html.includes('Canviar de partit'));
     assert(html.includes('masculí'));
     const single = renderToStaticMarkup(React.createElement(Stack, { match, alternativeMatch: null, onToggleFilter: () => {} }));

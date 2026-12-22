@@ -7,6 +7,14 @@ const AppAction = forwardRef<React.ComponentRef<typeof TouchableOpacity>, Toucha
     ({ style, accessibilityRole, accessibilityState, disabled, onFocus, onBlur, ...props }, ref) => {
         const [focused, setFocused] = useState(false);
         const spacePressed = useRef(false);
+        const requested = StyleSheet.flatten(style);
+        const minimumTarget = Platform.OS === 'android' ? 48 : 44;
+        // Enforce the platform floor without shrinking an explicitly larger
+        // control (notably map filter chips and 48-unit actions).
+        const target = {
+            minHeight: typeof requested?.minHeight === 'number' ? Math.max(minimumTarget, requested.minHeight) : minimumTarget,
+            minWidth: typeof requested?.minWidth === 'number' ? Math.max(minimumTarget, requested.minWidth) : minimumTarget,
+        };
         // RN Web handles Space for buttons, but not these selectable roles.
         // Capture avoids page scrolling; click on release uses the real press path.
         const webKeyboard = Platform.OS === 'web' && ['switch', 'checkbox', 'radio', 'tab'].includes(accessibilityRole || '') ? {
@@ -38,14 +46,13 @@ const AppAction = forwardRef<React.ComponentRef<typeof TouchableOpacity>, Toucha
                 onFocus?.(event);
             }}
             onBlur={event => { spacePressed.current = false; setFocused(false); onBlur?.(event); }}
-            style={[style, styles.target, focused && Platform.OS === 'web' && styles.focus]}
+            style={[style, target, focused && Platform.OS === 'web' && styles.focus]}
         />;
     },
 );
 AppAction.displayName = 'AppAction';
 
 const styles = StyleSheet.create({
-    target: { minHeight: Platform.OS === 'android' ? 48 : 44, minWidth: Platform.OS === 'android' ? 48 : 44 },
     // Two-tone inset ring remains visible on both white and grana and inside clipped cards.
     focus: {
         outlineStyle: 'solid', outlineWidth: 2, outlineColor: EDITORIAL.granaDeep, outlineOffset: -4,

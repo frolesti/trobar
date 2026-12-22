@@ -87,14 +87,14 @@ test('provider credits appear only in an active search dropdown; clearing the qu
     visit(ast);
     let measuredHeight, gpsCalls = 0, focusCalls = 0;
     const context = {
-        React, View: 'View', Text: 'Text', TextInput: 'TextInput', Feather: 'Icon', TouchableOpacity: 'Button',
+        React, View: 'View', Text: 'Text', TextInput: 'TextInput', Feather: 'Icon', AppIcon: 'Icon', TouchableOpacity: 'Button',
         MapDataAttribution: moduleStub.exports.default, EDITORIAL: {}, styles: {}, Platform: { OS: 'ios', select: options => options.ios },
-        ScrollView: 'ScrollView', searchTarget() {}, isDesktop: false, mobileDropdownTop: 115, height: 844,
+        ScrollView: 'ScrollView', searchTarget() {}, isDesktop: false, insets: { left: 0, right: 0 }, mapNoticeLeft: 16, mobileDropdownTop: 115, height: 844,
         searchInputRef: { current: { focus() { focusCalls++; } } }, searchTimerRef: { current: null }, searchRequestRef: { current: 0 },
         activeFilters: new Set(), canFilterBars: false, showFiltersPanel: false, searchFocused: false, searchQuery: 'Barcelona', locationSearchState: 'idle', handleSearchInput() {},
         centerMapToGPS() { gpsCalls++; }, setSearchQuery: value => { context.searchQuery = value; }, setGeoSuggestions() {}, setLocationSearchState: value => { context.locationSearchState = value; },
         renderFiltersPanel: () => null,
-        scannedBars: [{ source: 'google' }], geoSuggestions: [], placeDetails: null, discoveredGoogleDetails: false,
+        scannedBars: [{ source: 'google' }], geoSuggestions: [{ source: 'google', display_name: 'Barcelona', lat: 41, lon: 2 }], placeDetails: null, discoveredGoogleDetails: false,
         setSearchBarHeight: height => { measuredHeight = height; },
     };
     vm.createContext(context);
@@ -112,7 +112,23 @@ test('provider credits appear only in an active search dropdown; clearing the qu
     const credit = nodes(renderDropdown()).find(node => node.type === moduleStub.exports.default);
     assert(credit, 'credits must be inside the open search results');
     assert.equal(credit.props.style.position, undefined);
-    assert.equal(credit.props.venues[0].source, 'google');
+    assert.equal(credit.props.venues[0].source, 'google', 'provider credits remain tied to data currently shown on the map');
+    assert.equal(credit.props.googleDetails, true, 'Google is credited inside the active suggestion container');
+    assert.equal(credit.props.osmGeocoding, false);
+    assert.equal(credit.props.googleMapAttributed, undefined, 'the map logo does not replace the required in-container autocomplete credit');
+    assert.equal(credit.props.style.paddingVertical, 0, 'credits do not create an oversized gap below the results');
+    assert.doesNotMatch(dropdown, /Google Maps<\/Text>/, 'provider credit is shown once in the contextual credit row, not repeated below each result');
+    assert.doesNotMatch(dropdown, /numberOfLines/, 'long location suggestions remain fully readable at enlarged zoom');
+    context.scannedBars = [];
+    context.geoSuggestions = [{ source: 'openstreetmap', display_name: 'Terrassa, Barcelona', lat: 41, lon: 2 }];
+    const osmCredit = nodes(renderDropdown()).find(node => node.type === moduleStub.exports.default);
+    assert.equal(osmCredit.props.googleDetails, false);
+    assert.equal(osmCredit.props.osmGeocoding, true, 'OpenStreetMap is credited when its geocoder supplies the visible suggestions');
+    context.geoSuggestions = [];
+    const noProviderCredit = nodes(renderDropdown()).find(node => node.type === moduleStub.exports.default);
+    assert.equal(noProviderCredit.props.venues.length, 0);
+    assert.equal(noProviderCredit.props.googleDetails, false);
+    assert.equal(noProviderCredit.props.osmGeocoding, false, 'unrelated providers are not credited for an empty suggestion state');
     nodes(bar).find(node => node.props.accessibilityLabel === 'Esborrar la cerca').props.onPress();
     assert.equal(context.searchQuery, '');
     assert.equal(gpsCalls, 0);

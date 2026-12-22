@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
+const flattenStyle = style => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 
 function slider(extraProps = {}) {
     const values = [];
@@ -27,7 +28,7 @@ function slider(extraProps = {}) {
             if (name === 'react') return hooks;
             if (name === 'react-native') return native;
             if (name.endsWith('AppText')) return { __esModule: true, default: 'Text' };
-            if (name.includes('editorialTheme')) return { EDITORIAL: { borderOnBackground: 'rgba(255,255,255,0.3)' } };
+            if (name.includes('editorialTheme')) return { EDITORIAL: { borderOnBackground: 'rgba(244,230,204,0.3)', granaDeep: '#7a0033' } };
             throw new Error(name);
         },
     });
@@ -35,8 +36,9 @@ function slider(extraProps = {}) {
     return { tree, pan: tree.props, values, opens: () => opens };
 }
 
-test('premium expansion displays only the same subtle line as the expanded sheet', () => {
-    const { tree } = slider();
+for (const light of [undefined, false, true]) {
+test(`premium expansion displays only a subtle line on ${light ? 'light' : light === false ? 'dark' : 'default'} surfaces`, () => {
+    const { tree } = slider(light === undefined ? {} : { light });
     const area = tree.props.style[0];
     assert.equal(area.height + tree.props.hitSlop.top + tree.props.hitSlop.bottom, 44);
     assert.equal(area.borderWidth, undefined);
@@ -46,11 +48,13 @@ test('premium expansion displays only the same subtle line as the expanded sheet
     const line = tree.props.children;
     assert.equal(line.type, 'View');
     assert.equal(line.props.children, undefined, 'no visible text, arrow or icon');
-    assert.equal(line.props.style.width, 40);
-    assert.equal(line.props.style.height, 4);
-    assert.equal(line.props.style.borderRadius, 2);
-    assert.equal(line.props.style.backgroundColor, 'rgba(255,255,255,0.3)');
+    const style = flattenStyle(line.props.style);
+    assert.equal(style.width, 40);
+    assert.equal(style.height, 4);
+    assert.equal(style.borderRadius, 2);
+    assert.equal(style.backgroundColor, light ? '#7a0033' : 'rgba(244,230,204,0.3)');
 });
+}
 
 test('premium profile slider opens only after a deliberate slide, with reset and bounds', () => {
     const { tree, pan, values, opens } = slider();

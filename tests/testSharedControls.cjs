@@ -91,6 +91,17 @@ test('selectable web actions activate once on Space release, not repeats, blur o
     }
     assert.equal(harness('AppAction', 'android')({ accessibilityRole: 'switch' }).props.onKeyDownCapture, undefined);
 });
+test('shared target floors preserve larger requested map controls and reject smaller targets', () => {
+    for (const platform of ['web', 'ios', 'android']) {
+        const render = harness('AppAction', platform);
+        const larger = flatten(render({ style: { minHeight: 56, minWidth: 130 } }).props.style);
+        assert.equal(larger.minHeight, 56);
+        assert.equal(larger.minWidth, 130);
+        const smaller = flatten(render({ style: { minHeight: 20, minWidth: 20 } }).props.style);
+        assert.equal(smaller.minHeight, platform === 'android' ? 48 : 44);
+        assert.equal(smaller.minWidth, platform === 'android' ? 48 : 44);
+    }
+});
 test('shared inputs preserve drafts, native events, scaling, compound borders and visible labels', () => {
     const render = harness('AppInput');
     const ref = { current: null };

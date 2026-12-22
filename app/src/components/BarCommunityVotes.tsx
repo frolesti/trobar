@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, TextStyle, View } from 'react-native';
 import TouchableOpacity from './AppAction';
 import Text from './AppText';
 import AppIcon from './AppIcon';
@@ -67,7 +67,7 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, ma
     return <View testID="bar-community-votes" style={mapCard ? styles.mapSection : styles.section}>
         <View style={[styles.feedbackRow, mapCard && styles.mapRow]}>
         <Text style={[styles.question, mapCard && styles.mapQuestion]}>S’hi veu el Barça?</Text>
-        {!loadError && !state && <ActivityIndicator accessibilityLabel="Carregant vots" color={EDITORIAL.onBackground} />}
+        {!loadError && !state && <ActivityIndicator accessibilityLabel="Carregant vots" color={mapCard ? EDITORIAL.granaDeep : EDITORIAL.onBackground} />}
         {(user || votes) && (
             <View style={[styles.votes, mapCard && styles.mapVotes]}>
                 {(['up', 'down'] as const).map(choice => {
@@ -77,24 +77,24 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, ma
                     const countLabel = count === undefined ? '' : `${count} ${count === 1 ? 'vot' : 'vots'} ${choice === 'up' ? 'a favor' : 'en contra'}`;
                     const icon = mapCard && selected ? `thumb-${choice}` : `thumbs-${choice}`;
                     return <View key={choice} style={styles.option}>
-                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={mapCard && countLabel ? `${label}, ${countLabel}` : label}
+                        <TouchableOpacity activeOpacity={mapCard ? 0.8 : undefined} accessibilityRole="button" accessibilityLabel={mapCard && countLabel ? `${label}, ${countLabel}` : label}
                             aria-pressed={votes ? selected : undefined}
                             accessibilityState={{ selected: votes ? selected : undefined, disabled, busy: saving === choice || (!loadError && !state) }}
                             disabled={disabled} onPress={() => { void vote(choice); }}
                             style={mapCard ? styles.mapThumb : [styles.thumbButton, selected && styles.selected]}>
                             {mapCard && count !== undefined && <Text style={[styles.count, styles.mapCount]}>{count}</Text>}
-                            {saving === choice ? <ActivityIndicator color={EDITORIAL.onBackground} /> : <AppIcon name={icon} size={20} color={selected ? EDITORIAL.matchday : EDITORIAL.onBackgroundMuted} />}
+                            {saving === choice ? <ActivityIndicator color={mapCard ? EDITORIAL.granaDeep : EDITORIAL.onBackground} /> : <AppIcon name={icon} size={20} strokeWidth={mapCard ? 2 : undefined} inlineLineHeight={mapCard ? 20 : undefined} color={mapCard ? EDITORIAL.granaDeep : selected ? EDITORIAL.matchday : EDITORIAL.onBackgroundMuted} />}
                             {!mapCard && selected && <View pointerEvents="none" style={styles.selectionMark}><AppIcon name="check" size={10} color={EDITORIAL.granaDeep} /></View>}
                         </TouchableOpacity>
                         {!mapCard && count !== undefined && <Text accessibilityLabel={countLabel} accessibilityLiveRegion="polite" style={styles.count}>{count}</Text>}
                     </View>;
                 })}
                 <View style={styles.warningSlot}>
-                    {showWarning && <TouchableOpacity testID="bar-vote-warning" accessibilityRole="button"
+                    {showWarning && <TouchableOpacity activeOpacity={mapCard ? 0.8 : undefined} testID="bar-vote-warning" accessibilityRole="button"
                         accessibilityLabel="Avís sobre els vots" onPress={() => showAlert({
                             tone: 'info', duration: 0, message: 'Sembla que aquí no es pot veure el partit.',
                         })} style={styles.warningButton}>
-                        <AppIcon name="alert-circle" size={18} color={EDITORIAL.matchday} />
+                        <AppIcon name="alert-circle" size={18} strokeWidth={mapCard ? 2 : undefined} color={mapCard ? EDITORIAL.granaDeep : EDITORIAL.matchday} />
                     </TouchableOpacity>}
                 </View>
             </View>
@@ -102,24 +102,32 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, ma
         </View>
         {loadError && <View>
             <UserNotice tone="error" message="No hem pogut carregar els vots." />
-            <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.linkButton}><Text style={styles.link}>Reintentar</Text></TouchableOpacity>
+            <TouchableOpacity activeOpacity={mapCard ? 0.8 : undefined} accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.linkButton}><Text style={[styles.link, mapCard && styles.mapLink]}>Reintentar</Text></TouchableOpacity>
         </View>}
         {!!saveError && <UserNotice tone="error" message={saveError} />}
-        {onReportProblem && <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: readOnly || !!saving }} disabled={readOnly || !!saving} onPress={onReportProblem} style={[styles.linkButton, mapCard && styles.mapReport]}>
+        {onReportProblem && <TouchableOpacity activeOpacity={mapCard ? 0.8 : undefined} accessibilityRole="button" accessibilityState={{ disabled: readOnly || !!saving }} disabled={readOnly || !!saving} onPress={onReportProblem} style={[styles.linkButton, mapCard && styles.mapReport]}>
             <Text style={[styles.link, mapCard && styles.mapLink]}>Informar d’un problema</Text>
         </TouchableOpacity>}
     </View>;
 }
 
 const styles = StyleSheet.create({
-    mapSection: { minWidth: 0 },
-    mapRow: { minHeight: 48, flexDirection: 'column', alignItems: 'stretch', rowGap: 16 },
-    mapQuestion: { flexShrink: 1, maxWidth: '100%' },
+    mapSection: { minWidth: 0, marginBottom: 8 },
+    mapRow: { minHeight: 48, flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0 },
+    mapQuestion: { flexShrink: 1, maxWidth: '100%', color: EDITORIAL.ink },
     mapVotes: { maxWidth: '100%', flexWrap: 'wrap', gap: 16 },
     mapThumb: { flexDirection: 'row', gap: 6, minWidth: 48, minHeight: 48, paddingHorizontal: 4, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
-    mapCount: { fontSize: 14, lineHeight: 20 },
-    mapReport: { alignSelf: 'flex-start', alignItems: 'flex-start', maxWidth: '100%', marginTop: 16, paddingHorizontal: 0 },
-    mapLink: { flexShrink: 1, maxWidth: '100%', lineHeight: 20 },
+    mapCount: { fontSize: 14, lineHeight: 20, color: EDITORIAL.ink },
+    mapReport: { alignSelf: 'flex-start', alignItems: 'flex-start', maxWidth: '100%', paddingHorizontal: 0 },
+    mapLink: {
+        flexShrink: 1, maxWidth: '100%', lineHeight: 20, color: EDITORIAL.granaDeep,
+        // RN has no underline offset/thickness API. Keep its continuous,
+        // accessible text rather than replacing it with a non-wrapping rule.
+        ...Platform.select({ web: {
+            textDecorationThickness: 2, textUnderlineOffset: '0.3em',
+            textDecorationSkipInk: 'auto', overflow: 'visible',
+        } as TextStyle }),
+    },
     section: { marginTop: 16, paddingTop: 12, gap: 8 },
     feedbackRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 8 },
     warningSlot: { width: Platform.OS === 'android' ? 48 : 44, height: Platform.OS === 'android' ? 48 : 44, alignItems: 'center', justifyContent: 'center' },

@@ -37,12 +37,13 @@ export function dismissAlert() {
     Toast.hide();
 }
 
-const createConfig = (horizontalInsets?: { left: number; right: number }, fullWidth = false) => ({
+const createConfig = (horizontalInsets?: { left: number; right: number }, fullWidth = false, light = false) => ({
     trobar: ({ props, hide }: ToastConfigParams<AlertPayload>) => (
         <View style={[styles.content, horizontalInsets && { paddingLeft: horizontalInsets.left, paddingRight: horizontalInsets.right }]}>
             <UserNotice
                 compact
                 fullWidth={fullWidth}
+                light={light}
                 message={props.message}
                 title={props.eyebrow}
                 tone={props.tone}
@@ -63,11 +64,12 @@ export const AlertBannerHost: React.FC<{
     horizontalInsets?: { left: number; right: number };
     onVisibilityChange?: (visible: boolean) => void;
     fullWidth?: boolean;
-}> = ({ active = true, topOffset = 16, bottomOffset = 90, defaultPosition = 'bottom', horizontalInsets, onVisibilityChange, fullWidth = false }) => {
+    light?: boolean;
+}> = ({ active = true, topOffset = 16, bottomOffset = 90, defaultPosition = 'bottom', horizontalInsets, onVisibilityChange, fullWidth = false, light = false }) => {
     const insets = useSafeAreaInsets();
     React.useEffect(() => { if (!active) onVisibilityChange?.(false); }, [active, onVisibilityChange]);
     return active ? <View pointerEvents="box-none" style={styles.host}><Toast
-        config={createConfig(horizontalInsets, fullWidth)}
+        config={createConfig(horizontalInsets, fullWidth, light)}
         position={defaultPosition}
         topOffset={Math.max(topOffset, insets.top + 12)}
         bottomOffset={Math.max(bottomOffset, insets.bottom + 12)}

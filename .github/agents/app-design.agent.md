@@ -94,6 +94,19 @@ a suggeriments ni consideris una compilació correcta prova de bon disseny.
 
 - Per a canvis de layout, comprova 320 i 390 px, noms i textos llargs,
   salts de línia i text ampliat. Amplia a altres mides si la petició les afecta.
+- En els controls i les icones d'interfície afectats, utilitza i comprova
+  traços i contorns d'almenys 2 px CSS al web i 2 unitats de layout a React
+  Native (punts a iOS, dp a Android), també en els camps i els seus estats.
+  No confonguis aquestes unitats amb píxels físics ni modifiquis per això
+  logotips, il·lustracions o separadors decoratius.
+- Els enllaços subratllats han de tenir el subratllat separat dels descendents,
+  sense superposar-se ni quedar retallat, i amb un traç d'almenys 2 unitats.
+  Comprova'ls a la plataforma real o representació disponible, també amb text
+  ampliat; conserva una indicació d'enllaç que no depengui només del color.
+  Si la plataforma no permet controlar el traç, explica la limitació.
+- Alinea òpticament cada icona amb el text que acompanya, també quan aquest
+  ocupa diverses línies o s'amplia. Mesura i inspecciona el resultat, no
+  pressuposis que centrar les caixes garanteix l'alineació visual.
 - Evita overflow horitzontal, contingut tallat, comptadors sobre el text i
   errors que desplacen innecessàriament el formulari.
 - Conserva objectius tàctils còmodes de 44 punts a iOS/web; aplica les guies

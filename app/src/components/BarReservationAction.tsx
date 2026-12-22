@@ -33,9 +33,10 @@ export default function BarReservationAction({ bar, matchId, demo = false, mapCa
     return (
         <View testID="bar-reservation" style={{ gap: 8, marginBottom: mapCard ? 8 : 0 }}>
             {full && <Text accessibilityRole="text" style={{
-                color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20,
+                color: mapCard ? EDITORIAL.granaDeep : EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20,
             }}>Complet per a aquest partit</Text>}
             {!!url && <TouchableOpacity
+                activeOpacity={mapCard ? 0.8 : undefined}
                 testID="bar-reservation-button"
                 accessibilityRole="link"
                 accessibilityLabel={full ? 'Reserves tancades per a aquest partit' : 'Reservar al web del bar'}
@@ -45,8 +46,8 @@ export default function BarReservationAction({ bar, matchId, demo = false, mapCa
                 style={mapCard ? {
                     minHeight: 48, minWidth: 48, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10,
                     alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: full ? 'rgba(255,255,255,0.08)' : EDITORIAL.grana,
-                    borderWidth: 1, borderColor: full ? EDITORIAL.borderOnBackground : EDITORIAL.grana,
+                    backgroundColor: full ? 'transparent' : EDITORIAL.granaDeep,
+                    borderWidth: 2, borderColor: EDITORIAL.granaDeep,
                 } : {
                     minHeight: 48, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10,
                     alignItems: 'center', justifyContent: 'center',
@@ -54,7 +55,7 @@ export default function BarReservationAction({ bar, matchId, demo = false, mapCa
                     borderWidth: 1, borderColor: full ? EDITORIAL.borderOnBackground : EDITORIAL.matchday,
                 }}
             >
-                <Text style={{ flexShrink: 1, textAlign: 'center', color: full ? EDITORIAL.onBackgroundMuted : mapCard ? '#FFFFFF' : EDITORIAL.background, textDecorationLine: 'none', fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 22 }}>
+                <Text style={{ flexShrink: 1, textAlign: 'center', color: full ? (mapCard ? EDITORIAL.inkMuted : EDITORIAL.onBackgroundMuted) : mapCard ? '#FFFFFF' : EDITORIAL.background, textDecorationLine: 'none', fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 22 }}>
                     {full ? 'Reserves tancades' : 'Reservar'}
                 </Text>
             </TouchableOpacity>}
