@@ -60,11 +60,6 @@ export default function VenuePhotoGallery({ name, photos, height, photoWidth, lo
                     {!loading && <Text style={{ color: light ? EDITORIAL.inkMuted : EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 }}>Sense fotos</Text>}
                 </View>
             )}
-            {photos.length > 1 && (
-                <View pointerEvents="none" style={{ position: 'absolute', top: 6, right: 6, backgroundColor: EDITORIAL.background, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }}>
-                    <Text style={{ color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20 }}>{photos.length} fotos</Text>
-                </View>
-            )}
         </View>
     );
 }

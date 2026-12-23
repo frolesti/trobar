@@ -200,7 +200,8 @@ test('inline settings have no sliding container, notification demo or invented v
     assert.match(legal, /doc === TERMS/);
     assert.match(legal, /<IconCredits/);
     const styles = fs.readFileSync(path.join(__dirname, '../app/src/screens/Profile/SettingsModal.styles.ts'), 'utf8');
-    assert.match(styles, /logoutButton: \{[^}]*alignSelf: 'center'/);
+    assert.match(styles, /logoutButton: \{[^}]*alignSelf: 'stretch'/);
+    assert.doesNotMatch(source, />Compte<\/Text>|testLocalNotification/);
     assert.match(styles, /footer: \{ marginTop: 8, paddingTop: 8/);
     assert(source.indexOf('Elimina el compte</Text>') < source.indexOf('testID="profile-footer"'));
     assert.match(source, /navigation\.navigate\('Contact'\)/);

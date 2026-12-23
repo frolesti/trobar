@@ -20,6 +20,8 @@ import { fetchAllMatches, Match } from '../../services/matchService';
 import { fetchBarPlaceDetails, PlaceDetails, isOpenNow } from '../../services/placesService';
 import { getBarReviewStats } from '../../services/reviewService';
 import { BarReviewStats } from '../../models/Review';
+import { competitionFamily, supercupLogos } from '../../utils/competition';
+import { teamCrestUri } from '../../utils/teamName';
 import { registerPushNotifications, listenForegroundMessages, getNotificationPermissionStatus } from '../../services/notificationService';
 import { getUserPreferences, updateUserPreferences } from '../../services/userService';
 import BarEmailTips from '../../components/BarEmailTips';
@@ -883,9 +885,9 @@ export default function BarDashboardScreen() {
             case 'matches': {
                 const getTeam = (t: any) => {
                     if (typeof t === 'object' && t !== null) {
-                        return { name: t.shortName || t.name || '', crest: t.crest || t.badge || null };
+                        return { name: t.shortName || t.name || '', crest: teamCrestUri(t.name || t.shortName || '', t.crest || t.badge) };
                     }
-                    return { name: String(t || ''), crest: null };
+                    return { name: String(t || ''), crest: teamCrestUri(String(t || '')) };
                 };
 
                 const isFemenino = (m: Match) =>
@@ -902,7 +904,7 @@ export default function BarDashboardScreen() {
 
                 const resolveCompLogo = (m: Match) => {
                     const name = (m.competition?.name || '').toLowerCase();
-                    if (/supercopa|supercup|super cup/.test(name)) return null;
+                    if (competitionFamily(name) === 'supercup') return isFemenino(m) ? supercupLogos.womenLogo : supercupLogos.logo;
                     if (name.includes('women') && name.includes('champions')) return require('../../../../assets/app/img/competicions/champions-w.png');
                     if (name.includes('uwcl')) return require('../../../../assets/app/img/competicions/champions-w.png');
                     if (name.includes('champions')) return require('../../../../assets/app/img/competicions/champions.png');

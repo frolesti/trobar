@@ -10,12 +10,14 @@ type Permission = 'granted' | 'denied' | 'default' | 'unsupported';
 let permission: Permission = Platform.OS === 'web' ? 'unsupported' : 'default';
 const DEVICE_KEY = 'trobar.pushDevice';
 const AREA_KEY = 'trobar.notificationAreaOwner';
+const EXPANDED_CATEGORY = 'TROBAR_EXPANDED';
 export const isExpoGo = () => Constants.appOwnership === 'expo' || Constants.executionEnvironment === 'storeClient';
 
 async function notifications() {
     const api = await import('expo-notifications');
     api.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
     if (Platform.OS === 'android') await api.setNotificationChannelAsync('trobar', { name: 'troBar', importance: api.AndroidImportance.HIGH });
+    if (Platform.OS === 'ios') await api.setNotificationCategoryAsync(EXPANDED_CATEGORY, []);
     return api;
 }
 
@@ -90,7 +92,7 @@ export async function clearNotificationArea(userId: string) {
 export async function testLocalNotification() {
     if (await requestNotificationPermission() !== 'granted') return false;
     const api = await notifications();
-    await api.scheduleNotificationAsync({ content: { title: 'troBar', body: 'La notificació de prova funciona.', sound: 'default', data: { type: 'test' } }, trigger: { type: api.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: 'trobar' } });
+    await api.scheduleNotificationAsync({ content: { title: 'troBar', body: 'La notificació de prova funciona.', sound: 'default', data: { type: 'test' }, ...(Platform.OS === 'ios' ? { categoryIdentifier: EXPANDED_CATEGORY } : {}) }, trigger: { type: api.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: 'trobar' } });
     return true;
 }
 

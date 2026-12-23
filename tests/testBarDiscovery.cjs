@@ -152,6 +152,17 @@ test('manual discovery caps results and geographic reach; retains honest partial
     assert.equal(service.calls.length, 3);
 });
 
+test('the map and providers apply the same 10 km limit to both axes before discovery', async () => {
+    const service = harness();
+    const small = { south: 0, north: 0.0899, west: 0, east: 0.0899 };
+    assert(service.canSearchMapBounds(small));
+    for (const bounds of [{ ...small, north: 0.09 }, { ...small, east: 0.09 }, { ...small, west: -180, east: 180 }]) {
+        assert(!service.canSearchMapBounds(bounds));
+        await assert.rejects(service.discoverMapBars(0, 0, 2, bounds), /OSM_AREA_TOO_LARGE/);
+    }
+    assert.equal(service.calls.length, 0);
+});
+
 test('fallback coverage never marks an unsearched viewport as searched', async () => {
     const requested = { south: 41.55, north: 41.57, west: 2, east: 2.02 };
     const fallback = { south: 41.555, north: 41.565, west: 2.005, east: 2.015 };

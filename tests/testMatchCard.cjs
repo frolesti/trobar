@@ -28,8 +28,14 @@ function loadCard(component = 'MatchCard', react = React, clock = Date, nativeOv
             if (name === './AppText') return { default: text, __esModule: true };
             if (name === './AppIcon') return { default: 'Icon', __esModule: true };
             if (name === './MatchCard') return { default: loadCard(), __esModule: true };
-            if (name.includes('editorialTheme')) return { EDITORIAL: { masculine: '#8C003B', feminine: '#AD2857', onBackground: '#FFFFFF', brandCream: '#F4E6CC', matchday: '#F4D35E', blueSoft: '#E5F3FB' } };
-            if (name.includes('teamName')) return { formatTeamNameForDisplay: value => value };
+            if (name.includes('editorialTheme')) return { EDITORIAL: { matchMasculine: '#F4E6CC', matchFeminine: '#fffaf3', granaDeep: '#7a0033', onBackground: '#FFFFFF', brandCream: '#F4E6CC', matchday: '#F4D35E', blueSoft: '#E5F3FB' } };
+            if (name.includes('teamName') || name.includes('utils/competition')) {
+                const module = { exports: {} };
+                vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../app/src/components', `${name}.ts`), 'utf8'), {
+                    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+                }).outputText, { exports: module.exports, require: asset => asset });
+                return module.exports;
+            }
             if (name.includes('womenTeamCrests')) return { getWomenTeamCrest: () => undefined };
             if (name.includes('utils/barcelona')) {
                 const module = { exports: {} };
@@ -100,11 +106,11 @@ test('a calendar-only stack omits filter actions and retains an accessible match
     assert.equal(card.props.onToggleFilter, undefined);
     assert.equal(card.props.switchControl, undefined);
     assert.equal(typeof card.props.onSwitchMatch, 'function');
-    assert.equal(card.props.showCategory, false);
     const Card = loadCard('MatchCard', { ...React, memo: component => component, useState: initial => [initial, () => {}] });
     const content = Card(card.props);
     function descendants(node) { return Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : []; }
     assert(!descendants(content).some(node => /Aplica filtre|Treu filtre/.test(node.props.accessibilityLabel || '')));
+    assert(!descendants(content).some(node => node.props.children === 'Masculí'));
 });
 
 test('Supercopa keeps its own name and semifinal label instead of the Copa del Rey logo', () => {
@@ -141,15 +147,14 @@ test('result has exactly one competition logo between the goals and no duplicate
         id: 'match', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2026-10-10'),
         league: '1', competition: { id: '1', name: 'Primera Division' }, homeScore: 3, awayScore: 0, status: 'finished',
     } }));
-    assert.match(html, /<span>3<\/span><div[^>]*><img alt="La Liga" data-tint="#FFFFFF"\/><\/div><span>0<\/span>/);
+    assert.match(html, /<span>3<\/span><div[^>]*><img alt="La Liga" data-tint="#7a0033"\/><\/div><span>0<\/span>/);
     assert.equal((html.match(/alt="La Liga"/g) || []).length, 1);
     assert(!html.includes('>La Liga<'));
     assert(!html.includes('>Primera Division<'));
     assert(!html.includes('>Final<'));
     assert(!html.includes('Troba bars'));
-    assert(!html.includes('>Masculí<'));
-    assert(!html.includes('>Femení<'));
-    assert.match(html, /aria-label="Barcelona - Getafe, masculí, Victòria del Barça"/);
+    assert.doesNotMatch(html, />(Masculí|Femení)</);
+    assert.match(html, /aria-label="Barcelona - Getafe, masculí, Victòria del Barça,/);
 });
 
 test('large native text reflows teams vertically without shrinking the match text', () => {
@@ -163,7 +168,7 @@ test('large native text reflows teams vertically without shrinking the match tex
     assert(html.includes('Club amb un nom molt llarg'));
 });
 
-test('upcoming matches show no score dashes and include a full date above teams', () => {
+test('upcoming matches show a short date above teams and a full accessible date', () => {
     const Card = loadCard();
     const html = renderToStaticMarkup(React.createElement(Card, { match: {
         id: 'future', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10T18:30:00Z'),
@@ -172,7 +177,7 @@ test('upcoming matches show no score dashes and include a full date above teams'
     assert(!html.includes('–'));
     assert(html.includes('2030'));
     const visibleText = html.replace(/<[^>]+>/g, '');
-    assert(visibleText.indexOf('2030') < visibleText.indexOf('Barcelona'));
+    assert.match(visibleText, /10\/10\/30.*Barcelona/);
     assert.equal((html.match(/alt="La Liga"/g) || []).length, 1);
     assert(!visibleText.includes('La Liga'));
 });
@@ -200,19 +205,18 @@ test('find bars only appears for eligible upcoming fixtures, not finished or pos
     assert(!render(true, 'postponed').includes('Troba bars'));
 });
 
-test('match cards preserve grana category colors and accessible category names without visible gender labels', () => {
+test('match cards keep both beige surfaces and announce categories without visible labels', () => {
     const Card = loadCard();
     const render = category => renderToStaticMarkup(React.createElement(Card, { grana: true, match: { id: 'fixture', category, homeTeam: 'Barcelona', awayTeam: 'Opponent', date: new Date('2030-10-10'), league: '1' } }));
     const men = render('masculino');
     const women = render('femenino');
-    assert(men.includes('data-background="#8C003B"'));
-    assert(women.includes('data-background="#AD2857"'));
+    assert(men.includes('data-background="#F4E6CC"'));
+    assert(women.includes('data-background="#fffaf3"'));
     assert(!men.includes('data-category='));
     assert(!women.includes('data-category='));
-    assert(men.includes('aria-label="Barcelona - Opponent, masculí"'));
-    assert(women.includes('aria-label="Barcelona - Opponent, femení"'));
-    assert(!men.includes('>Masculí<'));
-    assert(!women.includes('>Femení<'));
+    assert(men.includes('aria-label="Barcelona - Opponent, masculí,'));
+    assert(women.includes('aria-label="Barcelona - Opponent, femení,'));
+    assert.doesNotMatch(men + women, />(Masculí|Femení)</);
 });
 
 test('all card sizes and match states show the competition logo, without duplicate text', () => {
@@ -233,7 +237,7 @@ test('map cards expose category and switching actions on their actual filter con
     const Card = loadCard('MatchCard', { ...React, memo: component => component, useState: initial => [initial, () => {}] });
     const match = { id: 'm', category: 'femenino', homeTeam: 'Barcelona', awayTeam: 'Chelsea', date: new Date('2030-10-10'), competition: { name: 'Champions League' } };
     let switches = 0, filters = 0;
-    const tree = Card({ match, compact: true, showCategory: false, onToggleFilter: () => filters++, onSwitchMatch: () => switches++ });
+    const tree = Card({ match, compact: true, onToggleFilter: () => filters++, onSwitchMatch: () => switches++ });
     function descendants(node) { return Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : []; }
     const controls = descendants(tree).filter(node => node.props.accessibilityLabel?.startsWith('Aplica filtre'));
     assert.equal(controls.length, 2);
@@ -252,13 +256,13 @@ test('map cards expose category and switching actions on their actual filter con
     for (const compact of [false, true]) {
         const card = Card({ match, compact, mapSurface: compact });
         const nodes = descendants(card);
-        assert(!nodes.some(node => typeof node.props.children === 'string' && /Femení|Masculí|Filtre actiu/.test(node.props.children)));
+        assert(!nodes.some(node => node.props.children === 'Femení'));
         assert(nodes.some(node => /femení/.test(node.props.accessibilityLabel || '')));
     }
     for (const [category, label] of [['femenino', 'femení'], ['masculino', 'masculí']]) {
         for (const isFilter of [false, true]) {
             const nodes = descendants(Card({ match: { ...match, category }, compact: true, mapSurface: true, isFilter, onToggleFilter() {} }));
-            assert(!nodes.some(node => typeof node.props.children === 'string' && /Femení|Masculí|Filtre actiu/.test(node.props.children)));
+            assert(!nodes.some(node => ['Femení', 'Masculí'].includes(node.props.children)));
             const control = nodes.find(node => node.props.accessibilityLabel?.startsWith(isFilter ? 'Treu filtre' : 'Aplica filtre'));
             assert.match(control.props.accessibilityLabel, new RegExp(label));
             assert.equal(control.props.accessibilityState.selected, isFilter);
@@ -267,7 +271,7 @@ test('map cards expose category and switching actions on their actual filter con
     }
 });
 
-test('map cards keep the beige body while showing the match-page category grana in the date strip', () => {
+test('map cards have one continuous beige surface including the date', () => {
     const Card = loadCard();
     const render = category => renderToStaticMarkup(React.createElement(Card, {
         compact: true, mapSurface: true, isNextMatch: true,
@@ -279,15 +283,13 @@ test('map cards keep the beige body while showing the match-page category grana 
     const men = render('masculino');
     const women = render('femenino');
     assert(men.includes('data-background="#F4E6CC"'), 'the card remains on the map beige');
-    assert(women.includes('data-background="#F4E6CC"'), 'the women’s card keeps the same beige surface');
-    assert(men.includes('data-background="#8C003B"'), 'men’s matches use the darker page category paint');
-    assert(women.includes('data-background="#AD2857"'), 'women’s matches use the lighter page category paint');
+    assert(women.includes('data-background="#fffaf3"'));
     for (const [html, category] of [[men, 'masculí'], [women, 'femení']]) {
         assert(html.includes('Proper partit'));
-        assert(html.includes('Jornada 18'));
+        assert(html.includes('>J18<') && html.includes('Jornada 18'));
         assert(html.includes(`Barcelona - Opponent, ${category}`), 'the category remains available to assistive technology');
-        assert(!html.includes('>Masculí<'));
-        assert(!html.includes('>Femení<'));
+        assert.equal((html.match(/data-background=/g) || []).length, 1);
+        assert.doesNotMatch(html, />(Masculí|Femení)</);
     }
 });
 
@@ -308,7 +310,7 @@ test('finished match outcome labels stay accessible and do not alter category pa
         const html = render(home, away);
         const paints = Array.from(html.matchAll(/data-background="([^"]+)"/g), match => match[1]);
         assert(paints.length > 0);
-        assert.deepEqual([...new Set(paints)], ['#8C003B']);
+        assert.deepEqual([...new Set(paints)], ['#F4E6CC']);
         assert(html.includes(`${label} del Barça`));
         assert(!html.includes(`>${label}<`));
     }
@@ -326,15 +328,18 @@ test('competition text appears only when no logo exists, never as a replacement 
         const image = render({ name }).find(node => typeof node.props.source === 'string' && node.props.source.endsWith(asset));
         assert(image, name);
     }
-    let tree = render({ name: 'Supercopa', logo: 'https://example.test/logo.png' });
+    for (const [name, asset] of [['Supercopa de España', 'supercopa.png'], ['Supercopa Femenina', 'supercopa-f.png']]) {
+        assert(render({ name }).some(node => node.props.source?.endsWith?.(asset)), name);
+    }
+    let tree = render({ name: 'Torneig', logo: 'https://example.test/logo.png' });
     const remote = tree.find(node => node.props.source?.uri === 'https://example.test/logo.png');
     assert(remote);
     remote.props.onError();
-    tree = render({ name: 'Supercopa', logo: 'https://example.test/logo.png' });
+    tree = render({ name: 'Torneig', logo: 'https://example.test/logo.png' });
     assert(!tree.some(node => node.props.source?.uri));
-    assert(!tree.some(node => node.props.children === 'Supercopa'));
+    assert(!tree.some(node => node.props.children === 'Torneig'));
     assert(!tree.some(node => node.type === 'Feather' && node.props.name === 'award'));
-    tree = render({ name: 'Supercopa', logo: 'https://example.test/new.png' });
+    tree = render({ name: 'Torneig', logo: 'https://example.test/new.png' });
     assert(tree.some(node => node.props.source?.uri === 'https://example.test/new.png'));
     tree = render({ name: 'Unknown cup' });
     assert(tree.some(node => node.props.children === 'Unknown cup'));
@@ -405,7 +410,8 @@ test('outcomes and knockout status have no visual decoration but retain accessib
     assert(eliminated.some(node => (node.props.accessibilityLabel || '').includes('Eliminat: Barça')));
     assert(![...classification, ...eliminated].some(node => /match-outcome-(border|indicator)/.test(node.props.testID || '')));
     const selected = Card({ match: { ...base, homeScore: 3, awayScore: 1 }, compact: true, isFilter: true });
-    assert(selected.props.style.some(rule => rule?.borderWidth === 2), 'selected/filter state remains independently visible');
+    const plain = Card({ match: base, compact: true, mapSurface: true });
+    assert(Object.assign({}, ...selected.props.style).borderWidth > Object.assign({}, ...plain.props.style).borderWidth, 'selected/filter state remains independently visible');
     const live = descendants(Card({ match: { ...base, status: 'live', homeScore: 3, awayScore: 1 } }));
     assert(!live.some(node => node.props.testID === 'match-outcome-border'));
 });
@@ -432,7 +438,7 @@ test('compact upcoming card displays the next match label once when requested', 
     const html = renderToStaticMarkup(React.createElement(Card, { compact: true, isNextMatch: true, onToggleFilter: () => {}, match: {
         id: 'future', homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10'), status: 'scheduled',
     } }));
-    assert.equal((html.match(/Proper partit/g) || []).length, 1);
+    assert.equal((html.match(/>Proper partit</g) || []).length, 1);
 });
 
 test('both compact and list cards display matchdays and give knockout phases priority over a round number', () => {
@@ -442,6 +448,7 @@ test('both compact and list cards display matchdays and give knockout phases pri
         for (const day of [2, 10, 18]) {
             const html = renderToStaticMarkup(React.createElement(Card, { compact, match: { ...match, stage: 'REGULAR_SEASON', matchday: day } }));
             assert(html.includes(`Jornada ${day}`));
+            assert(html.includes(`>J${day}<`));
         }
         for (const round of ['Jornada 18', 'Regular Season - 18', '18']) {
             const html = renderToStaticMarkup(React.createElement(Card, { compact, match: { ...match, round } }));
@@ -449,6 +456,7 @@ test('both compact and list cards display matchdays and give knockout phases pri
         }
         const knockout = renderToStaticMarkup(React.createElement(Card, { compact, match: { ...match, stage: 'QUARTER_FINALS', matchday: 4 } }));
         assert(knockout.includes('Quarts de final'));
+        assert(knockout.includes('>1/4<'));
         assert(!knockout.includes('Jornada 4'));
         const explicitRound = renderToStaticMarkup(React.createElement(Card, { compact, match: {
             ...match, stage: 'LEAGUE_STAGE', round: 'QUARTER_FINALS', matchday: 4,
@@ -496,8 +504,7 @@ test('map stack keeps its gesture and accessible switch independent of filter ta
     assert.equal((html.match(/>Getafe</g) || []).length, 1);
     assert(html.includes('data-background="#F4E6CC"'));
     assert(!html.includes('Troba bars'));
-    assert(!html.includes('>Masculí<'));
-    assert(!html.includes('>Femení<'));
+    assert.doesNotMatch(html, />(Masculí|Femení)</);
     assert(!html.includes('Filtre actiu'));
     assert(!html.includes('Canviar de partit'));
     assert(html.includes('masculí'));

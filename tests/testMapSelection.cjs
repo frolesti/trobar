@@ -86,11 +86,14 @@ test('map repeat-search visibility uses both saved and discovered coordinates, i
     const previous = { latitude: 41, longitude: 2, latitudeDelta: 0.01, longitudeDelta: 0.01 };
     const current = { ...previous, latitude: 42 };
     const context = {
-        shouldRepeatMapSearch, searchedRegions: [previous], scanRegion: current,
+        shouldRepeatMapSearch, searchedRegions: [previous], scanRegion: current, scanAreaAllowed: true,
         tutorialKind: null, matchIdFromNav: null, bars: [], scannedBars: [],
     };
     const evaluate = () => vm.runInNewContext(implementation('canRepeatScan'), context);
     assert(evaluate());
+    context.scanAreaAllowed = false;
+    assert(!evaluate(), 'never offer another search outside the supported viewport');
+    context.scanAreaAllowed = true;
     context.scannedBars = [{ lat: 42, lon: 2 }];
     assert(evaluate(), 'discovered pins cannot hide the action for unsearched space');
     context.scannedBars = [{ lat: 41, lon: 2 }];

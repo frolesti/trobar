@@ -29,6 +29,8 @@ export const EDITORIAL = {
     matchDate: brandColors.primary,
     masculine: '#8C003B',
     feminine: '#AD2857',
+    matchMasculine: brandPalette.cream,
+    matchFeminine: brandPalette.paper,
     danger: brandColors.primary,
     success: '#1f7a3a',
     blue: '#328BC7',

@@ -442,7 +442,7 @@ test('discovery renders one readable loading panel over the entire map, not a se
         StyleSheet: native.StyleSheet, EDITORIAL: theme.exports.EDITORIAL,
         isScanning: true, isDesktop: false, mobileHeaderHeight: 260,
         mapLoadFailed: false, transientAlertVisible: false, selectedLocation: null,
-        canRepeatScan: true, searchedRegions: [], scanFailed: false,
+        scanAreaAllowed: true, canRepeatScan: true, searchedRegions: [], scanFailed: false,
         mapNoticeBottom: 88, mapControlsBottom: 24, mapNoticeLeft: 16, mapNoticeRight: 80,
         matchIdFromNav: null, tutorialKind: null, tutorialDiscoveredBar: null,
         discoveryTarget() {}, reportTarget() {}, handleScanToggle: () => cancelled++,
@@ -469,6 +469,17 @@ test('discovery renders one readable loading panel over the entire map, not a se
     assert.equal(idle.props.children[1], false);
     assert.equal(textOf(idle).includes('Torna a cercar en aquesta zona'), true);
     context.canRepeatScan = false;
+    context.scanAreaAllowed = false;
+    const control = () => context.render().props.children[0].props.children.props.children;
+    assert.deepEqual(textOf(control()), ['Apropa el mapa per cercar bars']);
+    assert.equal(control().type, 'View');
+    assert.equal(control().props.onPress, undefined);
+    context.isScanning = true;
+    assert.equal(control().props.accessibilityLabel, 'Cancel·la la cerca');
+    context.isScanning = false;
+    context.searchedRegions = [{}];
+    assert.equal(control().props.accessibilityLabel, 'Amaga bars no registrats');
+    context.scanAreaAllowed = true;
     for (const [searchedRegions, expected] of [[[], 'Cerca bars'], [[{}], 'Amaga bars no registrats']]) {
         context.searchedRegions = searchedRegions;
         assert.equal(context.render().props.children[0].props.children.props.children.props.accessibilityLabel, expected);
@@ -496,6 +507,7 @@ test('manual discovery shows the same results for partial coverage and retains a
     const context = {
         centerLocation: { latitude: 41, longitude: 2 }, isScanning: false, searchRadiusKm: 1,
         scanRegion: { latitude: 41, longitude: 2, latitudeDelta: 0.01, longitudeDelta: 0.01 },
+        scanBounds: { south: 40.995, north: 41.005, west: 1.995, east: 2.005 }, scanAreaAllowed: false,
         scanPendingRef: { current: false }, setSearchedRegions: update => {
             const next = update(searchedRegions);
             searchedRegions.splice(0, searchedRegions.length, ...next);
@@ -513,6 +525,10 @@ test('manual discovery shows the same results for partial coverage and retains a
         console: { info: (...args) => errors.push(args) },
     };
     vm.runInNewContext(compile(`${cancel}\n${scan}\nglobalThis.scan = handleManualScan; globalThis.cancel = cancelManualScan;`), context);
+    await context.scan();
+    assert.equal(busy.length, 0);
+    assert.equal(rendered.length, 0);
+    context.scanAreaAllowed = true;
     await context.scan();
     assert.equal(alerts.length, 0, 'discovery progress and cancellation belong only to the yellow action, with no red toast');
     const completeMessage = messages.at(-1);
@@ -646,10 +662,19 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
     assert.equal(calls.filter(call => call[0] === 'report').length, 0, 'first action only explains the consequence, never writes data');
     let confirmation = render().find(node => node.props.testID === 'bar-registration-confirmation');
     assert(confirmation);
+    const styledName = '𝐂𝐚𝐟𝐞̀ Major';
+    const normalized = render({ osmBar: { ...props.route.params.osmBar, name: styledName } });
+    assert(normalized.some(node => node.type === 'Text' && node.props.children === 'Cafè Major'));
     assert.equal(confirmation.props.style.minHeight, 420, 'confirmation keeps the measured first step as its minimum and may grow');
     assert.equal(confirmation.props.style.height, undefined);
+    assert.equal(nodes(confirmation).find(node => node.props.accessibilityLabel === 'Confirma el local').props.style.marginTop, 'auto');
     const back = nodes(confirmation).find(node => node.type === 'TouchableOpacity' && node.props.accessibilityLabel === 'Torna enrere');
     assert.equal(back.props.style.width, 48);
+    assert.equal(back.props.style.height, 48);
+    const [backAction, heading] = confirmation.props.children;
+    assert.equal(backAction.props.accessibilityLabel, 'Torna enrere');
+    assert.equal(heading.props.accessibilityRole, 'header');
+    assert.equal(confirmation.props.style.flexDirection ?? 'column', 'column');
     assert(nodes(back).some(node => node.type === 'Icon' && node.props.name === 'arrow-back'));
     back.props.onPress();
     assert(render().some(node => node.type === 'BarCard'));

@@ -6,7 +6,6 @@ import Slider from '@react-native-community/slider';
 import Constants from 'expo-constants';
 import { registerPushNotifications, requestNotificationPermission, saveNotificationArea, clearNotificationArea } from '../../services/notificationService';
 import Text from '../../components/AppText';
-import AppIcon from '../../components/AppIcon';
 import { EDITORIAL } from '../../theme/editorialTheme';
 import { showAlert } from '../../components/AlertBanner';
 import { useAuth } from '../../context/AuthContext';
@@ -58,23 +57,30 @@ const RADIUS_OPTIONS: { label: string; value: DisplayPreferences['searchRadius']
 ];
 
 // Stable component identity preserves the focused option during saves and reflow.
-function PillSelector<T extends string | number>({ label, options, value, onChange, disabled, stacked }: {
+function PillSelector<T extends string | number>({ label, options, value, onChange, disabled, stacked, reminderLayout }: {
     label: string;
     options: { label: string; value: T }[];
     value: T;
     onChange: (v: T) => void;
     disabled: boolean;
     stacked: boolean;
+    reminderLayout?: 'pairs' | 'row';
 }) {
     return (
-        <View style={styles.pillRow} accessibilityRole="radiogroup" accessibilityLabel={label}>
+        <View style={[styles.pillRow, reminderLayout && styles.reminderRow]} accessibilityRole="radiogroup" accessibilityLabel={label}>
             {options.map(opt => {
                 const active = opt.value === value;
+                // Reserve more room for “Desactivat” without reducing its text size.
+                const basis = reminderLayout === 'row' ? (opt.value === 0 ? '28%' : '21%')
+                    : reminderLayout === 'pairs' ? '46%' : '28%';
+                const categoryColor = opt.value === 'masculino' ? EDITORIAL.masculine : opt.value === 'femenino' ? EDITORIAL.feminine : undefined;
                 return (
                     <TouchableOpacity
                         focusOutlineWidth={3}
+                        focusOutlineColor={reminderLayout && !active ? '#FFFFFF' : undefined}
                         key={String(opt.value)}
-                        style={[styles.pill, { minWidth: options.length === 4 ? 96 : 88, flexBasis: stacked ? '100%' : options.length === 4 ? '46%' : '28%' }, active && styles.pillActive]}
+                        style={[styles.pill, { minWidth: reminderLayout ? 64 : 88, flexBasis: stacked ? '100%' : basis },
+                            reminderLayout && styles.reminderOption, categoryColor && { backgroundColor: categoryColor }, active && styles.pillActive]}
                         disabled={disabled}
                         accessibilityRole="radio"
                         aria-checked={active}
@@ -82,7 +88,6 @@ function PillSelector<T extends string | number>({ label, options, value, onChan
                         onPress={() => onChange(opt.value)}
                         activeOpacity={0.7}
                     >
-                        {active && <AppIcon name="check" size={18} strokeWidth={2} inlineLineHeight={24} color={EDITORIAL.granaDeep} />}
                         <Text style={[styles.pillText, active && styles.pillTextActive]}>{opt.label}</Text>
                     </TouchableOpacity>
                 );
@@ -242,7 +247,7 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                     {/* ═══════════ NOTIFICACIONS ═══════════ */}
                     <View style={styles.section} onLayout={event => { notificationTop.current = event.nativeEvent.layout.y; }}>
                         <View ref={notificationTarget} collapsable={false} style={styles.titleRow}>
-                            <Text accessibilityRole="header" onLayout={event => setEnlargedText(event.nativeEvent.layout.height > 42)} style={[styles.sectionTitle, { flexShrink: 1 }]}>Notificacions</Text>
+                            <Text accessibilityRole="header" style={[styles.sectionTitle, { flexShrink: 1 }]}>Notificacions</Text>
                             {busy && <ActivityIndicator accessibilityLabel="Desant la preferència" color="#FFFFFF" />}
                         </View>
                         <Text style={styles.availability}>Pots desar les preferències, però els avisos remots encara no estan disponibles.</Text>
@@ -251,7 +256,7 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                         <View style={styles.selectorRow}>
                             <View style={styles.rowLeft}>
                                 <View style={styles.rowTextGroup}>
-                                    <Text style={styles.rowTitle}>Recordatori de partit</Text>
+                                    <Text onLayout={event => setEnlargedText(event.nativeEvent.layout.height > 32)} style={styles.rowTitle}>Recordatori de partit</Text>
                                     <Text style={styles.rowSubtitle}>Temps d’antelació de l’avís</Text>
                                 </View>
                             </View>
@@ -260,6 +265,7 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                             label="Recordatori de partit"
                             disabled={!loaded || busy}
                             stacked={stackControls}
+                            reminderLayout={width >= 390 && fontScale <= 1 ? 'row' : 'pairs'}
                             options={REMINDER_OPTIONS}
                             value={prefs.notifications.matchReminder}
                             onChange={v => updateNotif('matchReminder', v)}
@@ -396,7 +402,6 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                     </View>
 
                     <View style={[styles.section, styles.accountSection]}>
-                        <Text accessibilityRole="header" style={styles.sectionTitle}>Compte</Text>
                         {onLogout && <TouchableOpacity focusOutlineWidth={3} accessibilityRole="button" disabled={accountBusy || isDeleting} onPress={onLogout} style={styles.logoutButton}>
                             <Text style={styles.logoutText}>Tanca la sessió</Text>
                         </TouchableOpacity>}

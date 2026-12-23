@@ -76,6 +76,8 @@ export default StyleSheet.create({
         borderColor: EDITORIAL.controlOnBackground,
         backgroundColor: 'transparent',
     },
+    reminderRow: { gap: 4 },
+    reminderOption: { paddingHorizontal: 4, paddingVertical: 6 },
     pillActive: {
         backgroundColor: '#FFFFFF',
         borderColor: '#FFFFFF',
@@ -113,10 +115,10 @@ export default StyleSheet.create({
         color: '#FFFFFF',
     },
 
-    accountSection: { paddingTop: 24, paddingBottom: 8 },
-    logoutButton: { minHeight: 48, maxWidth: '100%', alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 8, borderRadius: EDITORIAL.radius.sm, borderWidth: Platform.OS === 'web' ? 3 : 2, borderColor: EDITORIAL.controlOnBackground, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    accountSection: { paddingTop: 16, paddingBottom: 8, gap: 8 },
+    logoutButton: { minHeight: 48, alignSelf: 'stretch', paddingHorizontal: 16, paddingVertical: 8, borderRadius: EDITORIAL.radius.sm, borderWidth: Platform.OS === 'web' ? 3 : 2, borderColor: EDITORIAL.controlOnBackground, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
     logoutText: { color: '#FFFFFF', fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 24, flexShrink: 1, textAlign: 'center' },
-    deleteButton: { minHeight: 48, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, marginTop: 4 },
+    deleteButton: { minHeight: 48, alignSelf: 'center', maxWidth: '100%', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8 },
     deleteText: {
         color: '#FFD2D9', fontFamily: EDITORIAL.fontRegular, fontSize: 16, lineHeight: 24, textAlign: 'center', textDecorationLine: 'underline',
         ...Platform.select({ web: { textDecorationThickness: 2, textUnderlineOffset: '0.3em', textDecorationSkipInk: 'auto', overflow: 'visible' } as TextStyle }),

@@ -52,7 +52,7 @@ const BarCard: React.FC<BarCardProps> = ({
     reviewAvgRating, reviewCount, demo = false, reservationUrl, fullMatchIds, matchId,
     tutorialNameRef, tutorialDirectionsRef, tutorialConfirmRef, confirmationDisabled = false, communityFeedback,
 }) => {
-    const displayName = name.replace(/\s+\d+$/, '');
+    const displayName = name.replace(/\s+\d+$/, '').normalize('NFKC');
     const displayAddress = pd?.formattedAddress || address || 'Adreça no disponible';
     const photos = [...new Set([...gallery, ...(pd?.photoUrls || [])])];
     const openStatus = pd?.currentOpeningHours?.openNow ?? fallbackIsOpen;
@@ -88,9 +88,7 @@ const BarCard: React.FC<BarCardProps> = ({
                     )}
                     {demo && <Text style={{ color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20 }}>DEMO</Text>}
                     {openStatus != null && !loadingPlaceDetails && (
-                        <Text style={verified
-                            ? { color: EDITORIAL.ink, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 }
-                            : { color: EDITORIAL.ink, borderWidth: 1, borderColor: EDITORIAL.granaDeep, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 }}>
+                        <Text style={{ color: EDITORIAL.inkMuted, borderWidth: 1, borderColor: EDITORIAL.hairlineStrong, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, fontFamily: EDITORIAL.fontRegular, fontSize: 13, lineHeight: 18 }}>
                             {openStatus ? 'Obert' : 'Tancat'}
                         </Text>
                     )}

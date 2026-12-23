@@ -65,7 +65,7 @@ test('scan results use the systemic bottom toast rather than a second locally re
 test('discovery action searches, repeats, retries, hides and cancels without losing unrelated results', () => {
     const calls = [];
     const context = {
-        isScanning: false, scanFailed: false, canRepeatScan: false, searchedRegions: [],
+        scanAreaAllowed: true, isScanning: false, scanFailed: false, canRepeatScan: false, searchedRegions: [],
         handleManualScan: () => calls.push('search'), cancelManualScan: () => calls.push('cancel'),
         setScannedBars: value => calls.push(['bars', value]),
         setSearchedRegions: value => calls.push(['regions', value]), setScanMessage() {}, setScanFailed() {},
@@ -82,6 +82,7 @@ test('discovery action searches, repeats, retries, hides and cancels without los
     act();
     assert.equal(calls.pop(), 'search');
     context.scanFailed = false;
+    context.scanAreaAllowed = false;
     act();
     assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['bars', []], ['regions', []]]);
     calls.length = 0;

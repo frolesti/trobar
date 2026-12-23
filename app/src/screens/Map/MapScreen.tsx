@@ -58,7 +58,7 @@ import PremiumBarSheet from '../../components/PremiumBarSheet';
 
 
 import { fetchBarPlaceDetails, PlaceDetails, isOpenNow } from '../../services/placesService';
-import { discoverMapBars, searchMapLocations, MapSuggestion, isSameVenue, mergeDiscoveredBars } from '../../services/barDiscoveryService';
+import { canSearchMapBounds, discoverMapBars, searchMapLocations, MapSuggestion, isSameVenue, mergeDiscoveredBars } from '../../services/barDiscoveryService';
 import { getBarReviewStats } from '../../services/reviewService';
 import { getPremiumDemoReviewStats, enrichPremiumDemoBar, isPremiumDemoBar } from '../../data/premiumDemoProfiles';
 import { BarReviewStats } from '../../models/Review';
@@ -377,7 +377,7 @@ const MapScreen = () => {
     const [visibleBounds, setVisibleBounds] = useState<{ minLat: number, maxLat: number, minLng: number, maxLng: number } | null>(null);
 
     const [currentZoom, setCurrentZoom] = useState(14);
-    const [scanFailed, setScanFailed] = useState(false);
+    const [lastScanFailed, setScanFailed] = useState(false);
     const setScanMessage = (message: string | null) => {
         if (message) showAlert({ message, position: 'bottom' });
     };
@@ -1236,10 +1236,15 @@ const MapScreen = () => {
         latitudeDelta: visibleBounds ? visibleBounds.maxLat - visibleBounds.minLat : radiusToLatDelta(searchRadiusKm),
         longitudeDelta: visibleBounds ? visibleBounds.maxLng - visibleBounds.minLng : radiusToLatDelta(searchRadiusKm),
     } : null;
-    const canRepeatScan = !tutorialKind && !matchIdFromNav && shouldRepeatMapSearch(
-        searchedRegions, scanRegion,
-        [...bars, ...scannedBars.map(bar => ({ latitude: bar.lat, longitude: bar.lon }))],
-    );
+    const scanBounds = scanRegion && {
+        south: scanRegion.latitude - scanRegion.latitudeDelta / 2,
+        west: scanRegion.longitude - scanRegion.longitudeDelta / 2,
+        north: scanRegion.latitude + scanRegion.latitudeDelta / 2,
+        east: scanRegion.longitude + scanRegion.longitudeDelta / 2,
+    };
+    const scanAreaAllowed = !!scanBounds && canSearchMapBounds(scanBounds);
+    const scanFailed = scanAreaAllowed && lastScanFailed;
+    const canRepeatScan = scanAreaAllowed && !tutorialKind && !matchIdFromNav && shouldRepeatMapSearch(searchedRegions, scanRegion);
 
     function cancelManualScan(notify = true, updateState = true) {
         scanRequestRef.current++;
@@ -1255,7 +1260,7 @@ const MapScreen = () => {
 
     async function handleManualScan() {
 
-        if (!centerLocation || !scanRegion || isScanning || scanPendingRef.current) return;
+        if (!centerLocation || !scanRegion || !scanBounds || !scanAreaAllowed || isScanning || scanPendingRef.current) return;
         const requestedRegion = scanRegion;
         const requestId = ++scanRequestRef.current;
         scanPendingRef.current = true;
@@ -1273,17 +1278,12 @@ const MapScreen = () => {
 
         try {
 
-            // Usar els bounds visibles del mapa si estan disponibles, sinó radi
-
             const discovery = await discoverMapBars(
-                requestedRegion.latitude, requestedRegion.longitude, searchRadiusKm,
-                { south: requestedRegion.latitude - requestedRegion.latitudeDelta / 2,
-                    west: requestedRegion.longitude - requestedRegion.longitudeDelta / 2,
-                    north: requestedRegion.latitude + requestedRegion.latitudeDelta / 2,
-                    east: requestedRegion.longitude + requestedRegion.longitudeDelta / 2 },
+                requestedRegion.latitude, requestedRegion.longitude, searchRadiusKm, scanBounds,
             );
             if (requestId !== scanRequestRef.current) return;
-            const newScanned = discovery.bars.filter(item => ![...bars, ...hiddenBarsRef.current].some(bar => isSameVenue(item, bar)));
+            const knownBars = [...bars, ...hiddenBarsRef.current];
+            const newScanned = discovery.bars.filter(item => !knownBars.some(bar => isSameVenue(item, bar)));
             setScanMessage(newScanned.length
                 ? `${newScanned.length} ${newScanned.length === 1 ? 'local sense registrar' : 'locals sense registrar'}. Toca un pin per veure el local.`
                 : 'No hem trobat locals nous en aquesta zona. Prova de moure el mapa.');
@@ -2734,6 +2734,19 @@ const MapScreen = () => {
                     {!mapLoadFailed && !selectedLocation && (!matchIdFromNav || tutorialKind) && (
                         <View pointerEvents="box-none" style={{ position: 'absolute', bottom: mapControlsBottom, left: mapNoticeLeft, right: mapNoticeRight, zIndex: 90, alignItems: 'center' }}>
                             <View style={{ width: '100%', maxWidth: 480, gap: 8 }}>
+                                {!scanAreaAllowed && !isScanning && !searchedRegions.length ? (
+                                    <View
+                                        pointerEvents="none"
+                                        ref={node => { discoveryTarget(node); if (!tutorialDiscoveredBar) reportTarget(node); }}
+                                        onLayout={event => {
+                                            const measured = Math.ceil(event.nativeEvent.layout.height);
+                                            setDiscoveryButtonHeight(current => current === measured ? current : measured);
+                                        }}
+                                        style={{ minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: EDITORIAL.brandCream, justifyContent: 'center' }}
+                                    >
+                                        <Text accessibilityLiveRegion="polite" style={{ color: EDITORIAL.ink, fontFamily: EDITORIAL.fontRegular, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>Apropa el mapa per cercar bars</Text>
+                                    </View>
+                                ) : (
                                 <TouchableOpacity
                                     activeOpacity={0.8}
                                     ref={node => { discoveryTarget(node); if (!tutorialDiscoveredBar) reportTarget(node); }}
@@ -2750,6 +2763,7 @@ const MapScreen = () => {
                                     {isScanning ? <ActivityIndicator size="small" color={EDITORIAL.granaDeep} /> : <AppIcon name={searchedRegions.length && !canRepeatScan && !scanFailed ? 'eye-off' : 'search'} size={18} strokeWidth={2} inlineLineHeight={22} color={EDITORIAL.granaDeep} />}
                                     <Text style={{ color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold, fontSize: 16, flexShrink: 1, textAlign: 'center' }}>{isScanning ? 'Cancel·la la cerca' : scanFailed || canRepeatScan ? 'Torna a cercar en aquesta zona' : searchedRegions.length ? 'Amaga bars no registrats' : 'Cerca bars'}</Text>
                                 </TouchableOpacity>
+                                )}
                             </View>
                         </View>
                     )}

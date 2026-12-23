@@ -184,6 +184,7 @@ export async function deliver(
         await store.save(uid, ledger);
         const response = await request(fetcher, SEND_URL, batch.map(token => ({
             to: token.token, title: notice.title, body: notice.body, data: notice.data,
+            ...(token.platform === 'ios' ? { categoryId: 'TROBAR_EXPANDED' } : {}),
             sound: 'default', channelId: 'trobar', ttl: Math.max(1, Math.floor((notice.expiresAt - now()) / 1000)),
         })));
         const tickets = Array.isArray(response.data) && response.data.length === batch.length ? response.data : null;

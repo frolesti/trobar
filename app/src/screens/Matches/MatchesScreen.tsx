@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { View, FlatList, ActivityIndicator, RefreshControl, ScrollView, Platform } from 'react-native';
+import { View, FlatList, ActivityIndicator, RefreshControl, Platform } from 'react-native';
 import TouchableOpacity from '../../components/AppAction';
 import Text from '../../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -419,11 +419,11 @@ const MatchesScreen = ({ navigation }: Props) => {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                paddingHorizontal: 24,
-                paddingVertical: 16,
+                paddingHorizontal: 16,
+                paddingVertical: 4,
                 backgroundColor: MATCHES_COLORS.header,
             }}>
-                <View style={{ width: 32 }} />
+                <View style={{ width: 48 }} />
 
                 <Text style={{
                     fontFamily: EDITORIAL.fontBold,
@@ -439,14 +439,15 @@ const MatchesScreen = ({ navigation }: Props) => {
                         if (navigation.canGoBack()) navigation.goBack();
                         else navigation.navigate('Map');
                     }}
-                    style={{ padding: 6 }}
-                    hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+                    accessibilityRole="button"
+                    accessibilityLabel="Torna enrere"
+                    style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
                 >
-                    <AppIcon name="arrow-forward" size={22} color={MATCHES_COLORS.text} />
+                    <AppIcon name="arrow-forward" size={22} strokeWidth={2} color={MATCHES_COLORS.text} />
                 </TouchableOpacity>
             </View>
             <View ref={categoriesTarget} collapsable={false} style={{ backgroundColor: MATCHES_COLORS.header }}>
-                <View testID="match-category-filters" style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingVertical: 3, gap: 8 }}>
+                <View testID="match-category-filters" style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingVertical: 4, gap: 8 }}>
                     {/* Pestanyes de categoria */}
                     {(['MASCULI', 'FEMENI'] as const).map((tab) => (
                          <TouchableOpacity 
@@ -464,20 +465,21 @@ const MatchesScreen = ({ navigation }: Props) => {
                             style={{
                                 minHeight: 48,
                                 paddingVertical: 8,
-                                paddingHorizontal: 14,
-                                borderRadius: 8,
-                                backgroundColor: tab === 'MASCULI' ? EDITORIAL.masculine : EDITORIAL.feminine,
-                                borderWidth: 2,
+                                flexGrow: 1, flexBasis: '46%', minWidth: 96,
+                                paddingHorizontal: 8,
+                                borderRadius: 4,
+                                backgroundColor: filter === tab ? MATCHES_COLORS.text : tab === 'MASCULI' ? EDITORIAL.masculine : EDITORIAL.feminine,
+                                borderWidth: Platform.OS === 'web' ? 3 : 2,
                                 borderColor: filter === tab ? MATCHES_COLORS.text : EDITORIAL.controlOnBackground,
                                 flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
                             }}
                             hitSlop={{ top: 2, bottom: 2 }}
                         >
-                            {filter === tab && <AppIcon name="check" size={16} strokeWidth={2} color={MATCHES_COLORS.text} />}
                             <Text style={{
-                                color: MATCHES_COLORS.text,
+                                color: filter === tab ? EDITORIAL.granaDeep : MATCHES_COLORS.text,
                                 fontFamily: filter === tab ? EDITORIAL.fontBold : EDITORIAL.fontRegular,
-                                fontSize: 14,
+                                fontSize: 16,
+                                lineHeight: 24, textAlign: 'center', flexShrink: 1,
                                 letterSpacing: 0,
                             }}>
                                 {tab === 'MASCULI' ? 'Masculí' : 'Femení'}
@@ -486,11 +488,9 @@ const MatchesScreen = ({ navigation }: Props) => {
                     ))}
 
                 </View>
-                <ScrollView
+                <View
                     testID="match-competition-filters"
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ paddingHorizontal: 16, alignItems: 'center', gap: 8 }}
+                    style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingVertical: 4, gap: 8 }}
                 >
                     {/* Pestanyes de competició */}
                     {COMPETITION_FILTERS.map(c => {
@@ -503,19 +503,17 @@ const MatchesScreen = ({ navigation }: Props) => {
                                 aria-pressed={selectedComp === c.id}
                                 onPress={() => setSelectedComp(selectedComp === c.id ? null : c.id)}
                                 style={{
-                                    minHeight: 48, width: 48, alignItems: 'center', justifyContent: 'center',
+                                    minHeight: 48, minWidth: 48, flex: 1, alignItems: 'center', justifyContent: 'center',
                                     borderRadius: 8,
                                     backgroundColor: selectedComp === c.id ? MATCHES_COLORS.text : 'transparent',
                                 }}
                                 hitSlop={{ top: 2, bottom: 2 }}
                             >
-                                {c.id === 'supercup'
-                                    ? <AppIcon name="trophy" size={30} strokeWidth={2} color={selectedComp === c.id ? EDITORIAL.granaDeep : MATCHES_COLORS.text} />
-                                    : <Image source={filter === 'FEMENI' ? c.womenLogo : c.logo} style={{ width: 34, height: 34 }} contentFit="contain" tintColor={selectedComp === c.id ? EDITORIAL.granaDeep : MATCHES_COLORS.text} />}
+                                <Image source={filter === 'FEMENI' ? c.womenLogo : c.logo} style={{ width: 34, height: 34 }} contentFit="contain" tintColor={selectedComp === c.id ? EDITORIAL.granaDeep : MATCHES_COLORS.text} />
                             </TouchableOpacity>
                         );
                     })}
-                </ScrollView>
+                </View>
             </View>
 
             <FlatList
@@ -524,7 +522,7 @@ const MatchesScreen = ({ navigation }: Props) => {
                 data={loading ? [] : listItems}
                 initialNumToRender={Platform.OS === 'web' && holdingHistoryWindow ? Math.min(listItems.length, scrollAdjustRef.current?.keepMounted ?? 10) : 10}
                 // Web anchoring is handled below; browser anchoring as well would double-adjust.
-                style={[{ flex: 1 }, webScreenScroll, Platform.OS === 'web' && ({ overflowAnchor: 'none' } as any)]}
+                style={[{ flex: 1, minHeight: 0 }, webScreenScroll, Platform.OS === 'web' && ({ overflowAnchor: 'none' } as any)]}
                 keyExtractor={(item) => (item as any).type === 'season' ? (item as SeasonHeader).id : (item as MatchItem).id}
                 contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20, flexGrow: 1 }}
                 showsVerticalScrollIndicator={false}
@@ -639,8 +637,6 @@ const MatchesScreen = ({ navigation }: Props) => {
                         <MatchCard
                             testID={`history-match-${m.id}`}
                             match={m}
-                            grana
-                            showCategory={false}
                             hasBroadcast={broadcastMatchIds.has(m.id)}
                             onPress={() => navigation.popTo('Map', { matchId: m.id })}
                         />

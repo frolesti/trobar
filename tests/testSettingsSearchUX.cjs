@@ -110,7 +110,7 @@ function settingsHarness({ fontScale = 1, width = 390 } = {}) {
         useRef(initial) { const i = index++; if (!(i in slots)) slots[i] = { current: initial }; return slots[i]; },
         useEffect(effect, deps) { const i = index++; if (!slots[i] || deps.some((value, j) => value !== slots[i][j])) { slots[i] = deps; effects.push(effect); } },
     };
-    const theme = { fontRegular: 'Barlow_400Regular', fontBold: 'Barlow_600SemiBold', radius: { sm: 8 } };
+    const theme = { masculine: '#8C003B', feminine: '#AD2857', fontRegular: 'Barlow_400Regular', fontBold: 'Barlow_600SemiBold', radius: { sm: 8 } };
     const native = { View: 'View', ActivityIndicator: 'Spinner', Alert: { alert() {} }, Linking: {}, Platform: { OS: 'ios', select: options => options.default },
         useWindowDimensions: () => ({ fontScale, width }), StyleSheet: { create: value => value } };
     function load(file) {
@@ -165,6 +165,21 @@ function settingsHarness({ fontScale = 1, width = 390 } = {}) {
     };
 }
 
+test('reminder reflows and saves exactly one of the four existing lead times', async () => {
+    const options = [['Desactivat', 0], ['30 min', 30], ['1 hora', 60], ['2 hores', 120]];
+    for (const width of [320, 390]) {
+        const h = settingsHarness({ width });
+        h.render(); await h.flush();
+        for (const [label, minutes] of options) {
+            const radio = h.radio(label);
+            assert.equal(radio.props.style[1].flexBasis, width === 320 ? '46%' : minutes === 0 ? '28%' : '21%');
+            radio.props.onPress(); await h.flush();
+            assert.equal(h.writes.at(-1).notifications.matchReminder, minutes);
+            for (const [name] of options) assert.equal(h.radio(name).props['aria-checked'], name === label);
+        }
+    }
+});
+
 test('settings preserve confirmed selections through pending, duplicate, failed and retried saves', async () => {
     const h = settingsHarness();
     h.render(); await h.flush();
@@ -216,8 +231,41 @@ test('preferences load failure can be retried; enlarged controls reflow and stay
     h.failLoads(false); retry.props.onPress(); await h.flush();
     assert.equal(h.radio('1 hora').props.disabled, false);
     assert.equal(h.radio('1 hora').props.style[1].flexBasis, '100%');
-    const check = nodes(h.radio('1 hora')).find(node => node.type === 'Icon');
-    assert.equal(check.props.strokeWidth, 2);
-    assert.equal(check.props.inlineLineHeight, 24);
+    for (const [selected, unselected] of [['1 hora', '30 min'], ['Masculí', 'Femení']]) {
+        const active = h.radio(selected), inactive = h.radio(unselected);
+        assert.equal(active.props.accessibilityState.checked, true);
+        assert.equal(inactive.props.accessibilityState.checked, false);
+        assert.equal(active.props['aria-checked'], true);
+        assert.equal(nodes(active).some(node => node.type === 'Icon'), false);
+        assert.equal(Object.assign({}, ...active.props.style).backgroundColor, '#FFFFFF');
+        assert.equal(Object.assign({}, ...inactive.props.style).backgroundColor, unselected === 'Femení' ? '#AD2857' : 'transparent');
+        const activeText = nodes(active).find(node => node.type === 'Text');
+        const inactiveText = nodes(inactive).find(node => node.type === 'Text');
+        assert.equal(activeText.props.style[1].fontFamily, 'Barlow_600SemiBold');
+        assert.equal(inactiveText.props.style[0].fontFamily, 'Barlow_400Regular');
+        assert.equal(activeText.props.style[0].fontSize, 16);
+    }
     assert.equal(h.toggle('Resultats en directe').props.outlined, true);
+});
+
+test('category selection keeps the confirmed value on failure and changes after retry', async () => {
+    const h = settingsHarness();
+    h.render(); await h.flush();
+    h.failSaves(true);
+    h.radio('Femení').props.onPress(); await h.flush();
+    assert.equal(h.radio('Masculí').props.accessibilityState.checked, true);
+    assert.equal(h.radio('Femení').props.accessibilityState.checked, false);
+    assert.match(h.notices.at(-1).message, /No s'ha pogut desar/);
+    h.failSaves(false);
+    h.radio('Femení').props.onPress(); await h.flush();
+    assert.equal(h.radio('Femení').props.accessibilityState.checked, true);
+    assert.equal(h.radio('Masculí').props.accessibilityState.checked, false);
+});
+
+test('profile omits local testing while keeping real notification settings', async () => {
+    const h = settingsHarness();
+    h.render(); await h.flush();
+    assert.doesNotMatch(text(h.render()), /Prova local|Prova notificació/);
+    assert(h.toggle('Resultats en directe'));
+    assert(h.radio('1 hora'));
 });

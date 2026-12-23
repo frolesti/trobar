@@ -35,6 +35,7 @@ test(`${surface} gallery geometry is identical while loading, empty and after re
         const props = { ...state, light };
         const tree = ui.render(props);
         assert.equal(tree.props.style.height, 96);
+        if (state.photos?.length > 1) assert(!nodes(tree).some(node => node.type === 'Text'), 'no counter over the photos');
         assert.equal(ui.render({ ...props, height: 72 }).props.style.height, 72);
     }
     const loading = nodes(ui.render({ loading: true, light }));

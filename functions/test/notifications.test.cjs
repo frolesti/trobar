@@ -4,6 +4,7 @@ const {
     preferences, millis, reminderEligible, resultEligible, newlyVerified, nearbyEligible,
     promotionEligible, validPushToken, deliver, checkReceipts, hash, MINUTE, WINDOW,
 } = require('../lib/notificationDelivery');
+const { reminderContent, resultContent, newBarContent } = require('../lib/notificationContent');
 
 const NOW = Date.UTC(2026, 9, 20, 18);
 const match = (overrides = {}) => ({ timestamp: NOW + 60 * MINUTE, status: 'scheduled', timeConfirmed: true, ...overrides });
@@ -43,6 +44,17 @@ function memoryStore(tokens = [token(0)]) {
 }
 const ok = data => ({ ok: true, status: 200, json: async () => ({ data }) });
 const tickets = async (_url, init) => ok(JSON.parse(init.body).map((_value, index) => ({ status: 'ok', id: `ticket-${index}` })));
+
+test('notification copy includes match context and expresses each reminder lead naturally', () => {
+    const fixture = { homeTeam: { name: 'Barça' }, awayTeam: { name: 'Girona' }, homeScore: 2, awayScore: 1 };
+    assert.match(reminderContent(fixture, 30).body, /Barça - Girona.*30 minuts/);
+    assert.match(reminderContent(fixture, 60).body, /una hora/);
+    assert.match(reminderContent(fixture, 120).body, /dues hores/);
+    assert.match(resultContent(fixture, false).body, /Barça 2 - 1 Girona/);
+    assert.match(resultContent(fixture, true).body, /partit ha acabat/);
+    assert.match(newBarContent('Bar Blau').body, /Bar Blau.*verificat.*mapa/);
+    assert.match(newBarContent(null).body, /nou bar.*verificat/i);
+});
 
 test('hidden bars cannot generate nearby or promotion notifications, and restoring preserves eligibility', () => {
     const hidden = bar({ moderationHidden: true });
@@ -165,6 +177,7 @@ test('delivery chunks 100, deduplicates tokens and never sends tokens in payload
         const messages = JSON.parse(init.body);
         sizes.push(messages.length);
         assert.deepEqual(messages[0].data, { matchId: 'match-1' });
+        assert.equal(messages[0].categoryId, 'TROBAR_EXPANDED');
         assert.equal(messages[0].ttl, 3600);
         return ok(messages.map((_message, index) => ({ status: 'ok', id: `${sizes.length}-${index}` })));
     }, () => NOW);
@@ -172,6 +185,16 @@ test('delivery chunks 100, deduplicates tokens and never sends tokens in payload
     const ledger = store.ledgers.get('user:event-1');
     assert.equal(Object.keys(ledger.items).length, 205);
     assert.equal(JSON.stringify(ledger).includes('ExpoPushToken['), false);
+});
+
+test('expanded category is included for iOS push messages only', async () => {
+    const store = memoryStore([token(0), { ...token(1), platform: 'android' }]);
+    await deliver(store, 'user', notice(), async () => true, async (_url, init) => {
+        const messages = JSON.parse(init.body);
+        assert.equal(messages[0].categoryId, 'TROBAR_EXPANDED');
+        assert.equal(messages[1].categoryId, undefined);
+        return ok(messages.map((_message, index) => ({ status: 'ok', id: `ticket-${index}` })));
+    }, () => NOW);
 });
 
 test('overlapping workers and later redelivery send an event only once per user/token', async () => {

@@ -125,26 +125,24 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
                             </View>
                         ) : awaitingConfirmation ? (
                             <View testID="bar-registration-confirmation" style={{ gap: 12, minHeight: initialHeight }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                                    <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Torna enrere"
-                                        accessibilityState={{ disabled: isSubmitting }} disabled={isSubmitting}
-                                        onPress={() => { if (!busy.current) setAwaitingConfirmation(false); }}
-                                        style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-                                        <AppIcon name="arrow-back" size={22} strokeWidth={2} color={EDITORIAL.granaDeep} />
-                                    </TouchableOpacity>
-                                    <Text accessibilityRole="header" style={{ flex: 1, color: EDITORIAL.ink, fontFamily: EDITORIAL.fontBold, fontSize: 18, lineHeight: 24 }}>
-                                        Confirmes que aquí s’hi veuen partits?
-                                    </Text>
-                                </View>
-                                <Text style={{ color: EDITORIAL.ink, fontFamily: EDITORIAL.fontBold, fontSize: 15 }}>{osmBar.name}</Text>
+                                <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Torna enrere"
+                                    accessibilityState={{ disabled: isSubmitting }} disabled={isSubmitting}
+                                    onPress={() => { if (!busy.current) setAwaitingConfirmation(false); }}
+                                    style={{ width: 48, height: 48, alignSelf: 'flex-start', justifyContent: 'center' }}>
+                                    <AppIcon name="arrow-back" size={22} strokeWidth={2} color={EDITORIAL.granaDeep} />
+                                </TouchableOpacity>
+                                <Text accessibilityRole="header" style={{ color: EDITORIAL.ink, fontFamily: EDITORIAL.fontBold, fontSize: 18, lineHeight: 24 }}>
+                                    Confirmes que aquí s’hi veuen partits?
+                                </Text>
+                                <Text style={{ color: EDITORIAL.ink, fontFamily: EDITORIAL.fontBold, fontSize: 16 }}>{osmBar.name.normalize('NFKC')}</Text>
                                 <Text style={{ color: EDITORIAL.inkMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20 }}>
                                     El local apareixerà al mapa amb el pin grana, confirmat per la comunitat. Això no verifica el propietari ni confirma l’emissió d’un partit concret.
                                 </Text>
                                 <TouchableOpacity activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Confirma el local"
                                     accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }} disabled={isSubmitting}
-                                    onPress={handleConfirm} style={{ minHeight: 48, borderRadius: 6, backgroundColor: EDITORIAL.granaDeep, alignItems: 'center', justifyContent: 'center', padding: 10 }}>
+                                    onPress={handleConfirm} style={{ marginTop: 'auto', minHeight: 48, borderRadius: 8, backgroundColor: EDITORIAL.granaDeep, alignItems: 'center', justifyContent: 'center', padding: 12 }}>
                                     {isSubmitting ? <ActivityIndicator accessibilityLabel="Desant el local" color={EDITORIAL.brandCream} />
-                                        : <Text style={{ color: EDITORIAL.brandCream, fontFamily: EDITORIAL.fontBold, fontSize: 14 }}>Confirma el local</Text>}
+                                        : <Text style={{ color: EDITORIAL.brandCream, fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>Confirma el local</Text>}
                                 </TouchableOpacity>
                             </View>
                         ) : (

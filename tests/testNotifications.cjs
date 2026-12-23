@@ -5,13 +5,13 @@ const vm = require('node:vm');
 const ts = require('typescript');
 
 function load({ go = false, granted = true, locationGranted = true, user = 'user', os = 'ios' } = {}) {
-    const writes = [], scheduled = [], removed = [];
+    const writes = [], scheduled = [], removed = [], categories = [];
     let tokenCalls = 0;
     let currentPermission = granted;
     let currentLocationPermission = locationGranted;
     const storage = new Map();
     const api = {
-        setNotificationHandler() {}, setNotificationChannelAsync: async () => {}, AndroidImportance: { HIGH: 4 }, IosAuthorizationStatus: { PROVISIONAL: 3, EPHEMERAL: 4 },
+        setNotificationHandler() {}, setNotificationChannelAsync: async () => {}, setNotificationCategoryAsync: async (...args) => categories.push(args), AndroidImportance: { HIGH: 4 }, IosAuthorizationStatus: { PROVISIONAL: 3, EPHEMERAL: 4 },
         getPermissionsAsync: async () => ({ granted: currentPermission, status: currentPermission ? 'granted' : 'denied', canAskAgain: false }),
         getExpoPushTokenAsync: async () => { tokenCalls++; return { data: 'ExponentPushToken[test]' }; },
         scheduleNotificationAsync: async request => scheduled.push(request), SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
@@ -36,7 +36,7 @@ function load({ go = false, granted = true, locationGranted = true, user = 'user
             return { auth: { currentUser: { uid: user } }, db: {} };
         },
     });
-    return { service: module.exports, writes, scheduled, removed, setPermission: value => { currentPermission = value; }, setLocationPermission: value => { currentLocationPermission = value; }, get tokenCalls() { return tokenCalls; } };
+    return { service: module.exports, writes, scheduled, removed, categories, setPermission: value => { currentPermission = value; }, setLocationPermission: value => { currentLocationPermission = value; }, get tokenCalls() { return tokenCalls; } };
 }
 
 test('Expo Go supports local test without requesting remote push tokens', async () => {
@@ -45,6 +45,14 @@ test('Expo Go supports local test without requesting remote push tokens', async 
     assert.equal(state.tokenCalls, 0);
     assert.equal(await state.service.testLocalNotification(), true);
     assert.equal(state.scheduled[0].trigger.seconds, 5);
+    assert.equal(state.scheduled[0].content.categoryIdentifier, 'TROBAR_EXPANDED');
+    assert.equal(state.categories[0][0], 'TROBAR_EXPANDED');
+});
+test('Android notifications do not register an iOS content category', async () => {
+    const state = load({ os: 'android' });
+    assert.equal(await state.service.testLocalNotification(), true);
+    assert.equal(state.categories.length, 0);
+    assert.equal(state.scheduled[0].content.categoryIdentifier, undefined);
 });
 test('device tokens are private to signed-in owner and removed before logout', async () => {
     const state = load();

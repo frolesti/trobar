@@ -89,7 +89,7 @@ test('competition switches reset rendered history and restore the load-previous 
                 return helpers.exports;
             }
             if (name.includes('matchHistory')) return { previousMatchPage: (matches, before, count) => matches.filter(match => match.date < before).sort((first, second) => second.date - first.date).slice(0, count).reverse() };
-            if (name.includes('editorialTheme')) return { EDITORIAL: { masculine: '#8C003B', feminine: '#AD2857' } };
+            if (name.includes('editorialTheme')) return { EDITORIAL: { masculine: '#8C003B', feminine: '#AD2857', granaDeep: '#7a0033', fontBold: 'bold', fontRegular: 'regular' } };
             if (name.includes('AlertBanner')) return { showAlert: alert => alerts.push(alert) };
             if (name.includes('userService')) return { getUserPreferences: async () => pendingPreferences || ({ display: { defaultCategory } }) };
             if (name.includes('webScreenStyles') || name.includes('config/firebase') || name.includes('userService')) return {};
@@ -208,11 +208,17 @@ test('competition switches reset rendered history and restore the load-previous 
     assert.equal(tab('Tots'), undefined);
     await pressCompetition('Masculí');
     assert.equal(tab('Masculí').props.accessibilityState.selected, true);
+    assert.equal(tab('Masculí').props.style.backgroundColor, '#FFFFFF');
+    assert.equal(elements(tab('Masculí')).some(node => node.type === 'AppIcon'), false);
+    assert.equal(elements(tab('Masculí')).find(node => node.type === 'Text').props.style.fontFamily, 'bold');
     assert.equal(ids().includes('female-next'), false);
     await pressCompetition('Masculí');
     assert.equal(tab('Masculí').props.accessibilityState.selected, false);
     assert.equal(ids().includes('female-next'), true);
     await pressCompetition('Femení');
+    assert.equal(tab('Femení').props.style.backgroundColor, '#FFFFFF');
+    assert.equal(tab('Femení').props['aria-pressed'], true);
+    assert.equal(elements(tab('Femení')).some(node => node.type === 'AppIcon'), false);
     assert.deepEqual(ids(), ['female-next']);
     await pressCompetition('Femení');
     assert.equal(tab('Femení').props['aria-pressed'], false);

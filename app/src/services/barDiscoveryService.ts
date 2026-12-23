@@ -163,14 +163,21 @@ export async function searchGoogleVenues(query: string, lat: number, lon: number
     return (await searchGooglePlaces(query, lat, lon)).filter(eligiblePlace).map(googleVenue);
 }
 
+export function canSearchMapBounds({ south, west, north, east }: Bounds): boolean {
+    if (!validPoint(south, west) || !validPoint(north, east) ||
+        south >= north || west >= east || east - west > 180) return false;
+    const widestLatitude = Math.max(south, Math.min(0, north));
+    return venueDistanceMeters(south, west, north, west) <= 10_000 &&
+        venueDistanceMeters(widestLatitude, west, widestLatitude, east) <= 10_000;
+}
+
 export async function discoverMapBars(lat: number, lon: number, radiusKm: number, bounds?: Bounds) {
     if (!validPoint(lat, lon) || !Number.isFinite(radiusKm) || radiusKm <= 0 ||
         (bounds && (!validPoint(bounds.south, bounds.west) || !validPoint(bounds.north, bounds.east) ||
             bounds.south >= bounds.north || bounds.west >= bounds.east))) {
         throw new OSMSearchError('OSM_INVALID_COORDINATES');
     }
-    if (bounds && (venueDistanceMeters(bounds.south, bounds.west, bounds.north, bounds.west) > 10000 ||
-        venueDistanceMeters(bounds.south, bounds.west, bounds.south, bounds.east) > 10000)) {
+    if (bounds && !canSearchMapBounds(bounds)) {
         throw new OSMSearchError('OSM_AREA_TOO_LARGE');
     }
     const latitude = bounds ? (bounds.south + bounds.north) / 2 : lat;

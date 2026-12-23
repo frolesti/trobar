@@ -127,6 +127,13 @@ La fitxa descoberta ofereix una sola acció de confirmació. Abans d'escriure
 el report, un segon pas explica el pin grana de confirmació comunitària:
 no verifica el propietari ni anuncia cap emissió concreta. Tornar enrere no
 desa res. L'estat d'èxit reutilitza el logo existent de troBar.
+Al segon pas, el botó de tornar té una fila pròpia, la pregunta s'alinea
+amb el nom del local i «Confirma el local» queda al peu. La fitxa mostra l'estat
+d'obertura en petit, sense comptador sobre les fotos. Els noms amb lletres
+estilitzades es normalitzen només per mostrar-los amb Barlow.
+Quan cal apropar el mapa i encara no hi ha cap zona cercada, el text
+«Apropa el mapa per cercar bars» substitueix el botó. Cancel·lar una cerca
+o amagar resultats continua disponible.
 
 El mapa permet girar i inclinar la vista. A Apple Maps el límit d'apropament
 s'aplica amb `cameraZoomRange` (distància mínima de càmera de 100 m), no amb
@@ -135,8 +142,11 @@ Android i web conserven el límit de zoom 18; les unitats no són equivalents.
 El botó d'ubicació torna a situar la persona sense canviar el zoom.
 Arrossegar el mapa cancel·la els moviments automàtics pendents i el retorn
 a la vista anterior d'una fitxa. Esborrar una cerca no recentra el mapa.
-Una única acció groga inferior ofereix «Cercar bars», «Tornar a cercar en aquesta
-zona» o «Amagar bars no registrats». L'existència de pins no oculta les zones
+L'acció inferior ofereix «Cerca bars», «Torna a cercar en aquesta zona» o
+«Amaga bars no registrats». Si l'àrea visible supera els 10 km d'ample o
+d'alt, cal apropar el mapa abans d'iniciar o repetir la cerca. El límit es
+comprova també abans de consultar Google i OpenStreetMap. Es poden amagar
+els resultats anteriors a qualsevol zoom. L'existència de pins no oculta les zones
 pendents de cercar; la cobertura considera la unió de les cerques anteriors.
 Fer zoom o moure's dins d'una zona ja cercada no ofereix repetir, tampoc
 si aquella cerca no va trobar locals. Es conserven les zones cercades fins
@@ -153,6 +163,17 @@ Un gest curt o interromput les retorna al lloc; tocar-les només canvia el
 filtre. Quan hi ha una alternativa, les accions accessibles de la targeta
 permeten canviar de partit sense gestos. La targeta davantera
 indica «Proper partit». Les targetes compartides del mapa i de Partits mostren
+una superfície beix contínua (crema per a Masculí i paper per a Femení).
+La categoria es conserva a l'etiqueta accessible i als filtres, sense
+repetir-la a la targeta. La capçalera combina data curta i ronda (`J15`, `R1`,
+`1/8`, `1/4`, `1/2`); l'etiqueta accessible conserva la data i la ronda
+completes. Els filtres de Partits i els selectors de Perfil comparteixen els
+dos tons grana i la selecció blanca amb lletra seminegreta. A Partits, tornar
+a tocar la categoria activa treu el filtre; a Perfil, «Tots» és una opció
+explícita. «Recordatori de partit» adapta les quatre opcions a una fila,
+dues files o una columna amb text gran. Les preferències no inclouen proves locals de notificacions.
+
+Les targetes mostren
 la jornada rebuda del proveïdor o la fase eliminatòria, sense inferir-les per
 data o ordre. La sincronització conserva `matchday`. `node scripts/recoverMatchdays.cjs`
 previsualitza les jornades explícites recuperables; `--apply` escriu només
@@ -301,6 +322,9 @@ Totes les opcions són accessibles amb scroll, selecció visible,
 Els avisos apareixen a baix, al costat dels controls originals de cerca i
 ubicació, sense envair-ne la columna. Els escuts es carreguen directament:
 si no hi ha imatge o falla, l'espai queda buit, sense inicials ni placeholders.
+El Sporting de Gijón es resol amb l'identificador 3788 d'ESPN, també si el
+nom arriba sense accent. La Supercopa té símbols locals diferenciats per a
+les competicions masculina i femenina al filtre i a les fitxes.
 
 El panell de filtres conserva el fons grana: la selecció és groga, amb un
 signe menys per desactivar-la. El botó de resultats no porta fletxa.
