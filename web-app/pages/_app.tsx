@@ -7,10 +7,12 @@ import { recordFirstWebLogin, recordWebAccountSecurity } from '../lib/lifecycleE
 import colors from '../../app/src/theme/brandColors.json'
 import palette from '../../brand/palette.json'
 import '../styles/globals.css'
+import '../styles/catalan.css'
 
 const variables = {
   '--brand-grana': colors.background,
-  '--brand-accent': colors.primary,
+  '--brand-grana-deep': colors.background,
+  '--brand-accent': colors.background,
   ...Object.fromEntries(Object.entries(palette).map(([name, value]) => [`--brand-${name}`, value])),
   '--brand-paper': palette.cream,
 }

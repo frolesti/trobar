@@ -16,7 +16,7 @@ const theme = {
 const nodes = node => Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : [];
 const text = node => Array.isArray(node) ? node.map(text).join('') : node?.props ? (node.props.message || '') + text(node.props.children) : typeof node === 'string' ? node : '';
 
-function render({ owner = false, editing = false, reviewForm = false, width = 390, height = 844, authenticated = true, reviewError = null, reviewLoading = false, subscribed = false, embedded = false, showGoogleRating = false, fullMatchIds = [] } = {}) {
+function render({ blocked = [], owner = false, editing = false, reviewForm = false, width = 390, height = 844, authenticated = true, reviewError = null, reviewLoading = false, subscribed = false, embedded = false, showGoogleRating = false, fullMatchIds = [] } = {}) {
     let state = 0;
     const values = {
         0: true,
@@ -29,6 +29,7 @@ function render({ owner = false, editing = false, reviewForm = false, width = 39
         11: subscribed,
         13: reviewLoading,
         14: reviewError,
+        15: { target: `true:premium:false:${authenticated ? owner ? 'owner' : 'visitor' : undefined}`, ids: blocked },
     };
     const calls = [];
     const hooks = {
@@ -49,6 +50,8 @@ function render({ owner = false, editing = false, reviewForm = false, width = 39
         module, exports: module.exports, console,
         require(name) {
             if (name === 'react') return hooks;
+            if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
+            if (name.endsWith('AppInput')) return { __esModule: true, default: 'TextInput' };
             if (name === 'react-native') return native;
             if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ top: 0, bottom: 34 }) };
             if (name.endsWith('AppText')) return { __esModule: true, default: 'Text' };
@@ -64,7 +67,8 @@ function render({ owner = false, editing = false, reviewForm = false, width = 39
             if (name.endsWith('VenuePhotoGallery')) return { __esModule: true, default: 'VenuePhotoGallery' };
             if (name.endsWith('BarReservationAction')) return { __esModule: true, default: 'BarReservationAction' };
             if (name.endsWith('BarCommunityVotes')) return { __esModule: true, default: 'BarCommunityVotes' };
-            if (name.includes('premiumDemoReviewService')) return {};
+            if (name.includes('premiumDemoReviewService') || name.includes('reviewModerationService')) return {};
+            if (name.endsWith('ReviewActions') || name.endsWith('DecisionButton')) return { __esModule: true, default: name.slice(2) };
             if (name.includes('premiumDemoProfiles')) return {
                 enrichPremiumDemoBar: bar => bar, isPremiumDemoBar: () => false,
                 getPremiumDemoReviews: () => null, getPremiumDemoReviewStats: () => null, getPremiumDemoHours: () => null,
@@ -94,6 +98,26 @@ function render({ owner = false, editing = false, reviewForm = false, width = 39
     return { tree, calls };
 }
 
+test('blocked reviews disappear without hiding the unblock entry; guests cannot report', () => {
+    const blocked = render({ blocked: ['other'] }).tree;
+    assert(!text(blocked).includes('Bon ambient'));
+    assert(nodes(blocked).some(n => n.props.label === 'Autors bloquejats (1)'));
+    assert(!nodes(blocked).some(n => n.type === 'ReviewActions'));
+    assert(nodes(render().tree).some(n => n.type === 'ReviewActions'));
+    assert(!nodes(render({ authenticated: false }).tree).some(n => n.type === 'ReviewActions'));
+});
+
+test('signed-in profiles show voting even without a report callback and preserve owner identity', () => {
+    for (const owner of [false, true]) {
+        const { tree } = render({ authenticated: true, owner });
+        const votes = nodes(tree).filter(node => node.type === 'BarCommunityVotes');
+        assert.equal(votes.length, 1);
+        assert.equal(votes[0].props.barId, 'premium');
+        assert.equal(votes[0].props.ownerId, 'owner');
+        assert.equal(votes[0].props.onReportProblem, undefined);
+    }
+});
+
 test('profile bookings preserve selected-match context and individual broadcast capacity', () => {
     const { tree } = render({ fullMatchIds: ['selected'] });
     const actions = nodes(tree).filter(node => node.type === 'BarReservationAction');
@@ -105,7 +129,7 @@ test('profile bookings preserve selected-match context and individual broadcast 
 test('premium close target stays inside the sheet with an inset and clears the gallery', () => {
     for (const embedded of [false, true]) {
         const { tree, calls } = render({ embedded });
-        const close = nodes(tree).find(node => node.props.accessibilityLabel === 'Tancar les dades del bar');
+        const close = nodes(tree).find(node => node.props.accessibilityLabel === 'Tanca les dades del bar');
         assert(close);
         assert.equal(close.props.style.backgroundColor, undefined);
         const contentTop = embedded ? 28 : 0;
@@ -165,15 +189,15 @@ test('text actions have no decorative icons and essential controls still work', 
     assert(!nodes(navigate.props.children).some(node => node.type === 'AppIcon'));
     assert.equal(nodes(navigate).find(node => node.type === 'Text').props.style.color, brand.background);
     navigate.props.onPress();
-    const close = actions.find(node => node.props.accessibilityLabel === 'Tancar les dades del bar');
+    const close = actions.find(node => node.props.accessibilityLabel === 'Tanca les dades del bar');
     assert(nodes(close).some(node => node.type === 'AppIcon' && node.props.name === 'x'));
     close.props.onPress();
     assert.deepEqual(calls, ['navigate', 'close']);
-    for (const action of actions.filter(node => ['Seguir', 'Seguint', 'Publicar', 'Cancel·lar', 'Escriure', 'Desar'].includes(text(node)))) {
+    for (const action of actions.filter(node => ['Segueix', 'Deixa de seguir', 'Publica', 'Cancel·la', 'Escriu', 'Desa'].includes(text(node)))) {
         assert(!nodes(action.props.children).some(node => node.type === 'AppIcon'), text(action));
     }
     assert.equal(actions.filter(node => node.props.accessibilityRole === 'radio').length, 5);
-    const social = actions.find(node => node.props.accessibilityLabel === 'Obrir instagram');
+    const social = actions.find(node => node.props.accessibilityLabel === 'Obre instagram');
     assert(nodes(social).some(node => node.type === 'AppIcon' && node.props.name === 'instagram'));
     const owner = nodes(render({ owner: true, editing: true }).tree);
     const amenity = owner.find(node => node.props.accessibilityRole === 'checkbox');
@@ -195,7 +219,7 @@ test('panel and gallery fit the current viewport instead of module-load dimensio
 
 test('following stays secondary, readable and distinguishes the subscribed state', () => {
     for (const subscribed of [false, true]) {
-        const follow = nodes(render({ subscribed }).tree).find(node => /^Seguir |^Deixar de seguir /.test(node.props.accessibilityLabel || ''));
+        const follow = nodes(render({ subscribed }).tree).find(node => /^Segueix |^Deixa de seguir /.test(node.props.accessibilityLabel || ''));
         assert.equal(follow.props.accessibilityRole, 'button');
         assert(follow.props.style.minHeight >= 44);
         assert.equal(follow.props.style.backgroundColor, subscribed ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.08)');
@@ -244,13 +268,13 @@ test('Google and troBar sources stay separate and authentication/review errors a
     assert(nodes(render({ showGoogleRating: true }).tree).some(node => node.type === 'GoogleRatingSection' && node.props.enabled === true));
     assert(text(guest.tree).includes('Ressenyes de troBar'));
     const signedIn = nodes(render().tree);
-    assert(signedIn.some(node => node.props.accessibilityLabel === 'Escriure una ressenya a troBar'));
+    assert(signedIn.some(node => node.props.accessibilityLabel === 'Escriu una ressenya a troBar'));
     const owner = render({ owner: true });
     assert(text(owner.tree).includes('No pots ressenyar el teu propi bar'));
-    assert(!nodes(owner.tree).some(node => node.props.accessibilityLabel === 'Escriure una ressenya a troBar'));
+    assert(!nodes(owner.tree).some(node => node.props.accessibilityLabel === 'Escriu una ressenya a troBar'));
     const failed = render({ reviewError: 'Permission denied' });
     assert(text(failed.tree).includes('Permission denied'));
-    assert(text(failed.tree).includes('Reintentar les ressenyes de troBar'));
+    assert(text(failed.tree).includes('Torna a carregar les ressenyes de troBar'));
     assert(!text(failed.tree).includes('Encara no hi ha ressenyes'));
     assert(!nodes(render({ embedded: true }).tree).some(node => node.type === 'Modal'), 'the draggable sheet embeds the profile rather than opening another modal');
 });

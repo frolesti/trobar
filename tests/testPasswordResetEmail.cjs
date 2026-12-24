@@ -20,7 +20,7 @@ test('renders branded accessible HTML and equivalent text without HTML in the su
   assert.equal(subject, 'Restableix la teva contrasenya de troBar');
   assert.doesNotMatch(subject, /[\r\n<>]/);
   assert.match(html, /<html lang="ca">/);
-  assert.match(html, /alt="Logotip de troBar amb la pilota fora de la campana"/);
+  assert.match(html, /alt="troBar — mascota i Monofett"/);
   assert.match(html, /role="presentation"/);
   assert.match(html, /#7a0033/);
   assert.match(html, /max-width:560px/);
@@ -33,9 +33,10 @@ test('renders branded accessible HTML and equivalent text without HTML in the su
   const header = html.match(/<td data-email-header[\s\S]+?<\/tr><\/table>/)[0];
   assert.match(header, /troBar/);
   assert.match(header, /<img/);
-  assert.match(header, /wordmark-brand\.png/);
-  assert.match(html, /width="32" height="52"/);
-  assert.ok(html.indexOf('alt="Logotip de troBar amb la pilota fora de la campana"') < html.indexOf('<h1'));
+  assert.equal((header.match(/<img\b/g) || []).length, 1);
+  assert.doesNotMatch(header, /wordmark-brand\.png/);
+  assert.match(html, /width="84" height="96"/);
+  assert.ok(html.indexOf('alt="troBar — mascota i Monofett"') < html.indexOf('<h1'));
   assert.match(html.slice(html.indexOf('data-email-footer')), /alt="Instagram de troBar"/);
   assert.match(html, /data-email-content[^>]+align="left"[^>]+text-align:left/);
   assert.match(html, /<table role="presentation"[^>]+margin:0 auto 12px/);
@@ -97,8 +98,8 @@ test('persistent previews match renderers, use the optimized local logo and have
     assert.ok(fs.existsSync(path.resolve(path.dirname(previewPath), logo)));
     const image = fs.readFileSync(path.resolve(path.dirname(previewPath), logo));
     assert(image.length < 200000);
-    assert.equal(image.readUInt32BE(16), 112);
-    assert.equal(image.readUInt32BE(20), 180);
+    assert.equal(image.readUInt32BE(16), 840);
+    assert.equal(image.readUInt32BE(20), 960);
     assert.doesNotMatch(html, /<script|<iframe|<form|https:\/\/(?!(?:example\.invalid|www\.trobar\.cat|www\.instagram\.com|wa\.me|www\.facebook\.com|twitter\.com)\/)/i);
   }
   assert.throws(() => renderPreview('invalid'), TypeError);
@@ -161,7 +162,7 @@ test('the previous preview URL stays current without the old image banner', () =
   const standard = renderPreview();
   const previewPath = path.resolve(__dirname, '..', 'docs', 'previews', 'password-reset-pattern.html');
   assert.equal(fs.readFileSync(previewPath, 'utf8'), standard);
-  assert.match(standard, /logo-email-open-cloche\.png/);
+  assert.match(standard, /brand-lockup-grana\.png/);
   assert.doesNotMatch(standard, /PROVA DE DISSENY|experimental|logo-white-email\.png/);
 });
 
@@ -178,12 +179,12 @@ test('every official email uses the same top logo and Gmail-compatible high-cont
   for (const { html } of [reset, verification, notification]) {
     assert.equal(header(html), header(reset.html));
     const button = html.match(/<a data-email-action[^>]*>/)[0];
-    assert.match(button, /color:#ffffff/i);
+    assert.match(button, /color:#F4E6CC/i);
     assert.match(html, /gmail-blend-screen/);
     assert.match(html, /gmail-blend-difference/);
     assert.match(header(html), /<img/);
     assert.match(html, /prefers-color-scheme:dark/);
     assert.match(html, /supported-color-schemes/);
-    assert.match(html, /BarlowCondensed-Bold\.ttf/);
+    assert.match(html, /font-family:Georgia,'Times New Roman',serif/);
   }
 });

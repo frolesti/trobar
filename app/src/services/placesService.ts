@@ -7,6 +7,7 @@
 import { BarAmenity, OpeningPeriod } from '../models/Bar';
 import { fetchWithTimeout } from '../api/core';
 import { searchGoogleVenues, isSameVenue } from './barDiscoveryService';
+import { googlePlacesEnabled } from '../config/mapProviders';
 export { mapGooglePlaceTypesToAmenities } from '../utils/googlePlaceAmenities';
 export type { OpeningPeriod };
 
@@ -41,6 +42,7 @@ export interface PlaceDetails {
  * Retorna el place ID del resultat més rellevant.
  */
 export async function searchPlace(name: string, lat: number, lng: number): Promise<string | null> {
+    if (!googlePlacesEnabled) return null;
     try {
         const candidates = await searchGoogleVenues(name, lat, lng);
         const match = candidates.find(place => isSameVenue(place, { id: '', name, latitude: lat, longitude: lng }, 250));
@@ -72,6 +74,7 @@ const DETAIL_FIELDS = [
  * Obté tots els detalls d'un lloc per place ID.
  */
 function requestPlaceDetails(placeId: string): Promise<PlaceDetails | null> {
+    if (!googlePlacesEnabled) return Promise.resolve(null);
     const active = pendingDetails.get(placeId);
     if (active) return active;
     const request = (async (): Promise<PlaceDetails | null> => {
@@ -166,6 +169,7 @@ export async function fetchBarPlaceDetails(
     lng: number,
     existingPlaceId?: string,
 ): Promise<PlaceDetails | null> {
+    if (!googlePlacesEnabled) return null;
     const key = JSON.stringify([barName.trim().toLowerCase(), lat, lng, existingPlaceId || '']);
     const active = pendingBars.get(key);
     if (active) return active;

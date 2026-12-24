@@ -13,6 +13,7 @@ function load(file, dependencies = {}, globals = {}, extra = '') {
     }).outputText, {
         module, exports: module.exports, ...globals,
         require(name) {
+            if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
             if (name in dependencies) return dependencies[name];
             throw new Error(`Unexpected dependency ${name}`);
         },

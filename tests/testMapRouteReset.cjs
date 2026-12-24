@@ -77,7 +77,8 @@ test('native cards stay above the footer; premium summaries are static and measu
     assert.match(source, /isDesktop \|\| \(!selectedBar && !selectedDiscoveredBar\)/);
     const sheet = fs.readFileSync(require.resolve('../app/src/components/PremiumBarSheet.tsx'), 'utf8');
     assert.match(sheet, /testID="static-premium-map-card"/);
-    assert(!sheet.includes('ScrollView'), 'the summary is measured without any scroll container');
+    assert.match(sheet, /<ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled/);
+    assert.match(sheet, /maxHeight: presenting \? undefined : maxCollapsedHeight/);
     assert.match(source, /compactContent=\{renderContentPanel\(true\)\}/);
     assert.match(source, /expandable=\{selectedBar\?\.tier === 'premium'\}/);
     assert(!source.includes('testID="map-bar-bubble"'), 'there must not be a second popup container for non-premium venues');

@@ -72,7 +72,7 @@ test('portal responses cannot redirect to another origin and an existing wrong a
   assert.ok(!h.calls.some(call => call[0] === 'redirect'));
   assert.ok(h.find(node => node.props.role === 'alert'));
   assert.equal(h.errors.length, 1);
-  await h.find(node => node.type === 'button' && text(node) === 'Canviar de compte').props.onClick();
+  await h.find(node => node.type === 'button' && text(node) === 'Canvia de compte').props.onClick();
   assert.ok(h.find(node => node.type === 'input' && node.props.type === 'email'));
   assert.ok(h.calls.some(call => call[0] === 'logout'));
 });

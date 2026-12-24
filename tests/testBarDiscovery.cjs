@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-function harness({ googleStatus = 200, osmFailure = false, googlePlaces, osmBars = [], osmBounds, locations = [], locationStatus = 200 } = {}) {
+function harness({ googlePlacesEnabled = true, googleCoordinatePins = false, googleStatus = 200, osmFailure = false, googlePlaces, osmBars = [], osmBounds, locations = [], locationStatus = 200 } = {}) {
     const calls = [];
     class OSMSearchError extends Error { constructor(code) { super(code); this.code = code; } }
     const module = { exports: {} };
@@ -23,6 +23,7 @@ function harness({ googleStatus = 200, osmFailure = false, googlePlaces, osmBars
         exports: module.exports, process: { env: { EXPO_PUBLIC_GOOGLE_MAPS_API_KEY: 'test-key-not-real' } },
         console: { info() {} },
         require(name) {
+            if (name.endsWith('/mapProviders')) return { googlePlacesEnabled, googleCoordinatePins };
             if (name.endsWith('/googlePlaceAmenities')) return amenities.exports;
             if (name.endsWith('/osmService')) return {
                 ...osmHelpers.exports, OSMSearchError, discoverUnregisteredBars: async () => {
@@ -43,6 +44,61 @@ function harness({ googleStatus = 200, osmFailure = false, googlePlaces, osmBars
     });
     return { ...module.exports, calls };
 }
+
+test('beta configuration returns named venues and addresses even when OSM has no match', async () => {
+    const providers = {};
+    vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../app/src/config/mapProviders.ts'), 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS },
+    }).outputText, { exports: providers });
+    const googlePlaces = [{ id: 'fixture', displayName: { text: 'Cafè del Parc' }, formattedAddress: 'Carrer Major, 12',
+        location: { latitude: 41.56, longitude: 2.01 }, types: ['bar'] }];
+    const service = harness({ ...providers, googlePlaces });
+    const { bars } = await service.discoverMapBars(41.56, 2.01, 0.3);
+    assert.equal(bars.length, 1);
+    assert.equal(bars[0].name, 'Cafè del Parc');
+    assert.equal(bars[0].formattedAddress, 'Carrer Major, 12');
+    assert.match(service.calls[0].options.headers['X-Goog-FieldMask'], /places.displayName/);
+});
+
+test('EEA scans retain only coordinates and ID; explicit links preserve the OSM name', async () => {
+    const service = harness({ googlePlacesEnabled: false, googleCoordinatePins: true,
+        osmBars: [{ id: 'osm_1', name: 'Local OSM', lat: 41.56, lon: 2.01, tags: { 'google:place_id': 'ChIJfixture' } }],
+        googlePlaces: ['ChIJfixture', 'other'].map(id => ({ id, location: { latitude: 41.56, longitude: 2.01 },
+            displayName: { text: 'Restricted' }, formattedAddress: 'Restricted' })) });
+    const result = await service.discoverMapBars(41.56, 2.01, 1);
+    assert.equal(result.bars.length, 2);
+    assert.equal(result.bars[0].name, 'Local OSM');
+    assert.equal(result.bars[1].googlePlaceId, 'other');
+    assert.doesNotMatch(JSON.stringify(result), /Restricted/);
+    assert.equal(service.calls.length, 3);
+    for (const call of service.calls) assert.equal(call.options.headers['X-Goog-FieldMask'], 'places.id,places.location');
+});
+
+test('contact and address matches distinguish nearby branches', () => {
+    const { isSameVenue } = harness();
+    const osm = { id: 'one', name: 'Bodega Nova', lat: 41, lon: 2, tags: {
+        phone: '+34 600 123 456', website: 'https://www.example.org', 'addr:street': 'Carrer de Mallorca', 'addr:housenumber': '10' } };
+    const bar = { id: 'two', name: 'Bodega Nova BCN', latitude: 41, longitude: 2, socialMedia: { website: 'https://example.org/menu' } };
+    assert(isSameVenue(osm, bar));
+    assert(isSameVenue(osm, { ...bar, name: 'Nova', address: 'C. Mallorca, 10', socialMedia: { whatsapp: '600123456' } }));
+    assert(!isSameVenue(osm, { ...bar, address: 'Mallorca, 12' }));
+    assert(!isSameVenue(osm, { ...bar, address: 'Aragó, 10' }));
+});
+
+test('OSM-only search does not leak queries to Google or hide outages', async () => {
+    const bar = { id: 'osm_1', name: 'Lola', lat: 41, lon: 2, tags: {} };
+    const service = harness({ googlePlacesEnabled: false, osmBars: [bar, bar] });
+    const scan = await service.discoverMapBars(41, 2, 1);
+    assert.equal(scan.bars.length, 1);
+    assert.equal(scan.partial, false);
+    assert.equal((await service.searchMapLocations('Lola', 41, 2)).partial, false);
+    assert.equal((await service.searchGoogleVenues('Lola', 41, 2)).length, 0);
+    assert.equal(service.calls.length, 1);
+    assert.match(service.calls[0].url, /nominatim/);
+    const down = harness({ googlePlacesEnabled: false, osmFailure: true, locationStatus: 503 });
+    await assert.rejects(down.discoverMapBars(41, 2, 1), /unavailable/);
+    await assert.rejects(down.searchMapLocations('Lola', 41, 2), /503/);
+});
 
 test('named search finds selectable venues when the geographic catalogue is empty', async () => {
     const service = harness();
@@ -106,7 +162,10 @@ test('selecting a named venue preserves its existing pin identity across Google 
     let scanned = [existing];
     const state = {
         useCallback: fn => fn, bars: [], scannedBars: scanned, handleMapGesture() {},
+        hiddenBarsRef: { current: [] }, showAlert: () => selected.push('unavailable'),
         setSearchFocused() {}, searchInputRef: { current: null }, Keyboard: { dismiss() {} },
+        locationSearchState: 'ready',
+        setLocationSearchState: value => { state.locationSearchState = value; },
         searchRequestRef: { current: 0 }, searchTimerRef: { current: null },
         setCenterLocation() {}, setSearchQuery() {}, setGeoSuggestions() {},
         isSameVenue: service.isSameVenue, mergeDiscoveredBars: service.mergeDiscoveredBars,
@@ -122,10 +181,17 @@ test('selecting a named venue preserves its existing pin identity across Google 
     assert.equal(scanned.length, 1, 'named selection must not duplicate an existing candidate');
     assert.equal(selected[0].id, existing.id, 'selected card and rendered marker must use the same canonical ID');
     assert.equal(selected[0].googlePlaceId, 'rangas');
+    assert.equal(state.locationSearchState, 'idle', 'selecting a venue closes the active search state');
     assert.equal(movements.length, 0, 'venue selection opens the card rather than a generic geographic destination');
+    state.locationSearchState = 'ready';
     state.select({ display_name: 'Tignes, France', lat: '45.47', lon: '6.90' });
+    assert.equal(state.locationSearchState, 'idle', 'selecting a geographic result also ends the search');
     assert.equal(selected.length, 1, 'a town never opens a bar card');
     assert.equal(movements[0].latitude, 45.47);
+    state.hiddenBarsRef.current = [{ ...existing, latitude: existing.lat, longitude: existing.lon }];
+    state.select({ display_name: "Ranga's Bar, Tignes", lat: String(incoming.lat), lon: String(incoming.lon), venue: incoming });
+    assert.equal(selected.at(-1), 'unavailable', 'a hidden venue cannot be rediscovered under another provider ID');
+    assert.equal(scanned.length, 1);
 });
 
 test('manual discovery caps results and geographic reach; retains honest partial results on outages', async () => {
@@ -140,6 +206,17 @@ test('manual discovery caps results and geographic reach; retains honest partial
     await assert.rejects(broken.discoverMapBars(41.56, 2.01, 2), /PLACES_HTTP_403/);
     await assert.rejects(service.discoverMapBars(41, 2, 2, { south: 40, north: 42, west: 1, east: 3 }), /OSM_AREA_TOO_LARGE/);
     assert.equal(service.calls.length, 3);
+});
+
+test('the map and providers apply the same 10 km limit to both axes before discovery', async () => {
+    const service = harness();
+    const small = { south: 0, north: 0.0899, west: 0, east: 0.0899 };
+    assert(service.canSearchMapBounds(small));
+    for (const bounds of [{ ...small, north: 0.09 }, { ...small, east: 0.09 }, { ...small, west: -180, east: 180 }]) {
+        assert(!service.canSearchMapBounds(bounds));
+        await assert.rejects(service.discoverMapBars(0, 0, 2, bounds), /OSM_AREA_TOO_LARGE/);
+    }
+    assert.equal(service.calls.length, 0);
 });
 
 test('fallback coverage never marks an unsearched viewport as searched', async () => {
@@ -306,6 +383,25 @@ test('does not turn a locality or an invalid location into a bar', async () => {
         { id: 'invalid', displayName: { text: 'Invalid' }, types: ['bar'], location: { latitude: 91, longitude: 2 } },
     ] });
     assert.equal((await service.searchGoogleVenues('Terrassa', 41, 2)).length, 0);
+});
+
+test('a verified city suffix merges repeated scans but not branches, unknown suffixes or conflicting numbers', () => {
+    const { mergeDiscoveredBars } = harness();
+    const osm = { id: 'osm_1', name: 'Manteca', lat: 41.38, lon: 2.14, tags: {} };
+    const google = { id: 'google_1', googlePlaceId: '1', name: 'Manteca Barcelona', lat: 41.3801, lon: 2.14,
+        formattedAddress: 'Carrer del Consell de Cent, 90, Eixample, 08015 Barcelona, Espanya' };
+    for (const [first, second] of [[osm, google], [google, osm]]) {
+        const merged = mergeDiscoveredBars([first], [second]);
+        assert.equal(merged.length, 1);
+        assert.equal(merged[0].id, first.id);
+        assert.equal(merged[0].formattedAddress, google.formattedAddress);
+        assert.equal(mergeDiscoveredBars(merged, [osm, google]).length, 1);
+    }
+    for (const variant of [{ name: 'Manteca Centre' }, { lat: 41.381 }, { tags: { 'addr:housenumber': '92' } },
+        { formattedAddress: 'Carrer del Consell de Cent, 90', name: 'Manteca Nord' }]) {
+        assert.equal(mergeDiscoveredBars([{ ...osm, ...variant }], [google]).length, 2);
+    }
+    assert.equal(mergeDiscoveredBars([osm], [{ ...google, formattedAddress: undefined }]).length, 2);
 });
 
 test('location qualifiers unify nearby cross-provider pins without merging branches or conflicting addresses', () => {

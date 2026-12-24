@@ -1,5 +1,6 @@
 import React from 'react';
-import { Linking, StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { Linking, StyleProp, View, ViewStyle } from 'react-native';
+import TouchableOpacity from './AppAction';
 import Text from './AppText';
 import { OSMBar } from '../models/OSMBar';
 import { EDITORIAL } from '../theme/editorialTheme';
@@ -10,9 +11,10 @@ type Props = {
     osmGeocoding?: boolean;
     googleMapAttributed?: boolean;
     style?: StyleProp<ViewStyle>;
+    textSize?: number;
 };
 
-export default function MapDataAttribution({ venues, googleDetails = false, osmGeocoding = false, googleMapAttributed = false, style }: Props) {
+export default function MapDataAttribution({ venues, googleDetails = false, osmGeocoding = false, googleMapAttributed = false, style, textSize = 14 }: Props) {
     const sources = new Set(venues.flatMap(venue => venue.sources || [venue.source || (venue.googlePlaceId ? 'google' : 'openstreetmap')]));
     const credits = [
         ...(!googleMapAttributed && (googleDetails || sources.has('google')) ? [{ name: 'Google Maps', uri: 'https://maps.google.com/' }] : []),
@@ -22,9 +24,10 @@ export default function MapDataAttribution({ venues, googleDetails = false, osmG
     const unique = [...new Map(credits.map(credit => [`${credit.name}:${credit.uri}`, credit])).values()];
     if (!unique.length) return null;
     const textStyle = {
-        color: EDITORIAL.onBackground,
+        color: EDITORIAL.ink,
         fontFamily: EDITORIAL.fontRegular,
-        fontSize: 12,
+        fontSize: textSize,
+        lineHeight: textSize * 1.5,
     };
     return (
         <View testID="map-data-attribution" pointerEvents="box-none" style={[{
@@ -34,9 +37,10 @@ export default function MapDataAttribution({ venues, googleDetails = false, osmG
                 <React.Fragment key={`${credit.name}:${credit.uri}`}>
                     {index > 0 && <Text style={textStyle}> · </Text>}
                     <TouchableOpacity
+                        focusOutlineWidth={textSize >= 16 ? 3 : 2}
                         accessibilityRole="link"
                         accessibilityLabel={credit.name}
-                        style={{ minHeight: 24, justifyContent: 'center' }}
+                        style={{ minHeight: 48, maxWidth: '100%', justifyContent: 'center' }}
                         onPress={() => {
                             if (credit.uri.startsWith('https://')) {
                                 void Linking.openURL(credit.uri).catch(error => console.info('[MapDataAttribution] Attribution link failed', error));

@@ -32,6 +32,7 @@ function ownerMapHarness() {
     const context = {
         user: { id: 'owner', role: 'bar_owner' }, ownerBar: null, mapReady: false, userLocation: null,
         ownerEntryHandledRef: { current: false }, lastRegionRef: { current: null }, routeRequestId: { current: 0 },
+        hiddenBarsRef: { current: [] },
         MAP_REGION_DELTA: 0.008, useCallback: callback => callback, ownerDemoCopy: bar => bar,
         mapRefNative: { current: { animateToRegion: region => cameras.push(region) } },
         setCenterLocation: value => { context.centerLocation = value; }, setVisibleBounds() {}, setCurrentZoom() {}, setSearchQuery() {},
@@ -76,13 +77,15 @@ test('owner entry waits for real map readiness then centers and selects only the
 
 test('late owner lookup cannot override explicit GPS choice, blurred screens or invalid coordinates', async () => {
     const bar = { id: 'owned', latitude: 41, longitude: 2 };
-    for (const choice of ['gps', 'blur', 'invalid']) {
+    for (const choice of ['gps', 'blur', 'invalid', 'hidden', 'hidden-before-subscription']) {
         const { context, cameras, requests, notices } = ownerMapHarness();
         const cleanup = context.load();
         context.mapReady = true;
         if (choice === 'gps') context.ownerEntryHandledRef.current = true;
         if (choice === 'blur') cleanup();
-        requests[0](choice === 'invalid' ? { ...bar, latitude: 91 } : bar);
+        if (choice === 'hidden') context.hiddenBarsRef.current = [bar];
+        requests[0](choice === 'invalid' ? { ...bar, latitude: 91 }
+            : choice === 'hidden-before-subscription' ? { ...bar, moderationHidden: true } : bar);
         await Promise.resolve();
         context.apply();
         assert.equal(cameras.length, 0);
@@ -160,6 +163,7 @@ test('web Google map initializes with supported stable options, without resettin
         exports: module.exports, process: { env: { EXPO_PUBLIC_GOOGLE_MAPS_API_KEY: 'test-key' } },
         window: { google: { maps: { ControlPosition: { LEFT_BOTTOM: 6 }, event: { trigger: (_map, event) => resizes.push(event) } } } },
         require(name) {
+            if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
             if (name === 'react') return hooks;
             if (name === 'react-native') return { View: 'View', StyleSheet: require('react-native-web').StyleSheet };
             if (name === '@react-google-maps/api') return { GoogleMap: 'GoogleMap', OverlayView: 'OverlayView', useJsApiLoader: () => ({ isLoaded: true }) };
@@ -335,7 +339,7 @@ test('one map mounts immediately with the original platform provider, without fo
     assert.equal(delay, null);
     assert(source.includes("useScreenLoading('MapScreen', false)"), 'a global opaque splash must not occlude native map rendering');
     assert(source.includes('collapsable={false}'));
-    assert(source.includes("label: 'Tornar-ho a provar'"));
+    assert(source.includes("label: 'Torna-ho a provar'"));
     for (const platform of ['ios', 'android', 'web']) {
         for (const role of ['bar_owner', 'user']) {
             const style = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 };
@@ -427,17 +431,18 @@ test('discovery renders one readable loading panel over the entire map, not a se
         require(name) {
             if (name === 'react-native') return native;
             if (name === './brandColors.json') return require('../app/src/theme/brandColors.json');
+            if (name === '../../../brand/palette.json') return require('../brand/palette.json');
             throw new Error(`Unexpected theme import: ${name}`);
         },
     });
     let cancelled = 0;
     const context = {
         React, View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity',
-        UserNotice: 'UserNotice', ActivityIndicator: 'ActivityIndicator', Feather: 'Feather',
+        UserNotice: 'UserNotice', ActivityIndicator: 'ActivityIndicator', Feather: 'Feather', AppIcon: 'Icon',
         StyleSheet: native.StyleSheet, EDITORIAL: theme.exports.EDITORIAL,
         isScanning: true, isDesktop: false, mobileHeaderHeight: 260,
         mapLoadFailed: false, transientAlertVisible: false, selectedLocation: null,
-        canRepeatScan: true, searchedRegions: [], scanFailed: false,
+        scanAreaAllowed: true, canRepeatScan: true, searchedRegions: [], scanFailed: false,
         mapNoticeBottom: 88, mapControlsBottom: 24, mapNoticeLeft: 16, mapNoticeRight: 80,
         matchIdFromNav: null, tutorialKind: null, tutorialDiscoveredBar: null,
         discoveryTarget() {}, reportTarget() {}, handleScanToggle: () => cancelled++,
@@ -454,7 +459,7 @@ test('discovery renders one readable loading panel over the entire map, not a se
         for (const edge of ['top', 'bottom', 'left', 'right']) assert.equal(overlay.props.style[edge], 0);
         assert.equal(overlay.props.children, undefined, 'no loading popup or separate modal content');
         const action = tree.props.children[0].props.children.props.children;
-        assert.equal(action.props.accessibilityLabel, 'Cancel·lar la cerca');
+        assert.equal(action.props.accessibilityLabel, 'Cancel·la la cerca');
         assert(action.props.style.minHeight >= 48);
         action.props.onPress();
     }
@@ -462,14 +467,25 @@ test('discovery renders one readable loading panel over the entire map, not a se
     context.isScanning = false;
     const idle = context.render();
     assert.equal(idle.props.children[1], false);
-    assert.equal(textOf(idle).includes('Tornar a cercar en aquesta zona'), true);
+    assert.equal(textOf(idle).includes('Torna a cercar en aquesta zona'), true);
     context.canRepeatScan = false;
-    for (const [searchedRegions, expected] of [[[], 'Cercar bars'], [[{}], 'Amagar bars no registrats']]) {
+    context.scanAreaAllowed = false;
+    const control = () => context.render().props.children[0].props.children.props.children;
+    assert.deepEqual(textOf(control()), ['Apropa el mapa per cercar bars']);
+    assert.equal(control().type, 'View');
+    assert.equal(control().props.onPress, undefined);
+    context.isScanning = true;
+    assert.equal(control().props.accessibilityLabel, 'Cancel·la la cerca');
+    context.isScanning = false;
+    context.searchedRegions = [{}];
+    assert.equal(control().props.accessibilityLabel, 'Amaga bars no registrats');
+    context.scanAreaAllowed = true;
+    for (const [searchedRegions, expected] of [[[], 'Cerca bars'], [[{}], 'Amaga bars no registrats']]) {
         context.searchedRegions = searchedRegions;
         assert.equal(context.render().props.children[0].props.children.props.children.props.accessibilityLabel, expected);
     }
     context.scanFailed = true;
-    assert.equal(context.render().props.children[0].props.children.props.children.props.accessibilityLabel, 'Tornar a cercar en aquesta zona');
+    assert.equal(context.render().props.children[0].props.children.props.children.props.accessibilityLabel, 'Torna a cercar en aquesta zona');
 });
 
 test('manual discovery shows the same results for partial coverage and retains actionable total-failure errors', async () => {
@@ -491,6 +507,7 @@ test('manual discovery shows the same results for partial coverage and retains a
     const context = {
         centerLocation: { latitude: 41, longitude: 2 }, isScanning: false, searchRadiusKm: 1,
         scanRegion: { latitude: 41, longitude: 2, latitudeDelta: 0.01, longitudeDelta: 0.01 },
+        scanBounds: { south: 40.995, north: 41.005, west: 1.995, east: 2.005 }, scanAreaAllowed: false,
         scanPendingRef: { current: false }, setSearchedRegions: update => {
             const next = update(searchedRegions);
             searchedRegions.splice(0, searchedRegions.length, ...next);
@@ -499,6 +516,7 @@ test('manual discovery shows the same results for partial coverage and retains a
         setTimeout: callback => { timers.set(++timerId, callback); return timerId; },
         clearTimeout: id => timers.delete(id),
         visibleBounds: null, bars: [], OSMSearchError,
+        hiddenBarsRef: { current: [] },
         setIsScanning: value => busy.push(value), setScanMessage: value => messages.push(value),
         setScanFailed() {}, showAlert: value => alerts.push(value), dismissAlert() {},
         discoverMapBars: async () => { if (failure) throw failure; return discovery; },
@@ -507,6 +525,10 @@ test('manual discovery shows the same results for partial coverage and retains a
         console: { info: (...args) => errors.push(args) },
     };
     vm.runInNewContext(compile(`${cancel}\n${scan}\nglobalThis.scan = handleManualScan; globalThis.cancel = cancelManualScan;`), context);
+    await context.scan();
+    assert.equal(busy.length, 0);
+    assert.equal(rendered.length, 0);
+    context.scanAreaAllowed = true;
     await context.scan();
     assert.equal(alerts.length, 0, 'discovery progress and cancellation belong only to the yellow action, with no red toast');
     const completeMessage = messages.at(-1);
@@ -584,6 +606,7 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
         require(name) {
             if (name === 'react') return hooks;
             if (name === 'react-native') return {
+                Linking: { openURL: async url => calls.push(['open', url]) },
                 View: 'View', TouchableOpacity: 'TouchableOpacity', ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator',
                 useWindowDimensions: () => ({ height: 800 }),
                 Animated: { Value: class {}, View: 'AnimatedView', spring() {}, timing() {}, parallel: () => ({ start: callback => callback?.() }) },
@@ -592,7 +615,7 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
             if (name === '@react-navigation/native') return { useIsFocused: () => true };
             if (name === '@expo/vector-icons') return { Feather: 'Feather' };
             if (name === 'expo-image') return { Image: 'Image' };
-            if (name.endsWith('.png')) return name;
+            if (/\.(png|jpe?g)$/i.test(name)) return name;
             if (name.endsWith('editorialTheme')) return { EDITORIAL: {} };
             if (name.endsWith('AuthContext')) return { useAuth: () => ({ user: { id: 'alice' } }) };
             if (name.endsWith('barService')) return { addUserReportedBar: (...args) => { calls.push(['report', ...args]); return new Promise(resolve => { release = resolve; }); } };
@@ -604,6 +627,8 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
             if (name.endsWith('AppText')) return { __esModule: true, default: 'Text' };
             if (name.endsWith('BarCard')) return { __esModule: true, default: 'BarCard' };
             if (name.endsWith('UserNotice')) return { __esModule: true, default: 'UserNotice' };
+            if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
+            if (name.endsWith('AppIcon')) return { __esModule: true, default: 'Icon' };
             throw new Error(`Unexpected dependency ${name}`);
         },
     });
@@ -618,6 +643,21 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
         onGoogleDetailsChange: value => detailCredits.push(value),
         ...extra,
     })); };
+    const google = { ...props.route.params.osmBar, source: 'google', name: 'Local pendent de confirmar', googlePlaceId: 'id&x', lon: -2.5 };
+    const links = nodes => nodes.filter(n => n.props.accessibilityRole === 'link');
+    const generic = render({ osmBar: google });
+    const cleanup = callbacks[0]();
+    assert.equal(calls.length, 0, 'no Places request or automatic navigation');
+    assert.equal(generic.find(n => n.type === 'BarCard').props.address, undefined);
+    assert.equal(links(generic).length, 1);
+    assert.equal(links(render({ osmBar: google, attributionInMap: true })).length, 1);
+    await links(generic)[0].props.onPress();
+    assert.deepEqual(calls, [['open', 'https://www.google.com/maps/search/?api=1&query=0,-2.5&query_place_id=id%26x']]);
+    for (const change of [{ source: 'osm' }, { name: 'Local' }, { googlePlaceId: ' ' }, { lat: 91 }, { lon: NaN }]) {
+        assert.equal(links(render({ osmBar: { ...google, ...change } })).length, 0);
+    }
+    cleanup();
+    slots.length = callbacks.length = detailCredits.length = calls.length = 0;
     let tree = render();
     callbacks.forEach(callback => cleanups.push(callback()));
     await new Promise(resolve => setImmediate(resolve));
@@ -632,17 +672,32 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
     assert.equal(calls.filter(call => call[0] === 'report').length, 0, 'tutorial previews never register a real bar');
     const card = tree.find(node => node.type === 'BarCard');
     assert.equal(card.props.address, 'Major, Terrassa');
+    const measuredCard = tree.find(node => node.type === 'View' && typeof node.props.onLayout === 'function' && nodes(node).some(child => child.type === 'BarCard'));
+    measuredCard.props.onLayout({ nativeEvent: { layout: { height: 420 } } });
     card.props.onConfirm();
     assert.equal(calls.filter(call => call[0] === 'report').length, 0, 'first action only explains the consequence, never writes data');
     let confirmation = render().find(node => node.props.testID === 'bar-registration-confirmation');
     assert(confirmation);
-    const back = nodes(confirmation).find(node => node.type === 'TouchableOpacity' && nodes(node).some(child => child.props.children === 'Tornar enrere'));
+    const styledName = '𝐂𝐚𝐟𝐞̀ Major';
+    const normalized = render({ osmBar: { ...props.route.params.osmBar, name: styledName } });
+    assert(normalized.some(node => node.type === 'Text' && node.props.children === 'Cafè Major'));
+    assert.equal(confirmation.props.style.minHeight, 420, 'confirmation keeps the measured first step as its minimum and may grow');
+    assert.equal(confirmation.props.style.height, undefined);
+    assert.equal(nodes(confirmation).find(node => node.props.accessibilityLabel === 'Confirma el local').props.style.marginTop, 'auto');
+    const back = nodes(confirmation).find(node => node.type === 'TouchableOpacity' && node.props.accessibilityLabel === 'Torna enrere');
+    assert.equal(back.props.style.width, 48);
+    assert.equal(back.props.style.height, 48);
+    const [backAction, heading] = confirmation.props.children;
+    assert.equal(backAction.props.accessibilityLabel, 'Torna enrere');
+    assert.equal(heading.props.accessibilityRole, 'header');
+    assert.equal(confirmation.props.style.flexDirection ?? 'column', 'column');
+    assert(nodes(back).some(node => node.type === 'Icon' && node.props.name === 'arrow-back'));
     back.props.onPress();
     assert(render().some(node => node.type === 'BarCard'));
     assert.equal(calls.filter(call => call[0] === 'report').length, 0);
     render().find(node => node.type === 'BarCard').props.onConfirm();
     confirmation = render().find(node => node.props.testID === 'bar-registration-confirmation');
-    const confirm = nodes(confirmation).find(node => node.props.accessibilityLabel === 'Confirmar el local');
+    const confirm = nodes(confirmation).find(node => node.props.accessibilityLabel === 'Confirma el local');
     const first = confirm.props.onPress();
     const second = confirm.props.onPress();
     card.props.onCancel();
@@ -653,7 +708,7 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
     assert.equal(timers.size, 1);
     const success = render().find(node => node.props.testID === 'bar-registration-success');
     assert(success);
-    assert(nodes(success).some(node => node.type === 'Image' && node.props.accessibilityLabel === 'troBar'), 'success uses the existing troBar logo');
+    assert(nodes(success).some(node => node.type === 'Image' && node.props.accessibilityLabel === 'troBar'), 'success exposes one accessible logo');
     assert(!nodes(success).some(node => node.type === 'Feather'), 'no generic check mark');
     assert.equal(success.props.accessibilityLiveRegion, 'polite');
     assert(!render().some(node => node.type === 'UserNotice'), 'success uses the existing popup surface, not another card');

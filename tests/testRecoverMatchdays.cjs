@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { planRecovery } = require('../scripts/recoverMatchdays.cjs');
+const { planRecovery, archiveFixtures, planArchive } = require('../scripts/recoverMatchdays.cjs');
 const { planRecovery: planWomenRecovery } = require('../scripts/recoverWomenFixtureMetadata.cjs');
 
 const fixture = { id: 564857, utcDate: '2026-12-02T20:30:00Z', category: 'masculino',
@@ -18,6 +18,23 @@ test('recovers explicit matchdays with exact fixture identity and preserves the 
     assert.equal(planned.previous, null);
     assert.deepEqual(planRecovery([{ ...match, matchday: 23 }], [fixture]), []);
     assert.equal(planRecovery([{ ...match, matchday: 10 }], [fixture])[0].previous, 10);
+});
+
+test('archives only fill unambiguous finished league fixtures with an explicit matchday', () => {
+    const row = `<li class="fixture-result-list__fixture"><div data-fixture-date="${Date.parse(match.timestamp)}"></div>
+        <img class="fixture-result-list__comp-logo" alt="Primera División Femenina">
+        <div class="fixture-result-list__stage">Matchday 9</div>
+        <div class="fixture-info__name--home">FC Barcelona</div><div class="fixture-info__name--away">Madrid CFF</div></li>`;
+    const records = archiveFixtures({ matches: [{ team1: 'FC Barcelona', team2: 'Club Atletico de Madrid',
+        date: match.timestamp.slice(0, 10), round: 'Matchday 23' }] }, row + row.replace('Primera División Femenina', 'Copa de la Reina'));
+    const men = { ...match, status: 'finished' };
+    const women = { ...men, id: 'women', category: 'femenino', competition: { name: 'Liga F' }, awayTeam: 'Madrid' };
+    assert.equal(records.length, 2);
+    assert.deepEqual(planArchive([men, women], records).map(item => item.matchday), [23, 9]);
+    assert.deepEqual(planArchive([men, { ...men, id: 'second' }], records), []);
+    for (const changes of [{ matchday: 8 }, { round: 'J9' }, { status: 'scheduled' }, { awayTeam: 'Real Madrid' }]) {
+        assert.deepEqual(planArchive([{ ...women, ...changes }], records), []);
+    }
 });
 
 test('women metadata repair preserves IDs and timestamps for unconfirmed times and rejects unrelated records', () => {

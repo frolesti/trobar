@@ -102,6 +102,9 @@ export function validateReview(rating: number, comment = '') {
     if (comment.trim().length > 2000) {
         throw new Error('El comentari no pot superar els 2.000 caràcters.');
     }
+    if (/https?:\/\/|www\.|matarem|te mataré|kill yourself|fill de puta|hijo de puta/i.test(comment)) {
+        throw new Error('Revisa el comentari. No s’hi admeten enllaços, insults ni amenaces.');
+    }
 }
 
 // ── Comprovar si l'usuari ja ha deixat ressenya ──────────

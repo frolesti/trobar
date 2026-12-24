@@ -8,6 +8,7 @@ type ContactData = {
   kind: "issue" | "improvement" | "other";
   subject: string;
   message: string;
+  barId?: string;
   platform: string;
   appVersion: string;
 };
@@ -39,10 +40,18 @@ export function validateContactData(input: unknown): ContactData {
   if (data.consent !== true) {
     throw new HttpsError("invalid-argument", "Cal acceptar el tractament de la consulta.");
   }
+  const barId = data.barId === undefined ? undefined : string("barId", 1, 255);
+  if (barId?.includes("/")) {
+    throw new HttpsError("invalid-argument", "L’identificador del local no és vàlid.");
+  }
+  if (barId && kind !== "issue") {
+    throw new HttpsError("invalid-argument", "Un avís d’un local ha de ser una incidència.");
+  }
   return {
     requestId, kind,
     subject: string("subject", 3, 120),
-    message: string("message", 20, 5000),
+    message: string("message", barId ? 0 : 20, 5000),
+    ...(barId ? { barId } : {}),
     platform: string("platform", 1, 24),
     appVersion: string("appVersion", 1, 64),
   };
@@ -57,7 +66,8 @@ export async function storeContactMessage(
     const [existing, rate] = await Promise.all([transaction.get(messageRef), transaction.get(rateRef)]);
     if (existing.exists) {
       const previous = existing.data()!;
-      if (previous.userId !== uid || previous.subject !== data.subject || previous.message !== data.message || previous.kind !== data.kind) {
+      if (previous.userId !== uid || previous.subject !== data.subject || previous.message !== data.message
+        || previous.kind !== data.kind || previous.barId !== data.barId) {
         throw new HttpsError("already-exists", "La referència ja s'ha utilitzat per a una altra consulta.");
       }
       return { id: messageRef.id };

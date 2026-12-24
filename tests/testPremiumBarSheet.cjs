@@ -46,14 +46,14 @@ function harness({ reducedMotion = false } = {}) {
     }).outputText, { module, exports: module.exports, console, require(name) {
         if (name === 'react') return hooks;
         if (name === 'react-native') return native;
-        if (name.includes('safe-area')) return { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) };
-        if (name.includes('editorialTheme')) return { EDITORIAL: { background: '#7a0033', matchday: '#F4D35E' } };
+        if (name.includes('safe-area')) return { useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
+        if (name.includes('editorialTheme')) return { EDITORIAL: { background: '#7a0033', granaDeep: '#7a0033', brandCream: '#F4E6CC', matchday: '#F4D35E' } };
         if (name.endsWith('PremiumProfileSlider')) return { __esModule: true, default: 'Handle' };
         throw new Error(name);
     } });
     const props = {
         name: 'Bar', screenWidth: 390, screenHeight: 844,
-        collapsedTop: 280, collapsedLeft: 12, collapsedWidth: 366, collapsedHeight: 300, expanded: false,
+        collapsedTop: 280, collapsedLeft: 16, collapsedWidth: 358, collapsedHeight: 300, expanded: false,
         compactContent: 'Summary', renderExpanded: () => 'Full profile',
         onExpandedChange: value => { props.expanded = value; }, onCollapsedHeightChange: value => { props.collapsedHeight = value; },
     };
@@ -67,6 +67,27 @@ function harness({ reducedMotion = false } = {}) {
     return { props, animations, render, handle: () => render().find(node => node.type === 'Handle').props,
         frame: () => render().find(node => node.props.testID === 'premium-bar-sheet').props.style };
 }
+
+test('the existing cream summary and dark expanded profile keep distinct surfaces and 2-unit outlines', () => {
+    const sheet = harness();
+    assert.equal(sheet.frame().backgroundColor, '#F4E6CC');
+    assert.equal(sheet.frame().borderColor, '#7a0033');
+    assert.equal(sheet.frame().borderWidth, 2);
+    assert.equal(sheet.handle().light, true);
+    sheet.handle().onOpen();
+    assert.equal(sheet.frame().backgroundColor, '#7a0033');
+    assert.equal(sheet.frame().borderColor, '#F4D35E');
+    assert.equal(sheet.frame().borderWidth, 2);
+    assert.equal(sheet.handle().light, false);
+    sheet.handle().onCollapse();
+    assert.equal(sheet.frame().backgroundColor, '#F4E6CC');
+    assert.equal(sheet.frame().borderColor, '#7a0033');
+    assert.equal(sheet.handle().light, true);
+    sheet.props.expandable = false;
+    assert.equal(sheet.frame().borderColor, '#7a0033');
+    assert.equal(sheet.frame().borderWidth, 2);
+    assert(!sheet.render().some(node => node.type === 'Handle'));
+});
 
 test('premium card follows the finger before release and settles back after a short drag', () => {
     const sheet = harness();
@@ -130,6 +151,32 @@ test('premium measurements belong to the selected venue, not to the previous rep
     assert.equal(calculate('registered:new', { id: 'discovered:new', height: 650 }), 280);
 });
 
+test('collapsed and expanded map cards retain 16px screen insets at mobile widths', () => {
+    const sheet = harness();
+    const collapsed = sheet.render().find(node => node.props.testID === 'premium-bar-sheet').props.style;
+    assert.equal(collapsed.left.current(), 16);
+    assert.equal(collapsed.width.current(), 358);
+
+    sheet.handle().onOpen();
+    let expanded = sheet.frame();
+    assert.equal(expanded.left.current(), 16);
+    assert.equal(expanded.width.current(), 358);
+    assert.equal(expanded.height.current(), 844 - 844 * 0.06 - 16);
+    const content = sheet.render().find(node => node.props.testID === 'static-premium-map-card');
+    assert.equal(content.props.style.left, 16);
+    assert.equal(content.props.style.right, 16);
+
+    sheet.props.screenWidth = 320;
+    sheet.props.expanded = false;
+    sheet.handle().onCollapse();
+    sheet.props.collapsedWidth = 288;
+    sheet.render();
+    sheet.handle().onOpen();
+    expanded = sheet.frame();
+    assert.equal(expanded.left.current(), 16);
+    assert.equal(expanded.width.current(), 288);
+});
+
 test('free and discovered venues use the same intrinsic frame without premium-only interactions', () => {
     const sheet = harness();
     sheet.props.expandable = false;
@@ -184,7 +231,7 @@ test('the directions tutorial highlights navigation, never the close action', ()
             compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true },
         }).outputText, { module, exports: module.exports, require(dependency) {
             if (dependency === 'react') return React;
-            if (dependency === 'react-native') return { View: 'View', Text: 'Text', TouchableOpacity: 'Button', StyleSheet: { create: value => value } };
+            if (dependency === 'react-native') return { View: 'View', Text: 'Text', TouchableOpacity: 'Button', useWindowDimensions: () => ({ fontScale: 1 }), StyleSheet: { create: value => value } };
             if (dependency.includes('editorialTheme')) return { EDITORIAL: {} };
             if (dependency.includes('vector-icons')) return { Feather: 'Icon', MaterialCommunityIcons: 'Icon' };
             return { __esModule: true, default: dependency };
@@ -199,4 +246,11 @@ test('the directions tutorial highlights navigation, never the close action', ()
     assert.equal(directions.props.accessibilityLabel, 'Com arribar a Bar del barri');
     directions.props.onPress();
     assert.deepEqual(calls, ['directions']);
+    const restored = allNodes(Card({ ...shared, verified: true, latitude: 41, longitude: 2, placeDetails: null, loadingPlaceDetails: false,
+        communityFeedback: React.createElement('Feedback') }));
+    assert(!restored.some(node => node.props.testID === 'venue-card-community-grid'));
+    const detailsIndex = restored.findIndex(node => node.props.testID === 'venue-card-details');
+    const votesIndex = restored.findIndex(node => node.type === 'Feedback');
+    const directionsIndex = restored.findIndex(node => node.props.accessibilityLabel === 'Com arribar a Bar del barri');
+    assert(detailsIndex >= 0 && detailsIndex < votesIndex && votesIndex < directionsIndex, 'details and votes retain the full-width historical order');
 });

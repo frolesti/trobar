@@ -2,7 +2,26 @@
   troBar — Guia pas a pas de la integració de facturació amb Stripe
 ═══════════════════════════════════════════════════════════════════════════
 
-Última actualització: 6 de novembre de 2026
+Última actualització: 26 de novembre de 2026
+
+  VERIFICACIÓ VIGENT (26 de novembre de 2026):
+    • Web públic comprovat: alta nova, avís sandbox i circuit desplegat
+      registerBar → createCheckoutSession → getSubscriptionStatus.
+    • createCheckoutSession, registerBar i stripeWebhook estan ACTIVE.
+    • Credencial desplegada de proves i STRIPE_ALLOW_LIVE_BILLING=false.
+    • Preus Stripe actius comprovats: 39 EUR/mes, 99 EUR/3 mesos,
+      348 EUR/any. Webhook habilitat amb els nou esdeveniments actuals,
+      inclosos invoice.payment_action_required, refund.created i
+      refund.updated. Portal de cancel·lació, targetes i factures actiu.
+    • EMAIL_DELIVERY_MODE=transactional i EMAIL_PORTAL_READY=true.
+      Només esdeveniments nous des del tall del 24 de novembre; els
+      consells comercials continuen desactivats.
+    • 90 proves locals de formulari, Checkout, webhook i correus correctes.
+      Aquesta revisió no crea comptes, bars ni sessions Stripe, no fa
+      cobraments i no envia correus. La prova completa amb targeta sandbox
+      es va fer anteriorment; no s'ha repetit una alta pública avui.
+    • Les notes següents descriuen validacions històriques. No impliquen
+      que el servei continuï limitat a correus interns.
 
   ESTAT VIGENT (les notes del 4 de novembre són històriques):
     • L'usuari ha escollit continuar amb beta: Stripe sandbox, cap diner real.

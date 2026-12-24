@@ -47,7 +47,7 @@ export default StyleSheet.create({
     managerContent: { padding: 20, gap: 18, paddingBottom: 28 },
     managerIdentity: { flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 4 },
     managerCover: { width: 76, height: 84, borderRadius: 16 },
-    managerEyebrow: { fontFamily: EDITORIAL.fontBold, fontSize: 11, letterSpacing: 0.8, color: '#A50044' },
+    managerEyebrow: { fontFamily: EDITORIAL.fontBold, fontSize: 14, letterSpacing: 0, color: '#A50044' },
     managerTitle: { fontFamily: EDITORIAL.fontBold, fontSize: 25, lineHeight: 30, color: '#202631' },
     managerMuted: { fontSize: 14, lineHeight: 20, color: '#66707D' },
     managerQuickActions: { gap: 10 },
@@ -65,7 +65,7 @@ export default StyleSheet.create({
     managerRowTitle: { color: '#202631', fontFamily: EDITORIAL.fontBold, fontSize: 15 },
     managerLabel: { color: '#66707D' },
     managerMatch: { backgroundColor: EDITORIAL.granaDeep, borderRadius: 18, padding: 12, overflow: 'hidden' },
-    managerMatchStatus: { color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 11, marginBottom: 8, letterSpacing: 0.4 },
+    managerMatchStatus: { color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 14, marginBottom: 8, letterSpacing: 0 },
     managerMapAction: { flexDirection: 'row', gap: 12, padding: 16, borderRadius: 18, alignItems: 'center', backgroundColor: '#EEE6DF', minHeight: 88 },
     managerReviews: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
     managerDraft: { borderRadius: 14, padding: 14, backgroundColor: '#F8E8EF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -73,10 +73,10 @@ export default StyleSheet.create({
     profileHero: { borderRadius: 16, overflow: 'hidden', backgroundColor: EDITORIAL.card, marginTop: 8, marginBottom: 20, borderWidth: 1, borderColor: 'rgba(244,211,94,0.35)' },
     profileCover: { width: '100%', height: 144 },
     profileHeroBody: { padding: 16 },
-    profileEyebrow: { color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 12, marginBottom: 6 },
+    profileEyebrow: { color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 14, marginBottom: 6 },
     profileHeadline: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 22, lineHeight: 28 },
     profileIntro: { color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 15, lineHeight: 22 },
-    profileSummary: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 13, marginTop: 8 },
+    profileSummary: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20, marginTop: 8 },
     profileSection: { marginBottom: 14, padding: 18, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.045)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
     profileSectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 12 },
     profileSectionHint: { color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20, marginBottom: 14 },
@@ -298,7 +298,7 @@ export default StyleSheet.create({
     },
     socialLabel: {
         color: EDITORIAL.inkMuted,
-        fontSize: 12,
+        fontSize: 14,
         marginBottom: 2,
     },
     socialInput: {
@@ -381,7 +381,8 @@ export default StyleSheet.create({
     },
     matchDate: {
         color: EDITORIAL.inkMuted,
-        fontSize: 12,
+        fontSize: 14,
+        lineHeight: 20,
     },
     matchCrests: {
         flexDirection: 'row',
@@ -419,7 +420,7 @@ export default StyleSheet.create({
     },
     matchGenderBadgeText: {
         color: EDITORIAL.onBackground,
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: '600',
     },
     genderFilterRow: {
@@ -560,7 +561,7 @@ export default StyleSheet.create({
     /* ── Settings tab ──────────────────────────────────────────────────── */
     settingSectionTitle: {
         color: EDITORIAL.inkMuted,
-        fontSize: 12,
+        fontSize: 14,
         letterSpacing: 0,
         textTransform: 'uppercase',
         marginTop: 20,
@@ -603,7 +604,7 @@ export default StyleSheet.create({
     },
     planCurrentBadgeText: {
         color: EDITORIAL.ink,
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: '600',
     },
     planUpgradeBtn: {
@@ -681,7 +682,7 @@ export default StyleSheet.create({
     },
     versionText: {
         color: EDITORIAL.inkMuted,
-        fontSize: 12,
+        fontSize: 14,
     },
 
     /* ── Bottom tab bar ────────────────────────────────────────────────── */
@@ -713,7 +714,7 @@ export default StyleSheet.create({
     },
     navLabel: {
         color: 'rgba(255,255,255,0.75)',
-        fontSize: 12,
+        fontSize: 14,
         marginTop: 2,
         fontWeight: '500',
     },

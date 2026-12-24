@@ -1,6 +1,8 @@
 import { EDITORIAL } from '../../theme/editorialTheme';
 import React, { useEffect, useState, useRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, TouchableOpacity, View, PanResponder, Image } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View, PanResponder, Image } from 'react-native';
+import TextInput from '../../components/AppInput';
+import TouchableOpacity from '../../components/AppAction';
 import Text from '../../components/AppText';
 import { LoadingIndicator } from '../../components/LoadingIndicator';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -8,7 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import AppIcon from '../../components/AppIcon';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { useAuth } from '../../context/AuthContext';
-import { ensureLoraOnWeb, SKETCH_THEME } from '../../theme/sketchTheme';
+import { SKETCH_THEME } from '../../theme/sketchTheme';
 import { getUserFriendlyError, STANDARD_MESSAGES } from '../../utils/errorHandler';
 import { auth as fbAuth } from '../../config/firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
@@ -66,7 +68,6 @@ const LoginModal = ({ navigation }: Props) => {
     const [lastName, setLastName] = useState('');
 
     useEffect(() => {
-        ensureLoraOnWeb();
     }, []);
 
     /** Redirecció post-login: bar_owner → BarDashboard, resta → goBack */
@@ -235,6 +236,9 @@ const LoginModal = ({ navigation }: Props) => {
             {isRegistering && (
                 <>
                     <TextInput
+                        label="Nom"
+                        surface="dark"
+                        accessibilityLabel="Nom"
                         style={styles.input}
                         placeholder="Nom"
                         placeholderTextColor={SKETCH_THEME.colors.textMuted}
@@ -244,6 +248,9 @@ const LoginModal = ({ navigation }: Props) => {
                         autoComplete="name-given" // Suggeriment d'autocompletar per a iOS/Android
                     />
                     <TextInput
+                        label="Cognoms"
+                        surface="dark"
+                        accessibilityLabel="Cognoms"
                         style={styles.input}
                         placeholder="Cognoms"
                         placeholderTextColor={SKETCH_THEME.colors.textMuted}
@@ -256,6 +263,11 @@ const LoginModal = ({ navigation }: Props) => {
             )}
 
             <TextInput
+                label="Correu electrònic"
+                surface="dark"
+                accessibilityLabel="Correu electrònic"
+                autoComplete="email"
+                autoCorrect={false}
                 style={styles.input}
                 placeholder="Correu electrònic"
                 placeholderTextColor={SKETCH_THEME.colors.textMuted}
@@ -266,6 +278,10 @@ const LoginModal = ({ navigation }: Props) => {
             />
 
             <TextInput
+                label="Contrasenya"
+                surface="dark"
+                accessibilityLabel="Contrasenya"
+                autoComplete={isRegistering ? 'new-password' : 'current-password'}
                 style={styles.input}
                 placeholder="Contrasenya"
                 placeholderTextColor={SKETCH_THEME.colors.textMuted}
@@ -277,12 +293,14 @@ const LoginModal = ({ navigation }: Props) => {
             <TouchableOpacity
                 style={[styles.button, styles.primaryButton]}
                 onPress={handleEmailSubmit}
+                accessibilityLabel={isRegistering ? "Registra't" : 'Entra'}
+                accessibilityState={{ busy: isLoading || authInProgress, disabled: isLoading || authInProgress || resetBusy }}
                 disabled={isLoading || authInProgress || resetBusy}
             >
                 {isLoading || authInProgress ? (
                     <LoadingIndicator size="small" />
                 ) : (
-                    <Text style={styles.primaryButtonText}>{isRegistering ? 'Registrar-se' : 'Entrar'}</Text>
+                    <Text style={styles.primaryButtonText}>{isRegistering ? "Registra't" : 'Entra'}</Text>
                 )}
             </TouchableOpacity>
 
@@ -314,13 +332,17 @@ const LoginModal = ({ navigation }: Props) => {
                     <View style={styles.topBar}>
                         <View testID="login-brand" style={styles.brand}>
                         <Image
-                            source={require('../../../../assets/app/img/logo/mascot-open-cloche.png')}
-                            style={styles.logoImg}
+                            source={Platform.OS === 'web'
+                                ? require('../../../../assets/app/img/logo/mascot-open-cloche.png')
+                                : require('../../../../assets/app/img/logo/mascot-head-cream.png')}
+                            style={[styles.logoImg, Platform.OS !== 'web' && styles.circularLogo]}
                             resizeMode="contain"
                         />
                         {!showEmailForm && <Image
-                            source={require('../../../../assets/web/logos/wordmark-cream.png')}
-                            style={styles.wordmark}
+                            source={Platform.OS === 'web'
+                                ? require('../../../../assets/web/logos/wordmark-cream.png')
+                                : require('../../../../assets/app/img/logo/wordmark-circle-cream.png')}
+                            style={[styles.wordmark, Platform.OS !== 'web' && styles.circularWordmark]}
                             resizeMode="contain"
                             accessibilityLabel="troBar"
                             accessibilityRole="header"
@@ -348,7 +370,7 @@ const LoginModal = ({ navigation }: Props) => {
                                 }
                             }}
                         >
-                            <Text style={styles.closeText}>Tornar</Text>
+                            <Text style={styles.closeText}>Torna</Text>
                         </TouchableOpacity>
                     </View>
 
@@ -373,7 +395,7 @@ const LoginModal = ({ navigation }: Props) => {
                             <>
                                 <TouchableOpacity
                                     accessibilityRole="button"
-                                    accessibilityLabel="Continuar amb Google"
+                                    accessibilityLabel="Continua amb Google"
                                     style={[styles.button, styles.googleButton]}
                                     onPress={handleGoogleLogin}
                                     disabled={isLoading || authInProgress || resetBusy}
@@ -381,20 +403,20 @@ const LoginModal = ({ navigation }: Props) => {
                                 >
                                     <AppIcon name="google" size={20} color="#EA4335" style={styles.buttonIcon} />
                                     <Text style={[styles.buttonText, { color: SKETCH_THEME.colors.text }]}>
-                                        {isLoading ? 'Carregant…' : 'Continuar amb Google'}
+                                        {isLoading ? 'Carregant…' : 'Continua amb Google'}
                                     </Text>
                                 </TouchableOpacity>
 
                                 <TouchableOpacity
                                     accessibilityRole="button"
-                                    accessibilityLabel="Continuar amb Apple"
+                                    accessibilityLabel="Continua amb Apple"
                                     style={[styles.button, styles.appleButton]}
                                     onPress={handleAppleLogin}
                                     disabled={isLoading || authInProgress || resetBusy}
                                     activeOpacity={0.85}
                                 >
                                     <AppIcon name="logo-apple" size={20} color="#FFFFFF" style={styles.buttonIcon} />
-                                    <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>Continuar amb Apple</Text>
+                                    <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>Continua amb Apple</Text>
                                 </TouchableOpacity>
 
                                 <View style={styles.dividerRow}>
@@ -409,7 +431,7 @@ const LoginModal = ({ navigation }: Props) => {
                                     activeOpacity={0.7}
                                 >
                                     <Text style={styles.emailLinkText}>
-                                        Continuar amb el meu correu
+                                        Continua amb el meu correu
                                     </Text>
                                 </TouchableOpacity>
                             </>

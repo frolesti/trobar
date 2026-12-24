@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import TouchableOpacity from './AppAction';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Text from './AppText';
 import AppIcon from './AppIcon';
@@ -12,7 +13,7 @@ export default function OwnerBottomNav({ active, onMap, onProfile, onSettings, s
 }) {
     const insets = useSafeAreaInsets();
     return (
-        <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]} testID="owner-bottom-nav">
+        <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]} testID="owner-bottom-nav">
             {([
                 { key: 'map', label: 'Mapa', icon: 'map', action: onMap },
                 { key: 'profile', label: 'Perfil', icon: 'home', action: onProfile },
@@ -21,7 +22,7 @@ export default function OwnerBottomNav({ active, onMap, onProfile, onSettings, s
                 <TouchableOpacity ref={tab.key === 'settings' ? settingsTarget : undefined} key={tab.key} accessibilityRole="tab" accessibilityLabel={tab.label}
                     accessibilityState={{ selected: active === tab.key }} onPress={tab.action} style={styles.item}>
                     <View style={[styles.icon, active === tab.key && styles.selected]}>
-                        <AppIcon name={tab.icon} size={23} color={EDITORIAL.onBackground} />
+                        <AppIcon name={tab.icon} size={tab.key === 'map' && active === 'map' ? 28 : 23} color={EDITORIAL.onBackground} />
                     </View>
                     <Text style={[styles.label, active === tab.key && styles.active]}>{tab.label}</Text>
                 </TouchableOpacity>
@@ -31,9 +32,9 @@ export default function OwnerBottomNav({ active, onMap, onProfile, onSettings, s
 }
 const styles = StyleSheet.create({
     bar: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', paddingTop: 6, backgroundColor: EDITORIAL.granaDeep, borderTopWidth: 1, borderTopColor: EDITORIAL.borderOnBackground },
-    item: { flex: 1, alignItems: 'center', minHeight: 58, justifyContent: 'center' },
+    item: { flex: 1, minWidth: 0, alignItems: 'center', minHeight: 58, justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 4 },
     icon: { width: 52, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
-    selected: { backgroundColor: 'rgba(255,255,255,0.16)' },
-    label: { color: EDITORIAL.onBackgroundMuted, fontSize: 12, marginTop: 3 },
+    selected: { backgroundColor: 'rgba(255,255,255,0.16)', borderBottomWidth: 2, borderColor: EDITORIAL.onBackground },
+    label: { maxWidth: '100%', textAlign: 'center', color: EDITORIAL.onBackgroundMuted, fontSize: 14, marginTop: 3 },
     active: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold },
 });

@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, TextInput, TouchableOpacity, ScrollView, Image, ActivityIndicator, StyleSheet, Linking, Platform, Switch, AppState, Modal, Animated, Easing, AccessibilityInfo, useWindowDimensions } from 'react-native';
+import { View, ScrollView, Image, ActivityIndicator, StyleSheet, Linking, Platform, AppState, Modal, Animated, Easing, AccessibilityInfo, useWindowDimensions } from 'react-native';
+import Switch from '../../components/AppToggle';
+import TextInput from '../../components/AppInput';
+import TouchableOpacity from '../../components/AppAction';
 import Constants from 'expo-constants';
 import Text from '../../components/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,25 +17,22 @@ import { LoadingIndicator } from '../../components/LoadingIndicator';
 import { AMENITY_OPTIONS, AMENITY_MAP } from '../../data/amenities';
 import { getOwnedBar, updateBarProfile } from '../../services/barOwnerService';
 import { fetchAllMatches, Match } from '../../services/matchService';
-import { fetchBarPlaceDetails, PlaceDetails, isOpenNow } from '../../services/placesService';
 import { getBarReviewStats } from '../../services/reviewService';
 import { BarReviewStats } from '../../models/Review';
+import { competitionFamily, supercupLogos } from '../../utils/competition';
+import { teamCrestUri } from '../../utils/teamName';
 import { registerPushNotifications, listenForegroundMessages, getNotificationPermissionStatus } from '../../services/notificationService';
 import { getUserPreferences, updateUserPreferences } from '../../services/userService';
 import BarEmailTips from '../../components/BarEmailTips';
 import { BarOwnerNotificationPreferences, DEFAULT_BAR_OWNER_NOTIFICATION_PREFS } from '../../models/UserProfile';
 import {
-    BillingCycle as StripeBillingCycle,
-    BILLING_PLANS,
-    changeBillingCycle as stripeChangeBillingCycle,
     cancelSubscription,
     getSubscriptionStatus,
-    openCheckout,
-    openBillingPortal,
     SubscriptionStatus,
 } from '../../services/subscriptionService';
 import BarCard from '../../components/BarCard';
 import BarProfileModal from '../../components/BarProfileModal';
+import DecisionButton from '../../components/DecisionButton';
 import { SKETCH_THEME, sketchShadow } from '../../theme/sketchTheme';
 import styles, { DASHBOARD_THEME as EDITORIAL } from './BarDashboardScreen.styles';
 import profileFooterStyles from '../Profile/SettingsModal.styles';
@@ -56,7 +56,7 @@ const SOCIAL_NETWORKS = [
     { key: 'website',   label: 'Pàgina web', icon: 'globe'   as const, placeholder: 'Enllaç al web del bar' },
 ] as const;
 
-type Section = 'description' | 'promotions' | 'socials' | 'amenities' | 'matches' | 'googleRating' | 'reservations';
+type Section = 'description' | 'promotions' | 'socials' | 'amenities' | 'matches' | 'reservations';
 type Tab = 'profile' | 'settings';
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -112,7 +112,6 @@ export default function BarDashboardScreen() {
 
     /* ── Dades editables ──────────────────────────────────────────────────── */
     const [description, setDescription] = useState('');
-    const [showGoogleRating, setShowGoogleRating] = useState(false);
     const [promotionalText, setPromotionalText] = useState('');
     const [socials, setSocials] = useState<Record<string, string>>({});
     const [selectedAmenities, setSelectedAmenities] = useState<Set<BarAmenity>>(new Set());
@@ -122,7 +121,7 @@ export default function BarDashboardScreen() {
     const [fullMatchIds, setFullMatchIds] = useState<Set<string>>(new Set());
     const profileUpdate = barProfileDraft({
         description, promotionalText, socialMedia: socials,
-        amenities: Array.from(selectedAmenities), broadcastingMatches: Array.from(broadcastingIds), showGoogleRating,
+        amenities: Array.from(selectedAmenities), broadcastingMatches: Array.from(broadcastingIds), showGoogleRating: bar?.showGoogleRating === true,
         reservationUrl: reservationLink, fullMatchIds: Array.from(fullMatchIds),
     });
     const profileDraftRef = useRef(profileUpdate);
@@ -157,28 +156,22 @@ export default function BarDashboardScreen() {
     }, [hasChanges]);
 
     /* ── Mapa ─────────────────────────────────────────────────────────────── */
-    const [placeDetails, setPlaceDetails] = useState<PlaceDetails | null>(null);
-    const [loadingPlaceDetails, setLoadingPlaceDetails] = useState(false);
     const [reviewStats, setReviewStats] = useState<BarReviewStats>({ averageRating: 0, totalReviews: 0 });
     const [showBarProfile, setShowBarProfile] = useState(false);
 
     const [matchGenderFilter, setMatchGenderFilter] = useState<'masculino' | 'femenino' | null>(null);
-    const [billingCycle, setBillingCycle] = useState<'monthly' | 'quarterly' | 'annual'>('monthly');
     const [isDeleting, setIsDeleting] = useState(false);
 
     /* ── Modals de subscripció i eliminació ────────────────────────────────── */
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
     const [deleteConfirmText, setDeleteConfirmText] = useState('');
-    const [showBillingConfirm, setShowBillingConfirm] = useState(false);
-    const [pendingBillingCycle, setPendingBillingCycle] = useState<'monthly' | 'quarterly' | 'annual' | null>(null);
-    const [isChangingPlan, setIsChangingPlan] = useState(false);
     const [subscriptionActive, setSubscriptionActive] = useState(false);
     const [subscriptionLoaded, setSubscriptionLoaded] = useState(false);
-    const [showBillingPlans, setShowBillingPlans] = useState(false);
-    const [isOpeningPortal, setIsOpeningPortal] = useState(false);
     const [subscriptionDetails, setSubscriptionDetails] = useState<SubscriptionStatus | null>(null);
     const billingOperationRef = useRef(false);
+    const [confirmCancel, setConfirmCancel] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
     const subscriptionRequestRef = useRef<Promise<void> | null>(null);
 
     /* ── Notificacions ────────────────────────────────────────────────────── */
@@ -199,7 +192,6 @@ export default function BarDashboardScreen() {
             try {
                 const status = await getSubscriptionStatus();
                 setSubscriptionDetails(status);
-                if (status.billingCycle) setBillingCycle(status.billingCycle);
                 setSubscriptionActive(status.active);
                 setSubscriptionLoaded(true);
                 setBar(previous => previous && !previous.isTestData
@@ -230,61 +222,27 @@ export default function BarDashboardScreen() {
         };
     }, [bar?.id, bar?.isTestData, refreshSubscription]);
 
-    const handleManageSubscription = async () => {
-        if (!bar || billingOperationRef.current) return;
-        if (bar.isTestData) {
-            showAlert({ message: 'La demostració no té factures ni cap subscripció real.', tone: 'info' });
-            return;
-        }
+
+    const handleCancelSubscription = async () => {
+        if (!bar || bar.isTestData || !confirmCancel || !subscriptionLoaded || !subscriptionActive || billingOperationRef.current) return;
         billingOperationRef.current = true;
-        setIsOpeningPortal(true);
+        setCancelling(true);
         try {
-            await openBillingPortal();
+            await subscriptionRequestRef.current;
+            const result = await cancelSubscription();
+            if (!result.ok) throw new Error();
+            setConfirmCancel(false);
+            setSubscriptionActive(false);
+            setSubscriptionDetails(null);
+            setBar(previous => previous ? { ...previous, tier: 'free' } : previous);
+            showToast('Subscripció cancel·lada.');
+            await subscriptionRequestRef.current;
             await refreshSubscription();
-        } catch (error) {
-            console.info('[Dashboard] Billing portal unavailable', error instanceof Error ? error.name : 'unknown');
-            showToast(getUserFriendlyError(error, "No s'ha pogut obrir la gestió de la subscripció. Torna-ho a provar."), 'error');
+        } catch {
+            showToast('No s’ha pogut cancel·lar la subscripció. Torna-ho a provar.', 'error');
         } finally {
             billingOperationRef.current = false;
-            setIsOpeningPortal(false);
-        }
-    };
-
-    const dismissBillingConfirmation = () => {
-        if (billingOperationRef.current) return;
-        setShowBillingConfirm(false);
-        setPendingBillingCycle(null);
-    };
-
-    const handleConfirmBillingChange = async () => {
-        if (!bar || !pendingBillingCycle || billingOperationRef.current) return;
-        if (!bar.isTestData && !subscriptionLoaded) {
-            showToast("Comprova l'estat de la subscripció abans de continuar.", 'error');
-            return;
-        }
-        const cycle = pendingBillingCycle;
-        billingOperationRef.current = true;
-        setIsChangingPlan(true);
-        try {
-            if (bar.isTestData) {
-                setBillingCycle(cycle);
-                showAlert({ message: 'Selecció guardada per a aquesta sessió. No s’ha fet cap càrrec.', tone: 'info' });
-            } else if (subscriptionActive) {
-                await stripeChangeBillingCycle(cycle);
-                setBillingCycle(cycle);
-                showToast(`Periodicitat canviada a ${BILLING_PLANS[cycle].label.toLowerCase()}`, 'success');
-            } else {
-                await openCheckout(cycle);
-                showAlert({ message: 'Completa el pagament a Stripe. Comprovarem la subscripció quan tornis.', tone: 'info' });
-            }
-            setShowBillingConfirm(false);
-            setPendingBillingCycle(null);
-        } catch (error) {
-            console.info('[Dashboard] Cannot change subscription', error);
-            showToast(getUserFriendlyError(error, "No s'ha pogut canviar la subscripció. Torna-ho a provar."), 'error');
-        } finally {
-            billingOperationRef.current = false;
-            setIsChangingPlan(false);
+            setCancelling(false);
         }
     };
 
@@ -299,7 +257,6 @@ export default function BarDashboardScreen() {
                 if (ownedBar) {
                     setBar(ownedBar);
                     setDescription(ownedBar.description || '');
-                    setShowGoogleRating(ownedBar.showGoogleRating === true);
                     setPromotionalText(ownedBar.promotionalText || '');
                     setSocials({
                         ...ownedBar.socialMedia,
@@ -320,13 +277,6 @@ export default function BarDashboardScreen() {
                         ...ownedBar, amenities: (ownedBar.amenities || []).filter(a => validKeys.has(a)),
                     }));
 
-                    // Carregar placeDetails i ressenyes per a la previsualització
-                    const cleanName = ownedBar.name.replace(/\s+\d+$/, '');
-                    setLoadingPlaceDetails(true);
-                    (ownedBar.isTestData ? Promise.resolve(null) : fetchBarPlaceDetails(cleanName, ownedBar.latitude, ownedBar.longitude, ownedBar.googlePlaceId))
-                        .then(details => setPlaceDetails(details))
-                        .catch(error => { console.info('[Dashboard] Place details unavailable', error); setPlaceDetails(null); })
-                        .finally(() => setLoadingPlaceDetails(false));
                     getBarReviewStats(ownedBar.id)
                         .then(stats => setReviewStats(stats))
                         .catch(error => console.info('[Dashboard] Review statistics unavailable', error));
@@ -433,7 +383,6 @@ export default function BarDashboardScreen() {
         { key: 'amenities', title: 'Serveis' },
         { key: 'matches', title: 'Partits que emets' },
         { key: 'socials', title: 'Xarxes socials' },
-        { key: 'googleRating', title: 'Puntuació de Google Maps' },
     ];
 
     /* ═══════════════════════════════════════════════════════════════════════
@@ -442,7 +391,7 @@ export default function BarDashboardScreen() {
     // Splash global: mantenim grana mentre carreguem el perfil del bar.
     useScreenLoading('BarDashboard', loading);
     const tutorialReady = isFocused && !loading && !!bar && !hasChanges && !saving && !showUnsavedChanges
-        && !showBarProfile && !showDeleteModal && !showBillingConfirm && !showNotifications;
+        && !showBarProfile && !showDeleteModal && !confirmCancel && !showNotifications;
     const prepareOverview = (end = false) => {
         setActiveTab('profile');
         setProfileMode('overview');
@@ -493,7 +442,7 @@ export default function BarDashboardScreen() {
                     <Text style={styles.profileSummary}>Així et trobarà la gent quan busqui on veure el Barça.</Text>
                 </View>
             </View>
-            {profileSections.map(sec => (
+            {profileSections.filter(sec => sec.key !== 'reservations' || bar.tier === 'premium').map(sec => (
                 <View
                     key={sec.key}
                     testID={`bar-profile-section-${sec.key}`}
@@ -511,13 +460,13 @@ export default function BarDashboardScreen() {
                 </View>
             ))}
             <TouchableOpacity
-                testID="bar-profile-save" accessibilityRole="button" accessibilityLabel="Desar canvis"
+                testID="bar-profile-save" accessibilityRole="button" accessibilityLabel="Desa els canvis"
                 accessibilityState={{ disabled: saving || !hasChanges, busy: saving }}
                 disabled={saving || !hasChanges}
                 onPress={async () => { if (await handleSaveProfile()) setProfileMode('overview'); }}
                 style={[styles.saveButton, { marginHorizontal: 0, opacity: saving || !hasChanges ? 0.6 : 1 }]}
             >
-                {saving ? <ActivityIndicator color={EDITORIAL.onBackground} /> : <Text style={styles.saveButtonText}>Desar canvis</Text>}
+                {saving ? <ActivityIndicator color={EDITORIAL.onBackground} /> : <Text style={styles.saveButtonText}>Desa els canvis</Text>}
             </TouchableOpacity>
         </ScrollView>
     );
@@ -538,15 +487,15 @@ export default function BarDashboardScreen() {
             </TouchableOpacity>}
             <View style={styles.managerQuickActions}>
                 <TouchableOpacity ref={editTarget} testID="bar-management-edit" accessibilityRole="button" onPress={() => openEditor()} style={styles.managerPrimary}>
-                    <AppIcon name="edit-3" size={19} color="#FFFFFF" /><Text style={styles.managerPrimaryText}>Editar el perfil</Text>
+                    <AppIcon name="edit-3" size={19} color="#FFFFFF" /><Text style={styles.managerPrimaryText}>Edita el perfil</Text>
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="button" onPress={() => setShowBarProfile(true)} style={styles.managerSecondary}>
-                    <AppIcon name="eye" size={19} color="#A50044" /><Text style={styles.managerSecondaryText}>Veure com queda</Text>
+                    <AppIcon name="eye" size={19} color="#A50044" /><Text style={styles.managerSecondaryText}>Mira com queda</Text>
                 </TouchableOpacity>
             </View>
             <View style={styles.managerSectionHeader}>
                 <Text accessibilityRole="header" style={styles.managerSectionTitle}>La pròxima jornada</Text>
-                <TouchableOpacity ref={ownerMatchesTarget} accessibilityRole="button" onPress={() => openEditor('matches')} style={styles.managerTextAction}><Text style={styles.managerSecondaryText}>Triar partits</Text><AppIcon name="chevron-right" size={17} color="#A50044" /></TouchableOpacity>
+                <TouchableOpacity ref={ownerMatchesTarget} accessibilityRole="button" onPress={() => openEditor('matches')} style={styles.managerTextAction}><Text style={styles.managerSecondaryText}>Tria partits</Text><AppIcon name="chevron-right" size={17} color="#A50044" /></TouchableOpacity>
             </View>
             {nextOwnerMatch ? <View style={styles.managerMatch}>
                 <Text style={styles.managerMatchStatus}>{broadcastingIds.has(nextOwnerMatch.id) ? 'HAS MARCAT QUE L’EMETS' : 'ENCARA NO HAS MARCAT SI L’EMETS'}</Text>
@@ -559,13 +508,13 @@ export default function BarDashboardScreen() {
                     { section: 'amenities', icon: 'coffee', title: 'Serveis i ambient', detail: bar.amenities?.length ? `${bar.amenities.length} serveis al perfil` : 'Pantalles, menjar, terrassa…' },
                     { section: 'promotions', icon: 'tag', title: 'La teva promoció', detail: bar.promotionalText?.trim() || 'Tens alguna proposta per al dia de partit?' },
                     { section: 'reservations', icon: 'calendar', title: 'Reserves i aforament', detail: bar.reservationUrl ? 'Gestiona l’enllaç i els partits complets' : 'Afegeix l’enllaç de reserves del bar' },
-                ] as const).map(item => <TouchableOpacity ref={item.section === 'reservations' ? reservationsTarget : undefined} key={item.section} accessibilityRole="button" onPress={() => openEditor(item.section)} style={styles.managerRow}>
+                ] as const).filter(item => item.section !== 'reservations' || bar.tier === 'premium').map(item => <TouchableOpacity ref={item.section === 'reservations' ? reservationsTarget : undefined} key={item.section} accessibilityRole="button" onPress={() => openEditor(item.section)} style={styles.managerRow}>
                     <View style={styles.managerIcon}><AppIcon name={item.icon} size={21} color="#A50044" /></View>
                     <View style={{ flex: 1, gap: 4 }}><Text style={styles.managerRowTitle}>{item.title}</Text><Text numberOfLines={2} style={styles.managerMuted}>{item.detail}</Text></View>
                     <AppIcon name="chevron-right" size={18} color="#66707D" />
                 </TouchableOpacity>)}
             </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Veure el meu bar al mapa" style={styles.managerMapAction}
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mira el meu bar al mapa" style={styles.managerMapAction}
                 onPress={() => requestLeave(() => navigation.popTo('Map'))}>
                 <View style={styles.managerIcon}><AppIcon name="map-pin" size={22} color="#A50044" /></View>
                 <View style={{ flex: 1, gap: 4 }}><Text style={styles.managerRowTitle}>El teu lloc al mapa</Text><Text style={styles.managerMuted}>Mira com et troba la gent.</Text></View>
@@ -578,7 +527,6 @@ export default function BarDashboardScreen() {
     /* ═══════════════════════════════════════════════════════════════════════
        TAB 3: CONFIGURACIÓ
     ═══════════════════════════════════════════════════════════════════════ */
-    const currentTier = bar.tier || 'free';
 
     const NOTIF_OPTIONS: { key: keyof BarOwnerNotificationPreferences; label: string; desc: string }[] = [
         { key: 'newReviews', label: 'Noves ressenyes', desc: 'Quan algú escriu una ressenya al teu bar' },
@@ -605,96 +553,20 @@ export default function BarDashboardScreen() {
                 {/* Pla actual */}
                 <View style={styles.settingsIntro}>
                     <Text style={[styles.settingsHeadline, styles.managerTitle]}>El compte del local</Text>
-                    <Text style={[styles.settingsDescription, styles.managerMuted]}>El pla i els avisos, al teu ritme.</Text>
                 </View>
-                <Text style={[styles.settingSectionTitle, styles.managerLabel]}>El teu pla</Text>
-                <View style={styles.planCard}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                            <AppIcon name="award" size={20} color="#FFFFFF" />
-                            <Text style={styles.planName}>  {currentTier === 'premium' ? 'Premium' : 'Gratuït'}</Text>
-                        </View>
-                        <View style={{ backgroundColor: subscriptionActive ? 'rgba(255,215,0,0.2)' : 'rgba(165,0,68,0.2)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                            <Text style={{ color: subscriptionActive ? '#B6F1C3' : EDITORIAL.onBackground, fontSize: 12, fontWeight: '700' }}>
-                                {bar?.isTestData ? 'PREMIUM' : !subscriptionLoaded ? 'PENDENT' : subscriptionDetails?.cancelAtPeriodEnd ? 'NO ES RENOVA' : subscriptionActive ? 'ACTIU' : 'INACTIU'}
-                            </Text>
-                        </View>
-                    </View>
-
-                    <Text style={styles.profileSectionHint}>
-                        {bar.isTestData ? 'Dona protagonisme al teu local i prepara la pròxima jornada.'
-                            : subscriptionLoaded && subscriptionActive ? BILLING_PLANS[billingCycle].totalLabel
-                            : 'Premium · tria la periodicitat'}
+                <View style={[styles.planCard, { gap: 12 }]}>
+                    <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.planName}>
+                        {bar.isTestData ? 'Compte de demostració' : !subscriptionLoaded ? 'Subscripció pendent de comprovació'
+                            : !subscriptionActive ? 'Sense subscripció activa'
+                            : subscriptionDetails?.cancelAtPeriodEnd ? 'Subscripció activa · no es renovarà' : 'Subscripció activa'}
                     </Text>
-                    {subscriptionDetails?.cancelAtPeriodEnd && <Text style={styles.profileSectionHint}>
-                        Renovació cancel·lada. Mantens l'accés fins al final del període actual.
-                    </Text>}
-                    {!bar.isTestData && <TouchableOpacity
-                        testID="bar-subscription-manage"
-                        accessibilityRole="button"
-                        accessibilityLabel="Gestionar la subscripció a Stripe"
-                        style={styles.subscriptionManageButton}
-                        onPress={() => void handleManageSubscription()}
-                        disabled={isOpeningPortal || isChangingPlan}
-                        accessibilityState={{ disabled: isOpeningPortal || isChangingPlan, busy: isOpeningPortal }}
-                    >
-                        <Text style={styles.sectionSaveText}>{isOpeningPortal ? 'Obrint Stripe…' : 'Gestionar la subscripció'}</Text>
-                        {isOpeningPortal ? <ActivityIndicator color={EDITORIAL.onBackground} /> : <AppIcon name="external-link" size={18} color={EDITORIAL.onBackground} />}
-                    </TouchableOpacity>}
-                    {!bar.isTestData && <Text style={styles.profileSectionHint}>
-                        Factures, targeta i cancel·lació de la renovació a Stripe, la passarel·la segura de pagament.
-                    </Text>}
-                    <TouchableOpacity
-                        testID="bar-subscription-plans"
-                        accessibilityRole="button"
-                        style={styles.subscriptionManageButton}
-                        onPress={() => setShowBillingPlans(value => !value)}
-                        disabled={isOpeningPortal || isChangingPlan}
-                        accessibilityState={{ expanded: showBillingPlans, disabled: isOpeningPortal || isChangingPlan }}
-                    >
-                        <Text style={styles.sectionSaveText}>{showBillingPlans ? 'Tancar els plans' : subscriptionActive ? 'Canviar la periodicitat' : 'Veure els plans Premium'}</Text>
-                        <AppIcon name={showBillingPlans ? 'chevron-up' : 'chevron-right'} size={18} color={EDITORIAL.onBackground} />
-                    </TouchableOpacity>
-                    {!bar.isTestData && !subscriptionLoaded && (
-                        <TouchableOpacity accessibilityRole="button" style={styles.subscriptionManageButton} onPress={() => void refreshSubscription()}>
-                            <Text style={styles.sectionSaveText}>Comprovar subscripció</Text>
-                        </TouchableOpacity>
-                    )}
-                    {showBillingPlans && (
-                        <View style={{ marginTop: 12 }}>
-                            <View style={{ flexDirection: 'row', borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: EDITORIAL.hairline }}>
-                                {(['monthly', 'quarterly', 'annual'] as const).map(key => (
-                                    <TouchableOpacity
-                                        key={key}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={`${BILLING_PLANS[key].label}: ${BILLING_PLANS[key].totalLabel}`}
-                                        accessibilityState={{ selected: billingCycle === key, disabled: isOpeningPortal || isChangingPlan || (!bar.isTestData && !subscriptionLoaded) }}
-                                        disabled={isOpeningPortal || isChangingPlan || (!bar.isTestData && !subscriptionLoaded)}
-                                        style={{
-                                            flex: 1, minHeight: 64, paddingVertical: 10, alignItems: 'center',
-                                            backgroundColor: billingCycle === key ? EDITORIAL.granaSoft : EDITORIAL.card,
-                                        }}
-                                        onPress={() => {
-                                            if (key === billingCycle && (bar.isTestData || subscriptionActive)) return;
-                                            setPendingBillingCycle(key);
-                                            setShowBillingConfirm(true);
-                                        }}
-                                        activeOpacity={0.7}
-                                    >
-                                        <Text style={{ color: EDITORIAL.ink, fontWeight: '700', fontSize: 14 }}>{BILLING_PLANS[key].label}</Text>
-                                        <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, marginTop: 2 }}>{BILLING_PLANS[key].priceLabel}</Text>
-                                        {BILLING_PLANS[key].save && (
-                                            <Text style={{ color: EDITORIAL.onBackground, fontSize: 12, fontWeight: '700', marginTop: 1 }}>{BILLING_PLANS[key].save}</Text>
-                                        )}
-                                    </TouchableOpacity>
-                                ))}
-                            </View>
-                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, textAlign: 'center', marginTop: 6 }}>
-                                {BILLING_PLANS[billingCycle].totalLabel}
-                            </Text>
-                            {!bar.isTestData && !subscriptionActive && <Text style={styles.profileSectionHint}>Selecciona una periodicitat per iniciar Premium. Stripe confirmarà les condicions i els 14 dies de prova.</Text>}
-                        </View>
-                    )}
+                    {!bar.isTestData && (!subscriptionLoaded
+                        ? <DecisionButton label="Comprova la subscripció" onPress={refreshSubscription} />
+                        : subscriptionActive && (confirmCancel ? <>
+                            <Text style={{ color: EDITORIAL.ink }}>Perdràs l’accés a les funcions Premium immediatament. El compte del local es conservarà.</Text>
+                            <DecisionButton label="Mantén la subscripció" disabled={cancelling} onPress={() => setConfirmCancel(false)} />
+                            <DecisionButton primary label={cancelling ? 'Cancel·lant…' : 'Confirma la cancel·lació'} disabled={cancelling} onPress={handleCancelSubscription} />
+                        </> : <DecisionButton label="Cancel·la la subscripció" onPress={() => setConfirmCancel(true)} />))}
                 </View>
 
                 <View style={styles.settingDivider} />
@@ -728,7 +600,7 @@ export default function BarDashboardScreen() {
                 <View style={styles.settingsFooter}>
                     <TouchableOpacity style={styles.logoutButton} onPress={() => requestLeave(() => { void handleLogout(); })} activeOpacity={0.7}>
                         <AppIcon name="log-out" size={18} color={EDITORIAL.onBackground} />
-                        <Text style={styles.logoutText}>Tancar sessió</Text>
+                        <Text style={styles.logoutText}>Tanca la sessió</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         onPress={() => {
@@ -739,8 +611,8 @@ export default function BarDashboardScreen() {
                         disabled={isDeleting}
                         style={{ alignSelf: 'center', padding: 10, marginTop: 4, opacity: isDeleting ? 0.4 : 0.7 }}
                     >
-                        <Text style={{ color: '#66707D', fontWeight: '600', fontSize: 12, textDecorationLine: 'underline' }}>
-                            {isDeleting ? 'Eliminant...' : 'Eliminar el compte'}
+                        <Text style={{ color: '#66707D', fontWeight: '600', fontSize: 14, textDecorationLine: 'underline' }}>
+                            {isDeleting ? 'Eliminant...' : 'Elimina el compte'}
                         </Text>
                     </TouchableOpacity>
                 </View>
@@ -777,19 +649,6 @@ export default function BarDashboardScreen() {
                             placeholderTextColor={EDITORIAL.inkMuted}
                             autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={2048}
                         />
-                        {bar.tier !== 'premium' && <Text style={{ color: EDITORIAL.inkMuted }}>Disponible amb Premium.</Text>}
-                    </View>
-                );
-            case 'googleRating':
-                return (
-                    <View style={{ gap: 16 }}>
-                        <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, lineHeight: 20 }}>
-                            Deixa que qui encara no et coneix vegi com et valoren a Google. Mostrarem les estrelles i quantes persones t’han puntuat, no els seus comentaris.
-                        </Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                            <Text style={{ color: EDITORIAL.ink, flex: 1 }}>Vull mostrar la meva puntuació</Text>
-                            <Switch disabled={saving} accessibilityLabel="Mostrar la puntuació de Google Maps" value={showGoogleRating} onValueChange={setShowGoogleRating} trackColor={{ true: EDITORIAL.grana }} />
-                        </View>
                     </View>
                 );
             case 'description':
@@ -810,7 +669,7 @@ export default function BarDashboardScreen() {
                             accessibilityLabel="Promoció del bar"
                             style={[styles.input, styles.textArea]}
                             editable={!saving} multiline value={promotionalText} onChangeText={setPromotionalText}
-                            placeholder="P. ex.: els dies de partit, entrepà i beguda per 8,50 €"
+                            placeholder="P. ex.: menú especial els dies de partit"
                             placeholderTextColor={EDITORIAL.inkMuted}
                             textAlignVertical="top"
                         />
@@ -841,7 +700,7 @@ export default function BarDashboardScreen() {
                                     />
                                 </View>
                                 {socials[net.key]?.trim() ? (
-                                    <TouchableOpacity style={styles.socialClear}
+                                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Esborra ${net.label}`} style={styles.socialClear}
                                         onPress={() => setSocials(prev => ({ ...prev, [net.key]: '' }))}>
                                         <AppIcon name="x" size={14} color="rgba(255,255,255,0.5)" />
                                     </TouchableOpacity>
@@ -880,9 +739,9 @@ export default function BarDashboardScreen() {
             case 'matches': {
                 const getTeam = (t: any) => {
                     if (typeof t === 'object' && t !== null) {
-                        return { name: t.shortName || t.name || '', crest: t.crest || t.badge || null };
+                        return { name: t.shortName || t.name || '', crest: teamCrestUri(t.name || t.shortName || '', t.crest || t.badge) };
                     }
-                    return { name: String(t || ''), crest: null };
+                    return { name: String(t || ''), crest: teamCrestUri(String(t || '')) };
                 };
 
                 const isFemenino = (m: Match) =>
@@ -899,7 +758,7 @@ export default function BarDashboardScreen() {
 
                 const resolveCompLogo = (m: Match) => {
                     const name = (m.competition?.name || '').toLowerCase();
-                    if (/supercopa|supercup|super cup/.test(name)) return null;
+                    if (competitionFamily(name) === 'supercup') return isFemenino(m) ? supercupLogos.womenLogo : supercupLogos.logo;
                     if (name.includes('women') && name.includes('champions')) return require('../../../../assets/app/img/competicions/champions-w.png');
                     if (name.includes('uwcl')) return require('../../../../assets/app/img/competicions/champions-w.png');
                     if (name.includes('champions')) return require('../../../../assets/app/img/competicions/champions.png');
@@ -954,7 +813,7 @@ export default function BarDashboardScreen() {
                             >
                                 <AppIcon name={allFilteredSelected ? 'x-square' : 'check-square'} size={14} color="#FFFFFF" />
                                 <Text style={styles.selectAllText}>
-                                    {allFilteredSelected ? 'Deseleccionar tots' : 'Seleccionar tots'}
+                                    {allFilteredSelected ? 'Desselecciona’ls tots' : 'Selecciona’ls tots'}
                                 </Text>
                             </TouchableOpacity>
                         )}
@@ -1002,7 +861,7 @@ export default function BarDashboardScreen() {
                                         {compLogo ? (
                                             <Image source={compLogo} style={styles.matchCompLogo} resizeMode="contain" />
                                         ) : (
-                                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, marginHorizontal: 2 }}>vs</Text>
+                                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginHorizontal: 2 }}>vs</Text>
                                         )}
                                         {away.crest ? (
                                             <Image source={{ uri: away.crest }} style={styles.matchCrest} resizeMode="contain" />
@@ -1027,7 +886,7 @@ export default function BarDashboardScreen() {
                                     }}>
                                         <View style={{ flex: 1 }}>
                                             <Text style={{ color: fullMatchIds.has(match.id) ? EDITORIAL.granaDeep : EDITORIAL.ink, fontFamily: EDITORIAL.fontBold, fontSize: 14 }}>Complet</Text>
-                                            <Text style={{ color: fullMatchIds.has(match.id) ? EDITORIAL.granaDeep : EDITORIAL.inkMuted, fontSize: 12, lineHeight: 16 }}>
+                                            <Text style={{ color: fullMatchIds.has(match.id) ? EDITORIAL.granaDeep : EDITORIAL.inkMuted, fontSize: 14, lineHeight: 20 }}>
                                                 {fullMatchIds.has(match.id) ? 'Reserves tancades per a aquest partit' : 'Marca’l quan no quedin places'}
                                             </Text>
                                         </View>
@@ -1067,11 +926,11 @@ export default function BarDashboardScreen() {
             {/* ── Capçalera ── */}
                 <View style={styles.header}>
                     {activeTab === 'profile' && profileMode === 'edit'
-                        ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tornar al meu bar" style={styles.headerBtn} onPress={() => setProfileMode('overview')}><AppIcon name="chevron-left" size={23} color="#FFFFFF" /></TouchableOpacity>
+                        ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Torna al meu bar" style={styles.headerBtn} onPress={() => setProfileMode('overview')}><AppIcon name="chevron-left" size={23} color="#FFFFFF" /></TouchableOpacity>
                         : <View style={{ width: 44 }} />}
                     <View style={styles.headerCenter}>
-                        <Text style={styles.headerTitle} numberOfLines={1}>
-                            {activeTab === 'settings' ? 'Configuració' : profileMode === 'edit' ? 'Editar el perfil' : 'El teu bar'}
+                        <Text style={[styles.headerTitle, { maxWidth: '100%' }]}>
+                            {activeTab === 'settings' ? 'Ajustos' : profileMode === 'edit' ? 'Editar el perfil' : 'El teu bar'}
                         </Text>
                     </View>
                     <TouchableOpacity
@@ -1082,12 +941,12 @@ export default function BarDashboardScreen() {
                         {notifications.length > 0 && (
                             <View style={{
                                 position: 'absolute', top: 2, right: 2,
-                                minWidth: 16, height: 16, borderRadius: 8,
+                                minWidth: 20, height: 20, borderRadius: 10,
                                 backgroundColor: '#a50044',
                                 alignItems: 'center', justifyContent: 'center',
                                 paddingHorizontal: 4,
                             }}>
-                                <Text style={{ color: EDITORIAL.ink, fontSize: 12, fontWeight: '700' }}>
+                                <Text style={{ color: EDITORIAL.ink, fontSize: 14, fontWeight: '700' }}>
                                     {notifications.length > 99 ? '99+' : notifications.length}
                                 </Text>
                             </View>
@@ -1108,7 +967,7 @@ export default function BarDashboardScreen() {
                 <Modal transparent animationType="fade" onRequestClose={() => { if (!saving) { leaveAction.current = null; setShowUnsavedChanges(false); } }}>
                 <View style={styles.unsavedBackdrop} accessibilityViewIsModal>
                     <View style={styles.unsavedCard}>
-                        <TouchableOpacity testID="bar-leave-cancel" accessibilityRole="button" accessibilityLabel="Tancar i continuar editant" disabled={saving} style={styles.unsavedClose}
+                        <TouchableOpacity testID="bar-leave-cancel" accessibilityRole="button" accessibilityLabel="Tanca i continua editant" disabled={saving} style={styles.unsavedClose}
                             onPress={() => { leaveAction.current = null; setShowUnsavedChanges(false); }}>
                             <AppIcon name="x" size={22} color="#202631" />
                         </TouchableOpacity>
@@ -1116,7 +975,7 @@ export default function BarDashboardScreen() {
                         <Text accessibilityRole="header" style={styles.unsavedTitle}>Abans de marxar…</Text>
                         <Text style={styles.unsavedBody}>Has fet canvis al perfil. Els desem perquè tothom els pugui veure?</Text>
                         <TouchableOpacity testID="bar-leave-save" accessibilityRole="button" disabled={saving} style={styles.unsavedSave} onPress={async () => { if (await handleSaveProfile()) continueLeaving(); }}>
-                            <Text style={styles.saveButtonText}>{saving ? 'Desant…' : 'Desar i sortir'}</Text>
+                            <Text style={styles.saveButtonText}>{saving ? 'Desant…' : 'Desa i surt'}</Text>
                         </TouchableOpacity>
                         <TouchableOpacity testID="bar-leave-discard" accessibilityRole="button" disabled={saving} style={styles.unsavedDiscard} onPress={() => {
                             if (!bar) return;
@@ -1128,10 +987,9 @@ export default function BarDashboardScreen() {
                             setBroadcastingIds(new Set(persisted.broadcastingMatches));
                             setReservationLink(persisted.reservationUrl || '');
                             setFullMatchIds(new Set(persisted.fullMatchIds));
-                            setShowGoogleRating(persisted.showGoogleRating === true);
                             continueLeaving();
                         }}>
-                            <Text style={{ color: '#66707D', fontSize: 15 }}>Sortir sense desar</Text>
+                            <Text style={{ color: '#66707D', fontSize: 15 }}>Surt sense desar</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -1154,7 +1012,7 @@ export default function BarDashboardScreen() {
                         <Text style={{ color: EDITORIAL.ink, fontSize: 16, fontWeight: '700' }}>Notificacions</Text>
                         {notifications.length > 0 && (
                             <TouchableOpacity onPress={() => setNotifications([])}>
-                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12 }}>Esborrar tot</Text>
+                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14 }}>Esborra-ho tot</Text>
                             </TouchableOpacity>
                         )}
                     </View>
@@ -1175,7 +1033,7 @@ export default function BarDashboardScreen() {
                                 }}>
                                     <Text style={{ color: EDITORIAL.ink, fontSize: 14, fontWeight: '600' }}>{n.title}</Text>
                                     <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 2 }}>{n.body}</Text>
-                                    <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, marginTop: 4 }}>
+                                    <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 4 }}>
                                         {n.time.toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' })}
                                     </Text>
                                 </View>
@@ -1250,7 +1108,7 @@ export default function BarDashboardScreen() {
                                     >
                                         <View style={{ flex: 1 }}>
                                             <Text style={{ color: EDITORIAL.ink, fontSize: 16, fontWeight: '600' }}>{opt.label}</Text>
-                                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, marginTop: 1 }}>{opt.desc}</Text>
+                                            <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 1 }}>{opt.desc}</Text>
                                         </View>
                                         {/* Toggle */}
                                         <View style={{
@@ -1277,7 +1135,7 @@ export default function BarDashboardScreen() {
                                 onPress={handleSaveNotifPrefs}
                                 activeOpacity={0.8}
                             >
-                                <Text style={styles.saveButtonText}>Desar preferències</Text>
+                                <Text style={styles.saveButtonText}>Desa les preferències</Text>
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -1288,8 +1146,8 @@ export default function BarDashboardScreen() {
             {bar && (
                 <BarProfileModal
                     visible={showBarProfile}
-                    bar={bar}
-                    placeDetails={placeDetails}
+                    bar={{ ...bar, showGoogleRating: false }}
+                    placeDetails={null}
                     allMatches={upcomingMatches}
                     onClose={() => setShowBarProfile(false)}
                     onNavigate={() => {
@@ -1299,133 +1157,6 @@ export default function BarDashboardScreen() {
                         }
                     }}
                 />
-            )}
-
-            {/* ═══════════════════════════════════════════════════════════════
-               MODAL: Confirmació canvi de pla de facturació
-            ═══════════════════════════════════════════════════════════════ */}
-            {showBillingConfirm && pendingBillingCycle && (
-                <View style={{
-                    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                    zIndex: 400, justifyContent: 'center', alignItems: 'center',
-                }}>
-                    <TouchableOpacity
-                        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)' }}
-                        activeOpacity={1}
-                        onPress={dismissBillingConfirmation}
-                    />
-                    <View style={{
-                        width: '90%', maxWidth: 420, borderRadius: 8,
-                        backgroundColor: EDITORIAL.card,
-                        borderWidth: 1, borderColor: EDITORIAL.hairline,
-                    }}>
-                        {/* Capçalera */}
-                        <View style={{
-                            flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-                            paddingHorizontal: 20, paddingVertical: 16,
-                            borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: EDITORIAL.hairline,
-                        }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                                <AppIcon name="credit-card" size={20} color="#FFFFFF" />
-                                <Text style={{ color: EDITORIAL.ink, fontSize: 18, fontWeight: '700' }}>Canviar pla</Text>
-                            </View>
-                            <TouchableOpacity onPress={dismissBillingConfirmation} disabled={isChangingPlan} style={styles.headerBtn}>
-                                <AppIcon name="x" size={18} color="rgba(255,255,255,0.7)" />
-                            </TouchableOpacity>
-                        </View>
-
-                        {/* Cos */}
-                        <View style={{ paddingHorizontal: 20, paddingVertical: 20 }}>
-                            {/* De → A */}
-                            <View style={{
-                                flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-                                gap: 16, marginBottom: 20,
-                            }}>
-                                <View style={{
-                                    flex: 1, padding: 12, borderRadius: 8,
-                                    backgroundColor: EDITORIAL.card,
-                                    borderWidth: 1, borderColor: EDITORIAL.hairline,
-                                    alignItems: 'center',
-                                }}>
-                                    <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, fontWeight: '600', marginBottom: 4 }}>PLA ACTUAL</Text>
-                                    <Text style={{ color: EDITORIAL.ink, fontSize: 16, fontWeight: '700' }}>{BILLING_PLANS[billingCycle].label}</Text>
-                                    <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 2 }}>{BILLING_PLANS[billingCycle].priceLabel}</Text>
-                                </View>
-                                <AppIcon name="arrow-right" size={20} color="#FFFFFF" />
-                                <View style={{
-                                    flex: 1, padding: 12, borderRadius: 8,
-                                    backgroundColor: 'rgba(237,187,0,0.1)',
-                                    borderWidth: 1, borderColor: 'rgba(237,187,0,0.3)',
-                                    alignItems: 'center',
-                                }}>
-                                    <Text style={{ color: EDITORIAL.ink, fontSize: 12, fontWeight: '600', marginBottom: 4 }}>NOU PLA</Text>
-                                    <Text style={{ color: EDITORIAL.ink, fontSize: 16, fontWeight: '700' }}>{BILLING_PLANS[pendingBillingCycle].label}</Text>
-                                    <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, marginTop: 2 }}>{BILLING_PLANS[pendingBillingCycle].priceLabel}</Text>
-                                </View>
-                            </View>
-
-                            {/* Info de facturació */}
-                            <View style={{
-                                padding: 14, borderRadius: 8,
-                                backgroundColor: EDITORIAL.card,
-                                marginBottom: 16,
-                            }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-                                    <AppIcon name="info" size={14} color="rgba(255,255,255,0.5)" style={{ marginRight: 8 }} />
-                                    <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14, fontWeight: '600' }}>Detalls del canvi</Text>
-                                </View>
-                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12, lineHeight: 18 }}>
-                                    {`• Nou preu: ${BILLING_PLANS[pendingBillingCycle].totalLabel}\n`}
-                                    {BILLING_PLANS[pendingBillingCycle].saveYear > 0
-                                        ? `• Estalvies ${BILLING_PLANS[pendingBillingCycle].saveYear}€/any respecte al pla mensual\n`
-                                        : ''}
-                                    {bar.isTestData ? '• Guardarem la teva selecció en aquesta sessió\n• Aquest canvi no implica cap càrrec'
-                                        : subscriptionActive ? '• El canvi s’aplicarà immediatament\n• Es prorratejarà el que ja has pagat del cicle actual'
-                                        : '• Completa l’alta al formulari segur de Stripe\n• La subscripció no s’activa fins que Stripe la confirma'}
-                                </Text>
-                            </View>
-
-                            {/* Icona de seguretat Stripe */}
-                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 16 }}>
-                                <AppIcon name="lock" size={12} color="rgba(255,255,255,0.35)" />
-                                <Text style={{ color: EDITORIAL.inkMuted, fontSize: 12 }}>{bar.isTestData ? 'Sense cap càrrec' : 'Pagament segur via Stripe'}</Text>
-                            </View>
-
-                            {/* Botons */}
-                            <View style={{ flexDirection: 'row', gap: 10 }}>
-                                <TouchableOpacity
-                                    style={{
-                                        flex: 1, paddingVertical: 14, borderRadius: 8,
-                                        borderWidth: 1, borderColor: EDITORIAL.hairline,
-                                        alignItems: 'center',
-                                    }}
-                                    onPress={dismissBillingConfirmation}
-                                    disabled={isChangingPlan}
-                                    activeOpacity={0.7}
-                                >
-                                    <Text style={{ color: EDITORIAL.inkMuted, fontWeight: '600', fontSize: 14 }}>Cancel·lar</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={{
-                                        flex: 2, paddingVertical: 14, borderRadius: 8,
-                                        backgroundColor: EDITORIAL.grana, alignItems: 'center',
-                                        borderWidth: 1, borderColor: EDITORIAL.borderOnBackground,
-                                        opacity: isChangingPlan ? 0.6 : 1,
-                                    }}
-                                    onPress={handleConfirmBillingChange}
-                                    disabled={isChangingPlan}
-                                    activeOpacity={0.7}
-                                >
-                                    {isChangingPlan ? (
-                                        <ActivityIndicator color="white" size="small" />
-                                    ) : (
-                                        <Text style={{ color: EDITORIAL.ink, fontWeight: '700', fontSize: 14 }}>{bar.isTestData || subscriptionActive ? 'Confirmar canvi' : 'Continuar a Stripe'}</Text>
-                                    )}
-                                </TouchableOpacity>
-                            </View>
-                        </View>
-                    </View>
-                </View>
             )}
 
             {/* ═══════════════════════════════════════════════════════════════
@@ -1505,7 +1236,7 @@ export default function BarDashboardScreen() {
                                         onPress={() => { setShowDeleteModal(false); setDeleteStep(1); }}
                                         activeOpacity={0.7}
                                     >
-                                        <Text style={{ color: EDITORIAL.inkMuted, fontWeight: '600', fontSize: 14 }}>No, mantenir</Text>
+                                        <Text style={{ color: EDITORIAL.inkMuted, fontWeight: '600', fontSize: 14 }}>No, mantén-lo</Text>
                                     </TouchableOpacity>
                                     <TouchableOpacity
                                         style={{
@@ -1517,7 +1248,7 @@ export default function BarDashboardScreen() {
                                         onPress={() => setDeleteStep(2)}
                                         activeOpacity={0.7}
                                     >
-                                        <Text style={{ color: '#a50044', fontWeight: '700', fontSize: 14 }}>Sí, continuar</Text>
+                                        <Text style={{ color: '#a50044', fontWeight: '700', fontSize: 14 }}>Sí, continua</Text>
                                     </TouchableOpacity>
                                 </View>
                             </View>
@@ -1530,6 +1261,7 @@ export default function BarDashboardScreen() {
                                     Per confirmar l'eliminació, escriu <Text style={{ color: '#a50044', fontWeight: '700' }}>ELIMINAR</Text> al camp de sota:
                                 </Text>
                                 <TextInput
+                                    accessibilityLabel="Escriu ELIMINAR per confirmar l’eliminació"
                                     style={{
                                         width: '100%', padding: 14, borderRadius: 8,
                                         backgroundColor: EDITORIAL.card,
@@ -1588,7 +1320,7 @@ export default function BarDashboardScreen() {
                                             </View>
                                         ) : (
                                             <Text style={{ color: EDITORIAL.ink, fontWeight: '700', fontSize: 14 }}>
-                                                Eliminar definitivament
+                                                Elimina definitivament
                                             </Text>
                                         )}
                                     </TouchableOpacity>

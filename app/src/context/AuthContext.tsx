@@ -88,6 +88,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             favoriteTeam: firestoreProfile?.favoriteTeam,
             favoriteSport: firestoreProfile?.favoriteSport,
             role: firestoreProfile?.role || (roleClaim === 'bar_owner' || roleClaim === 'admin' ? roleClaim : undefined),
+            canModerateBars: tokenResult.claims.barModerator === true || roleClaim === 'admin',
+            canModerateReviews: roleClaim === 'admin',
             ownedBars: firestoreProfile?.ownedBars,
             legalAcceptance: firestoreProfile?.legalAcceptance,
         };

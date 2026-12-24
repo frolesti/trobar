@@ -69,6 +69,48 @@ test('home alternates media columns on desktop while preserving media-first stac
   assert.match(css, /\.community \.media \{ grid-row: 1; \}/);
 });
 
+test('download section explains the invitation-based TestFlight flow', () => {
+  const Home = loadSource(path.join(webRoot, 'pages', 'index.tsx')).default;
+  const main = Home().props.children.find(child => child?.type === 'main');
+  const html = renderToStaticMarkup(main);
+  const download = html.match(/<section id="descarrega"[\s\S]*?<\/section>/)[0];
+  assert.match(download, /href="https:\/\/apps\.apple\.com\/app\/testflight\/id899247664"[^>]*>Descarrega TestFlight a l’App Store<\/a>/);
+  assert.match(download, /correu d’invitació/);
+  assert.match(download, /mailto:suport@trobar\.cat/);
+  assert.doesNotMatch(download, /testflight\.apple\.com\/join\//);
+});
+
+test('homepage headings do not repeat introductory section labels', () => {
+  const Home = loadSource(path.join(webRoot, 'pages', 'index.tsx')).default;
+  const main = Home().props.children.find(child => child?.type === 'main');
+  const html = renderToStaticMarkup(main);
+  assert.doesNotMatch(html, /class="eyebrow"/);
+  assert.match(html, /Tres passos/);
+  assert.match(html, /L’app de troBar/);
+});
+
+test('footer groups navigable contact links and shows one copyright line', () => {
+  const Footer = loadComponent('Footer').default;
+  const html = renderToStaticMarkup(webRequire('react').createElement(Footer));
+  assert.equal((html.match(/Tots els drets reservats/g) || []).length, 1);
+  assert.equal((html.match(/class="footer-contact-icon"/g) || []).length, 6);
+  assert.equal((html.match(/aria-hidden="true"/g) || []).length >= 6, true);
+  for (const destination of ['mailto:hola@trobar.cat', 'https://www.instagram.com/trobarapp/', '/contacte']) {
+    assert.equal(html.split(`href="${destination}"`).length - 1, 2);
+  }
+  assert.match(html, /<h2 class="footer-heading">Producte<\/h2>/);
+  assert.match(html, /<h2 class="footer-heading">Contacte<\/h2>/);
+  assert.match(html, /<h2 class="footer-heading">Legal<\/h2>/);
+});
+
+test('text selection uses contrasting brand colors on light and dark surfaces', () => {
+  const css = fs.readFileSync(path.join(webRoot, 'styles', 'globals.css'), 'utf8');
+  const homeCss = fs.readFileSync(path.join(webRoot, 'styles', 'Home.module.css'), 'utf8');
+  assert.match(css, /::selection\s*\{\s*background:\s*var\(--brand-grana\);\s*color:\s*var\(--brand-cream\)/);
+  assert.match(css, /\.site-footer ::selection\s*\{[^}]*background:\s*var\(--brand-cream\);[^}]*color:\s*var\(--brand-grana\)/);
+  assert.match(homeCss, /\.community ::selection[\s\S]*?background:\s*var\(--brand-cream\);\s*color:\s*var\(--brand-grana\)/);
+});
+
 test('all background videos keep playback attributes and a real poster when playback is unavailable', () => {
   const Video = loadComponent('BackgroundVideo').default;
   for (const name of ['canopy', 'glasses-beer', 'community']) {
@@ -86,16 +128,33 @@ test('all background videos keep playback attributes and a real poster when play
   }
 });
 
-test('header displays the full official icon and a readable wordmark, without the old magnified crop', () => {
+test('header combines the mascot head with the wordmark', () => {
   const Header = loadComponent('Header').default;
   const html = renderToStaticMarkup(webRequire('react').createElement(Header));
   assert.match(html, /aria-label="troBar — inici"/);
-  assert.match(html, /class="site-header-lockup"/);
-  assert.match(html, /src="\/assets\/logos\/wordmark-grana\.svg"/);
-  assert.match(html, /src="\/assets\/logos\/mascot-ball-grana\.png"/);
-  assert.match(html, /transform:scale\(1\)/);
-  assert.match(html, /width="40" height="40"/);
+  assert.match(html, /class="site-header-brand"/);
+  assert.match(html, /src="\/assets\/logos\/mascot-head-cream\.svg"/);
+  assert.match(html, /src="\/assets\/logos\/wordmark-circle-cream\.svg"/);
+  assert.match(html, /width="36" height="36"/);
   assert.doesNotMatch(html, /scale\(1\.42\)/);
+  const head = html.indexOf('class="site-header-head"');
+  const wordmark = html.indexOf('src="/assets/logos/wordmark-circle-cream.svg"');
+  assert.ok(head >= 0 && wordmark > head);
+  const footer = loadComponent('Footer').default;
+  const footerHtml = renderToStaticMarkup(webRequire('react').createElement(footer));
+  assert.match(footerHtml, /class="site-footer-head"[^>]+width="48" height="48"/);
+  assert.match(footerHtml, /src="\/assets\/logos\/wordmark-circle-cream\.svg" width="120"/);
+  const css = fs.readFileSync(path.join(webRoot, 'styles', 'globals.css'), 'utf8');
+  const circularWordmark = fs.readFileSync(path.join(webRoot, '..', 'assets', 'web', 'logos', 'wordmark-circle-cream.svg'), 'utf8');
+  assert.match(circularWordmark, /height="150" viewBox="0 0 280 150"/);
+  assert.equal((circularWordmark.match(/<g transform="translate\(/g) || []).length, 6);
+  assert.match(css, /\.site-header-brand\s*\{[^}]*flex-direction:\s*column;[^}]*gap:\s*0;/);
+  assert.match(css, /\.site-header-brand > img:not\(\.site-header-head\)\s*\{[^}]*width:\s*86px;[^}]*margin-top:\s*-15px;/);
+  assert.match(css, /\.footer-brand-lockup\s*\{\s*width:\s*120px;[^}]*margin-bottom:\s*12px;/);
+  assert.match(css, /\.site-footer-head\s*\{\s*display:\s*block;[^}]*width:\s*48px;[^}]*height:\s*48px;[^}]*margin:\s*0 auto -21px;/);
+  assert.match(css, /mascot-flight-wordmark\s*\{[^}]*mask:\s*url\('\/assets\/logos\/wordmark-circle-cream\.svg'\)/);
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.site-header-brand > \.site-header-head\s*\{\s*width:\s*28px;\s*height:\s*28px;/);
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.site-header-brand > img:not\(\.site-header-head\)\s*\{\s*width:\s*66px;\s*margin-top:\s*-12px;/);
 });
 
 test('pricing keeps common benefits and signup outside the changing price panel', () => {
@@ -136,7 +195,7 @@ test('simplified landing has no broken feature navigation and retains rounded ac
   assert.match(css, /\.btn, \.btn-slab, \.btn-ghost\s*\{[^}]*border-radius: 999px;[^}]*min-height: 44px;/);
 });
 
-test('web headings share the corporate Lora typography and light palette', () => {
+test('web headings share the application typography and light palette', () => {
   const Features = loadComponent('Features').default;
   const html = renderToStaticMarkup(webRequire('react').createElement(Features));
   assert.equal((html.match(/<h3\b/g) || []).length, 4);
@@ -145,9 +204,50 @@ test('web headings share the corporate Lora typography and light palette', () =>
   const homeCss = fs.readFileSync(path.join(webRoot, 'styles', 'Home.module.css'), 'utf8');
   assert.match(homeCss, /\.home h1, \.home h2, \.home h3\s*\{[^}]*font-family:\s*var\(--font-heading\)/);
   assert.match(css, /body\s*\{[^}]*background:\s*var\(--brand-cream\)/);
-  assert.match(css, /--font-heading: 'Lora', Georgia/);
+  assert.match(css, /--font-heading: 'Barlow Condensed'/);
+  assert.match(css, /--font-body:\s*'Barlow'/);
+  assert.match(css, /--font-display:\s*'Monofett'/);
+  assert.match(css, /--font-editorial:\s*'Fraunces'/);
+  assert.match(homeCss, /\.home h1, \.home h2\s*\{\s*font-family:\s*var\(--font-editorial\)/);
+  assert.ok(fs.statSync(path.join(webRoot, '..', 'assets', 'web', 'fonts', 'Fraunces-Variable.ttf')).size > 0);
+  assert.match(fs.readFileSync(path.join(webRoot, '..', 'assets', 'web', 'fonts', 'Fraunces-OFL.txt'), 'utf8'), /SIL OPEN FONT LICENSE/);
   const app = fs.readFileSync(path.join(webRoot, 'pages', '_app.tsx'), 'utf8');
   assert.match(app, /brand\/palette\.json/);
   assert.match(app, /app\/src\/theme\/brandColors\.json/);
+  assert.match(app, /--brand-paper':\s*palette\.cream/);
   assert.match(css, /\.background-video\s*\{[^}]*position:\s*absolute;[^}]*object-fit:\s*cover;/);
 });
+
+test('fixed web text sizes stay at or above 16px', () => {
+  const sourceFiles = []
+  const visit = directory => {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const filename = path.join(directory, entry.name)
+      if (entry.isDirectory()) {
+        if (!['node_modules', '.next', 'out'].includes(entry.name)) visit(filename)
+      } else if (/\.(?:css|tsx|ts)$/.test(entry.name)) {
+        sourceFiles.push(filename)
+      }
+    }
+  }
+  visit(webRoot)
+
+  const violations = []
+  const patterns = [
+    /font-size:\s*(\d+(?:\.\d+)?)px\b/gi,
+    /font-size:\s*clamp\(\s*(\d+(?:\.\d+)?)px\b/gi,
+    /fontSize:\s*(\d+(?:\.\d+)?)(?=\s*[,}])/gi,
+  ]
+  for (const filename of sourceFiles) {
+    const source = fs.readFileSync(filename, 'utf8')
+    for (const pattern of patterns) {
+      for (const match of source.matchAll(pattern)) {
+        if (Number(match[1]) < 16) {
+          violations.push(`${path.relative(webRoot, filename)}:${match[1]}`)
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(violations, [])
+})

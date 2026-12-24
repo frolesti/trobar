@@ -46,7 +46,7 @@ export default function Pricing() {
         <p style={{ maxWidth: 500, margin: '0 auto', fontSize: 17 }}>
           Tot inclòs per fer créixer el teu negoci cada dia de partit. Prova 14 dies gratis.
         </p>
-        <p role="note" style={{ maxWidth: 500, margin: '16px auto 0', fontSize: 14 }}>
+        <p role="note" style={{ maxWidth: 500, margin: '16px auto 0', fontSize: 16 }}>
           Tarifes previstes. Durant la beta, Stripe funciona en mode de proves i no es cobren diners reals.
         </p>
       </div>
@@ -71,11 +71,11 @@ export default function Pricing() {
                 flex: 1, padding: '20px 8px',
                 border: 'none',
                 background: 'transparent',
-                color: active ? 'var(--paper)' : 'var(--paper-faint)',
+                color: active ? 'var(--brand-grana)' : 'var(--paper-faint)',
                 fontFamily: 'var(--font-ui)',
-                fontStyle: active ? 'normal' : 'italic',
-                fontWeight: active ? 700 : 400,
-                fontSize: 15,
+                fontStyle: 'normal',
+                fontWeight: active ? 600 : 400,
+                fontSize: 16,
                 cursor: 'pointer',
                 borderBottom: active ? '2px solid var(--gold)' : '2px solid transparent',
                 marginBottom: -1,
@@ -85,10 +85,10 @@ export default function Pricing() {
               {c.label}
               {c.saveYear && (
                 <span style={{
-                  display: 'block', fontSize: 11, marginTop: 4,
+                  display: 'block', fontSize: 16, marginTop: 4,
                   color: active ? 'var(--gold)' : 'var(--paper-faint)',
                   fontWeight: 500,
-                  letterSpacing: 0.5,
+                  letterSpacing: 0,
                 }}>
                   estalvia {c.saveYear}€/any
                 </span>
@@ -100,8 +100,9 @@ export default function Pricing() {
 
       <div className="pricing-card" aria-live="polite" aria-atomic="true" style={{
         maxWidth: 560, margin: '0 auto',
-        padding: '52px 44px 32px',
+        padding: '40px 32px 28px',
         border: '1px solid var(--hairline)',
+        borderRadius: 16,
         background: 'var(--brand-paper)',
         position: 'relative',
         fontVariantNumeric: 'tabular-nums',
@@ -110,8 +111,7 @@ export default function Pricing() {
           <span style={{
             position: 'absolute', top: 20, right: 20,
             fontFamily: 'var(--font-ui)',
-            fontSize: 13, color: 'var(--gold)',
-            letterSpacing: 1,
+            fontSize: 16, color: 'var(--gold)',
           }}>
             Estalvia {sel.savePct}
           </span>
@@ -138,13 +138,13 @@ export default function Pricing() {
             }}>/mes</span>
           </div>
           <p style={{
-            fontSize: 13, marginTop: 12,
+            fontSize: 16, marginTop: 12,
             color: 'var(--paper-faint)',
           }}>
             facturat com {totalLabel}
           </p>
           <p style={{
-            fontSize: 14, marginTop: 6, lineHeight: 1.7, minHeight: '1.7em',
+            fontSize: 16, marginTop: 6, lineHeight: 1.7, minHeight: '1.7em',
             color: 'var(--gold)',
           }}>
             {yearlySaving > 0 && <>t&apos;estalvies {yearlySaving}€ l&apos;any</>}
@@ -158,7 +158,7 @@ export default function Pricing() {
         <span className="eyebrow" style={{ marginBottom: 20 }}>troBar per a bars</span>
         <ul className="pricing-features">
           {features.map((feat, i) => (
-            <li key={i} style={{ fontSize: 15, color: 'var(--paper)' }}>{feat}</li>
+            <li key={i} style={{ fontSize: 16, color: 'var(--paper)' }}>{feat}</li>
           ))}
         </ul>
 
@@ -169,7 +169,7 @@ export default function Pricing() {
         </a>
 
         <p style={{
-          textAlign: 'center', fontSize: 13, marginTop: 14,
+          textAlign: 'center', fontSize: 16, marginTop: 14,
           color: 'var(--paper-faint)',
         }}>
           Cancel·la quan vulguis. Sense compromís.
@@ -191,30 +191,30 @@ export default function Pricing() {
 
         <div className="pricing-roi-row" style={{ display: 'flex', gap: 32, marginBottom: 24, textAlign: 'center' }}>
           <div style={{ flex: 1 }}>
-            <span className="eyebrow" style={{ fontSize: 11, marginBottom: 8 }}>
+            <span className="eyebrow" style={{ fontSize: 16, marginBottom: 8 }}>
               La teva inversió
             </span>
             <div style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 32, color: 'var(--paper)' }}>
-              ~{dailyInvestment.toFixed(2)}€<span style={{ fontSize: 14, color: 'var(--paper-faint)' }}>/dia</span>
+              ~{dailyInvestment.toFixed(2)}€<span style={{ fontSize: 16, color: 'var(--paper-faint)' }}>/dia</span>
             </div>
-            <p style={{ fontSize: 12, color: 'var(--paper-faint)', marginTop: 4 }}>
+            <p style={{ fontSize: 16, color: 'var(--paper-faint)', marginTop: 4 }}>
               amb el pla {sel.label.toLowerCase()}
             </p>
           </div>
           <div style={{ flex: 1, borderLeft: '1px solid var(--hairline)' }}>
-            <span className="eyebrow" style={{ fontSize: 11, marginBottom: 8 }}>
+            <span className="eyebrow" style={{ fontSize: 16, marginBottom: 8 }}>
               Si vinguessin {extraFans} clients més
             </span>
             <div style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 32, color: 'var(--gold)' }}>
               +{potentialPerMatch}€
             </div>
-            <p style={{ fontSize: 12, color: 'var(--paper-faint)', marginTop: 4 }}>
+            <p style={{ fontSize: 16, color: 'var(--paper-faint)', marginTop: 4 }}>
               amb una despesa de {avgTicket}€ per persona
             </p>
           </div>
         </div>
 
-        <p style={{ fontSize: 14, textAlign: 'center', lineHeight: 1.7, margin: 0, color: 'var(--paper-mute)' }}>
+        <p style={{ fontSize: 16, textAlign: 'center', lineHeight: 1.7, margin: 0, color: 'var(--paper-mute)' }}>
           Amb una despesa mitjana de <strong style={{ color: 'var(--paper)' }}>{avgTicket}€ per client</strong>,
           només necessites <strong style={{ color: 'var(--paper)' }}>{clientsToBreakEven} clients nous al mes</strong>
           per cobrir la subscripció. És un exemple de càlcul, no una previsió de clients ni d’ingressos.

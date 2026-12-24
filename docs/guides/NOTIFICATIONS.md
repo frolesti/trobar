@@ -2,11 +2,19 @@
 
 ## Status And Integration
 
-Client and backend infrastructure are integrated locally. **The backend, rules and indexes are not deployed, and remote delivery is not production-ready until the security and device gates below are completed.** No credentials were read or changed. No notifications were sent to production users.
+The notification Firestore rules and indexes and the isolated notification functions are deployed to production project `trobar-1123f`. The reminder scheduler and match, bar and promotion triggers are active. Deployment went directly to production without a staging project. Unit tests and Firestore rules emulator tests pass, but remote delivery has not yet been verified on a physical device; a successful function deployment does not prove APNs/Expo delivery or device presentation.
 
 The client now requests permission only after an explicit settings action, schedules a local test, registers private Expo tokens in a physical-device build, refreshes existing permission on login/foreground, and removes the current device before logout. Expo Go never requests a remote push token. Nearby consent is stored in a private subdocument, not in the readable user profile. Settings persist all four preferences and offer a default map app drawn only from installed native handlers.
 
 `functions/src/notificationDelivery.ts` contains pure eligibility and an injectable Expo delivery engine. `functions/src/notificationFunctions.ts` guards Firebase Admin initialization and exposes these independent entry-point exports:
+
+The client registers the `TROBAR_EXPANDED` iOS category and the sender attaches
+it to iOS messages, but the optional custom content extension is not included
+in the current app configuration. iOS therefore uses its standard notification
+presentation. The extension changes presentation only; it is not required for
+remote push delivery. A local test cannot prove remote delivery.
+`functions/src/notificationContent.ts` supplies match reminders, results and
+nearby-bar copy; promotions retain the publisher's content.
 
 | Export | Source |
 | --- | --- |
@@ -15,7 +23,7 @@ The client now requests permission only after an explicit settings action, sched
 | `notificationBarUpdated` | Writes to `bars/{barId}`, including newly verified creation |
 | `notificationPromotionPublished` | Creation or draft-to-published writes to `bars/{barId}/promotions/{promotionId}` |
 
-`scripts/prepareNotificationsDeploy.cjs` prepares a dedicated `notifications` codebase under `.expo`, without importing Stripe. Do not add exports to the match-sync entry: `scheduledMatchSync.ts` is a separate deployed codebase. Merely compiling or preparing these files does not activate these exports. Deployment is intentionally gated on the security items below.
+`scripts/prepareNotificationsDeploy.cjs` prepares a dedicated `notifications` codebase under `.expo`, without importing Stripe. Do not add exports to the match-sync entry: `scheduledMatchSync.ts` is a separate deployed codebase. Compiling or preparing these files does not activate the exports.
 
 Triggers enqueue durable jobs, not unbounded immediate recipient scans. The five-minute scheduler advances those jobs and performs maintenance. This introduces up to a scheduling interval of additional delay, plus queue backlog and provider latency.
 
@@ -32,7 +40,7 @@ Read `users/{uid}.preferences.notifications`:
 | `newBarNearby` | `false` | Requires literal true |
 | `barPromotions` | `false` | Requires literal true |
 
-Missing fields retain individual defaults. Match reminders and results honor `preferences.display.defaultCategory` (`all`, `masculino`, `femenino`). Nearby radius comes from `preferences.display.searchRadius`: `500`, `1000`, `2000`, `5000` metres, default `2000`; unsupported values fail closed. Favorite-team or followed-bar targeting is not inferred.
+Missing fields retain individual defaults. Match reminders and results honor `preferences.display.defaultCategory` (`all`, `masculino`, `femenino`). Nearby radius comes from `preferences.display.searchRadius`: `500`, `1000`, `2000`, `5000`, `10000` metres, default `2000`; unsupported values fail closed. Favorite-team or followed-bar targeting is not inferred.
 
 ### Devices And Consent
 
@@ -105,17 +113,17 @@ Maintenance selects at most 100 retry ledgers and 100 receipt ledgers per schedu
 
 ## Parent Integration And Production Gates
 
-- Dedicated entry preparation is available: run `npm --prefix functions run build`, then `node scripts/prepareNotificationsDeploy.cjs`. Do not deploy before the remaining gates pass.
-- Harden rules/trusted writes first: the inspected existing bar rule allows any authenticated user to write bar fields. `ownerId`, `source`, `tier`, `verifiedAt` must be server-controlled, or the owner-paid gate is forgeable. Authorize promotion publishing to the verified owner with server-controlled payment checks and abuse/rate controls. Functions use Admin and bypass rules.
-- Local rules include owner-only token and private-location subcollections with token/platform/timestamp and coordinate validation. Delivery ledgers and jobs remain denied to clients. Deploy and test these rules in staging before using a remote token. Never move private location into the generally readable user document.
-- The required collection-group **single-field ascending indexes** on `notificationDeliveries.retryAt` and `notificationDeliveries.receiptAt` are declared in `firebase/firestore/firestore.indexes.json`, but not deployed. Standard collection-scope single-field indexes cover jobs `runAt` and matches `timestamp`. Confirm queries in staging.
+- Dedicated entry preparation is available: run `npm --prefix functions run build`, then `node scripts/prepareNotificationsDeploy.cjs` and `npm install --prefix .expo\notification-functions --omit=dev`. The isolated functions deploy uses `.expo\notifications.firebase.json`; do not add exports to the match-sync entry.
+- Firestore rules restrict bar-owner edits to an explicit field allowlist; sensitive owner, tier and verification fields are not writable by ordinary clients. Promotion documents remain read-only to clients until an authorized, rate-limited publisher with server-controlled payment checks is implemented. Functions use Admin and bypass rules.
+- Production rules now include owner-only token and private-location subcollections with token/platform/timestamp and coordinate validation. Delivery ledgers and jobs remain denied to clients. Emulator tests cover these boundaries. Never move private location into the generally readable user document.
+- The required collection-group **single-field ascending indexes** on `notificationDeliveries.retryAt` and `notificationDeliveries.receiptAt` are deployed. Standard collection-scope single-field indexes cover jobs `runAt` and matches `timestamp`; verify any future query changes against the live database.
 - Configure optional Firestore TTL on `cleanupAt` for jobs and delivery ledgers (30 days). TTL deletion ends the dedup retention guarantee; replay within eligibility windows remains suppressed while records exist. Restrict any administrative replay tooling.
-- Confirmed match times, explicit promotion publishing and device delivery need staging acceptance. The existing `promotionalText` editor does not publish notification campaigns. Promotion documents remain Admin-only until an authorized, rate-limited publisher is supplied; do not expose a client write rule as a shortcut.
-- Run Firestore emulator integration/load tests for real transactions, cursors, leases, indexes, IAM, trigger retry and expiry/backlog behavior before production. Unit tests mock the database adapter and do not prove cloud delivery or security rules.
+- Confirmed match times and device delivery still need real-device acceptance. The existing `promotionalText` editor does not publish notification campaigns. Promotion documents remain Admin-only until an authorized, rate-limited publisher is supplied; do not expose a client write rule as a shortcut.
+- Unit tests mock the database adapter, and the rules emulator tests do not prove cloud transactions, indexes, IAM, trigger retry, expiry/backlog behavior or provider delivery. No production device smoke test has been completed.
 
-## SDK 57 Device Testing And Credentials
+## SDK 58 Device Testing And Credentials
 
-Use an Expo SDK 57 **development build on a physical iPhone/Android device** to validate remote push. Compatible notification/device/constants packages and the plugin are installed/configured. Expo Go can test local notifications, but a local notification does not prove remote delivery. Android Expo Go has no remote-push support from SDK 53 onward; this client intentionally uses an own-build policy on both platforms.
+Use an Expo SDK 58 **development build on a physical iPhone/Android device** to validate remote push. Compatible notification/device/constants packages and the plugin are installed/configured. Expo Go can test local notifications, but a local notification does not prove remote delivery. Android Expo Go has no remote-push support from SDK 53 onward; this client intentionally uses an own-build policy on both platforms.
 
 For an Expo Go local smoke test, open **Perfil > Configuracio > Provar notificacio**, allow notifications and expect the test after five seconds. Repeat while the app is backgrounded. This does not require backend deployment or register a token, and does not exercise APNs/FCM. Focus/Do Not Disturb settings can suppress presentation.
 

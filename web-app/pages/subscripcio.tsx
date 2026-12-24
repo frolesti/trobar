@@ -65,9 +65,9 @@ export default function Subscripcio() {
         </>}
         {user && <div>
           <p>Compte: {user.email}</p>
-          <button type="button" disabled={busy} onClick={changeAccount} style={{ minHeight: 44 }}>Canviar de compte</button>
+          <button type="button" disabled={busy} onClick={changeAccount} style={{ minHeight: 44 }}>Canvia de compte</button>
         </div>}
-        <button className="btn-slab" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Obrint Stripe…' : 'Gestionar la subscripció'}</button>
+        <button className="btn-slab" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Obrint Stripe…' : 'Gestiona la subscripció'}</button>
         {error && <p role="alert">{error}</p>}
       </form>}
       <p style={{ marginTop: 24 }}>Necessites ajuda? <a href={`mailto:${contactEmails.billing}`}>{contactEmails.billing}</a></p>

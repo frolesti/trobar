@@ -7,6 +7,7 @@ export type ContactMessage = {
     kind: ContactKind;
     subject: string;
     message: string;
+    barId?: string;
     consent: boolean;
     platform: string;
     appVersion: string;

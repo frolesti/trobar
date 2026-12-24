@@ -34,6 +34,30 @@ test('verified provider club variants match, but different teams and genders rem
     assert.equal(matchingStageRecord('2026-11-12', 'Barcelona', 'Arsenal', [...records, ...records]), undefined);
 });
 
+test('knockout legs and progression require explicit, unambiguous provider evidence', () => {
+    const make = ({ note = '2nd Leg - Atlético Madrid advance 4-3 on aggregate', completed = true,
+        barcaWins = false, otherWins = true } = {}) => ({
+        id: '401859850', date: '2026-03-03T20:00Z', season: { slug: 'semifinals' },
+        competitions: [{ notes: [{ text: note }], competitors: [
+            { homeAway: 'home', team: { id: '83', displayName: 'Barcelona' } },
+            { homeAway: 'away', team: { id: '1068', displayName: 'Atlético Madrid' } },
+        ], series: { completed, competitors: [{ id: '83', winner: barcaWins }, { id: '1068', winner: otherWins }] } }],
+    });
+    const eliminated = stageRecords([make()])[0];
+    assert.equal(eliminated.knockoutLeg, 2);
+    assert.equal(eliminated.knockoutOutcome, 'eliminated');
+    assert.equal(stageRecords([make({ barcaWins: true, otherWins: false })])[0].knockoutOutcome, 'advanced');
+    assert.equal(stageRecords([make({ note: '1st Leg' })])[0].knockoutLeg, 1);
+    for (const candidate of [
+        make({ note: '1st Leg' }), make({ completed: false }),
+        make({ barcaWins: true, otherWins: true }), make({ barcaWins: false, otherWins: false }),
+        make({ note: 'Semifinals' }),
+    ]) assert.equal(stageRecords([candidate])[0].knockoutOutcome, undefined);
+    const wrongTeam = make();
+    wrongTeam.competitions[0].series.competitors[1].id = 'other';
+    assert.equal(stageRecords([wrongTeam])[0].knockoutOutcome, undefined);
+});
+
 test('scheduled ingestion enriches future UWCL, groups requests, preserves explicit phases and never supplies defaults', async () => {
     const original = global.fetch;
     const fixture = () => ({ utcDate: '2026-11-12T17:45Z', competition: { name: "UEFA Women's Champions League" },
@@ -48,6 +72,7 @@ test('scheduled ingestion enriches future UWCL, groups requests, preserves expli
         assert.equal(fixtures[0].stageSourceEventId, '123');
         assert.equal(fixtures[1].stage, 'QUARTER_FINALS');
         assert.equal(fixtures[2].stage, undefined);
+        assert.equal(fixtures[1].knockoutLeg, null);
         global.fetch = async () => new Response('unavailable', { status: 503 });
         await assert.rejects(supplementStages([fixture()]), /Stage enrichment failed/);
         global.fetch = async () => new Response(JSON.stringify({ events: Array(1000).fill({}) }));

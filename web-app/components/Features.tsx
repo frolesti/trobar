@@ -33,9 +33,8 @@ export default function Features() {
         }}>
           <p style={{
             fontFamily: 'var(--font-body)',
-            fontSize: 10,
-            letterSpacing: '3px',
-            textTransform: 'uppercase',
+            fontSize: 16,
+            letterSpacing: 0,
             color: 'var(--gold)',
             margin: '0 0 20px',
           }}>
@@ -44,7 +43,7 @@ export default function Features() {
           <h3 style={{ marginBottom: 16 }}>
             {it.title}
           </h3>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7 }}>{it.desc}</p>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7 }}>{it.desc}</p>
         </div>
       ))}
     </div>

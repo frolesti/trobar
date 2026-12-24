@@ -66,13 +66,13 @@ const BarListItem: React.FC<BarListItemProps> = ({
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
                     <AppIcon name="map-pin" size={10} color={SKETCH_THEME.colors.textMuted} style={{ marginRight: 4 }} />
-                    <Text style={{ fontSize: 12, color: SKETCH_THEME.colors.textMuted, fontFamily: EDITORIAL.fontRegular }}>
+                    <Text style={{ fontSize: 14, color: SKETCH_THEME.colors.textMuted, fontFamily: EDITORIAL.fontRegular }}>
                         {distanceKm.toFixed(1)} km
                     </Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
                     <AppIcon name="star" size={14} color="#FFFFFF" style={{ marginRight: 2 }} />
-                    <Text style={{ fontSize: 12, color: SKETCH_THEME.colors.text, fontFamily: EDITORIAL.fontRegular, fontWeight: 'bold' }}>
+                    <Text style={{ fontSize: 14, color: SKETCH_THEME.colors.text, fontFamily: EDITORIAL.fontRegular, fontWeight: 'bold' }}>
                         {bar.rating}
                     </Text>
                     {(bar.usuallyShowsBarca || (bar.broadcastingMatches && bar.broadcastingMatches.length > 0)) && (
@@ -82,7 +82,7 @@ const BarListItem: React.FC<BarListItemProps> = ({
                             paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8
                         }}>
                             <AppIcon name="tv" size={10} color="white" style={{ marginRight: 4 }} />
-                            <Text style={{ fontSize: 12, color: EDITORIAL.ink, fontFamily: EDITORIAL.fontBold }}>PARTITS</Text>
+                            <Text style={{ fontSize: 14, color: EDITORIAL.ink, fontFamily: EDITORIAL.fontBold }}>PARTITS</Text>
                         </View>
                     )}
                 </View>

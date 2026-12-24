@@ -10,7 +10,9 @@ interface SplashScreenProps {
 
 export const SPLASH_GIF = require('../../../assets/app/gif/trobar.gif');
 const SPLASH_FALLBACK = require('../../../assets/app/img/logo/LOGO_blanc.png');
+const IOS_SPLASH_FALLBACK = require('../../../assets/app/img/logo/mascot-head-cream.png');
 const SPLASH_WORDMARK = require('../../../assets/web/logos/wordmark-cream.png');
+const SPLASH_CIRCULAR_WORDMARK = require('../../../assets/app/img/logo/wordmark-circle-cream.png');
 
 /**
  * Pantalla de càrrega: GIF del cambrer i Monofett corbat convertit a traçats.
@@ -56,10 +58,10 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ visible, fontReady = true }
       }}
     >
       {/* GIF del logo (auto-playing) */}
-      <View>
+      <View style={Platform.OS === 'web' ? undefined : { width: 200, height: 200 }}>
         <Image
           key={logoFailed ? 'fallback' : 'animation'}
-          source={logoFailed ? SPLASH_FALLBACK : SPLASH_GIF}
+          source={logoFailed ? (Platform.OS === 'ios' ? IOS_SPLASH_FALLBACK : SPLASH_FALLBACK) : SPLASH_GIF}
           accessibilityLabel="Logo de troBar"
           contentFit="contain"
           cachePolicy="memory-disk"
@@ -83,9 +85,20 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ visible, fontReady = true }
             borderRadius: 100,
           }}
         />
+        {Platform.OS !== 'web' && fontReady && logoReady && (
+          <Image
+            source={SPLASH_CIRCULAR_WORDMARK}
+            accessible={false}
+            contentFit="contain"
+            transition={0}
+            style={{ position: 'absolute', width: 200, height: 107, bottom: -70, left: 0 }}
+          />
+        )}
       </View>
 
-      {fontReady && logoReady ? (
+      {Platform.OS !== 'web' ? (
+        <View style={{ height: 94 }} />
+      ) : fontReady && logoReady ? (
         <Image
           source={SPLASH_WORDMARK}
           accessible={false}

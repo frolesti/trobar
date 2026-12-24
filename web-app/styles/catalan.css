@@ -1,0 +1,5 @@
+/* Barlow's Catalan locl substitution places the middle dot above the l. */
+html:lang(ca) body,
+html:lang(ca) :is(button, input, select, option, textarea) {
+  font-feature-settings: "locl" 0;
+}

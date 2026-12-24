@@ -15,8 +15,7 @@ export default function LegalBody({ doc }: LegalBodyProps) {
     <article style={{ maxWidth: 680, margin: '0 auto' }}>
       <p style={{
         fontFamily: 'var(--font-ui)',
-        color: 'var(--gold)', fontSize: 13, letterSpacing: 2,
-        textTransform: 'uppercase', marginBottom: 12,
+        color: 'var(--gold)', fontSize: 16, marginBottom: 12,
       }}>
         Legal
       </p>
@@ -25,7 +24,7 @@ export default function LegalBody({ doc }: LegalBodyProps) {
       </h1>
       <p style={{
         color: 'var(--paper-faint)',
-        fontSize: 14, marginBottom: 40,
+        fontSize: 16, marginBottom: 40,
       }}>
         Última actualització — {doc.lastUpdated}
       </p>

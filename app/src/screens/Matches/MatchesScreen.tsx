@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { View, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, ScrollView } from 'react-native';
+import React, { useEffect, useLayoutEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { View, FlatList, ActivityIndicator, RefreshControl, Platform } from 'react-native';
+import TouchableOpacity from '../../components/AppAction';
 import Text from '../../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -117,7 +118,11 @@ const MatchesScreen = ({ navigation }: Props) => {
     const [hasMoreHistory, setHasMoreHistory] = useState(true);
     const scopeKey = `${filter}|${selectedComp || ''}`;
     const scopeRef = useRef(scopeKey);
-    scopeRef.current = scopeKey;
+    const scopeVersionRef = useRef(0);
+    if (scopeRef.current !== scopeKey) {
+        scopeRef.current = scopeKey;
+        scopeVersionRef.current += 1;
+    }
 
     useEffect(() => {
         setPastMatches([]);
@@ -126,6 +131,9 @@ const MatchesScreen = ({ navigation }: Props) => {
         setIsRefreshing(false);
         isRefreshingRef.current = false;
         scrollAdjustRef.current = null;
+        if (historyAdjustTimer.current) clearTimeout(historyAdjustTimer.current);
+        historyAdjustTimer.current = null;
+        setHoldingHistoryWindow(false);
         previousScrollOffsetRef.current = 0;
         flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
     }, [scopeKey]);
@@ -155,9 +163,22 @@ const MatchesScreen = ({ navigation }: Props) => {
         () => flatListRef.current?.scrollToOffset({ offset: 0, animated: false }), true, 0);
     const previousContentHeightRef = useRef<number>(0);
     const previousScrollOffsetRef = useRef<number>(0);
-    const scrollAdjustRef = useRef<{ offset: number; height: number } | null>(null);
-    const pendingPastMatchesRef = useRef<Match[]>([]);
-    const [insertReady, setInsertReady] = useState(false);
+    const scrollAdjustRef = useRef<{ height: number; keepMounted: number } | null>(null);
+    const historyAdjustTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [holdingHistoryWindow, setHoldingHistoryWindow] = useState(false);
+    useEffect(() => () => { if (historyAdjustTimer.current) clearTimeout(historyAdjustTimer.current); }, []);
+
+    useLayoutEffect(() => {
+        if (Platform.OS !== 'web' || !scrollAdjustRef.current) return;
+        const node = flatListRef.current?.getScrollableNode() as unknown as HTMLElement | null;
+        if (!node) return;
+        const delta = node.scrollHeight - scrollAdjustRef.current.height;
+        if (delta) {
+            node.scrollTop += delta;
+            previousScrollOffsetRef.current = node.scrollTop;
+        }
+        scrollAdjustRef.current.height = node.scrollHeight;
+    }, [pastMatches]);
 
     // PanResponder per a lliscar a la dreta -> navegació al Mapa
     // DESACTIVAT: Pot generar conflictes amb el scroll vertical de FlatList en alguns dispositius.
@@ -255,13 +276,7 @@ const MatchesScreen = ({ navigation }: Props) => {
     }, [allMatches, competitionMatches, filter, isFemenino, selectedComp, competitionMap]);
 
     const competitionLabel = COMPETITION_FILTERS.find(competition => competition.id === selectedComp)?.label;
-    const scheduleMessage = filteredFutureMatches.length
-        ? competitionLabel
-            ? `Aquests són tots els partits programats a la ${competitionLabel}.`
-            : 'Aquests són tots els partits programats del Barça.'
-        : competitionLabel
-            ? `No hi ha cap partit del Barça programat a la ${competitionLabel}.`
-            : 'Encara no hi ha partits programats';
+    const scheduleMessage = 'No hi ha més partits programats.';
     const scheduleDetail = selectedComp && selectedComp !== 'league'
         ? 'Els nous encreuaments apareixeran quan estiguin confirmats.'
         : undefined;
@@ -315,10 +330,8 @@ const MatchesScreen = ({ navigation }: Props) => {
         if (isRefreshingRef.current || competitionLoading || !hasMoreHistory) return;
         isRefreshingRef.current = true;
         const requestedScope = scopeKey;
-
-        // Capturar posició de scroll ABANS de qualsevol canvi d'estat
-        const savedOffset = previousScrollOffsetRef.current;
-        const savedHeight = previousContentHeightRef.current;
+        const requestedVersion = scopeVersionRef.current;
+        const isCurrentRequest = () => scopeRef.current === requestedScope && scopeVersionRef.current === requestedVersion;
 
         setIsRefreshing(true);
 
@@ -332,13 +345,36 @@ const MatchesScreen = ({ navigation }: Props) => {
             const history = selectedComp
                 ? previousMatchPage(competitionMatches.filter(match => !categoryForQuery || isFemenino(match) === (categoryForQuery === 'femenino')), oldestDate, 10)
                 : await fetchPastMatches(oldestDate, 10, categoryForQuery);
-            if (scopeRef.current !== requestedScope) return;
-            const sortedHistory = history.sort((a, b) => a.date.getTime() - b.date.getTime());
+            if (!isCurrentRequest()) return;
+            const existingIds = new Set(pastMatches.map(match => match.id));
+            const sortedHistory = history.filter(match => {
+                if (existingIds.has(match.id)) return false;
+                existingIds.add(match.id);
+                return true;
+            }).sort((a, b) => a.date.getTime() - b.date.getTime());
             setHasMoreHistory(history.length === 10);
             
             if (sortedHistory.length > 0) {
-                // Guardar referència per ajust de scroll sense parpelleig
-                scrollAdjustRef.current = { offset: savedOffset, height: savedHeight };
+                // RN Web lays virtualized rows out in batches. Preserve every
+                // incremental height change, not just the first rendered row.
+                if (Platform.OS === 'web') {
+                    const node = flatListRef.current?.getScrollableNode() as unknown as HTMLElement | null;
+                    const viewport = node?.getBoundingClientRect();
+                    const visible = node && viewport ? Array.from(node.querySelectorAll('[data-testid^="history-match-"]')).filter(element => {
+                        const rect = element.getBoundingClientRect();
+                        return rect.bottom > viewport.top && rect.top < viewport.bottom;
+                    }) : [];
+                    const lastId = visible.at(-1)?.getAttribute('data-testid')?.slice('history-match-'.length);
+                    const lastIndex = lastId ? listItems.findIndex(item => item.id === lastId) : -1;
+                    // Retain only the old visible region plus the new rows and
+                    // their possible month/season headers during the commit.
+                    const keepMounted = lastIndex < 0 ? listItems.length + sortedHistory.length * 3 + 3 : lastIndex + 1 + sortedHistory.length * 3 + 3;
+                    // The last content-size callback can describe a virtualized
+                    // intermediate layout while the user is scrolling. Anchor
+                    // against the actual scroll extent at the moment of insertion.
+                    scrollAdjustRef.current = { height: node?.scrollHeight ?? previousContentHeightRef.current, keepMounted };
+                    setHoldingHistoryWindow(true);
+                }
                 setPastMatches(prev => {
                     // Deduplicar per id
                     const existingIds = new Set(prev.map(m => m.id));
@@ -346,17 +382,18 @@ const MatchesScreen = ({ navigation }: Props) => {
                     return [...newMatches, ...prev];
                 });
                 // Cancel·lar ajust després d'1.5s (vàlvula de seguretat)
-                setTimeout(() => { if (scopeRef.current === requestedScope) scrollAdjustRef.current = null; }, 1500);
+                if (historyAdjustTimer.current) clearTimeout(historyAdjustTimer.current);
+                historyAdjustTimer.current = setTimeout(() => { if (isCurrentRequest()) { scrollAdjustRef.current = null; setHoldingHistoryWindow(false); } historyAdjustTimer.current = null; }, 1500);
             }
         } catch {
-            if (scopeRef.current === requestedScope) showAlert({ tone: 'error', message: "No hem pogut carregar els partits anteriors. Torna-ho a provar." });
+            if (isCurrentRequest()) showAlert({ tone: 'error', message: "No hem pogut carregar els partits anteriors. Torna-ho a provar." });
         } finally {
-            if (scopeRef.current === requestedScope) {
+            if (isCurrentRequest()) {
                 setIsRefreshing(false);
                 isRefreshingRef.current = false;
             }
         }
-    }, [pastMatches, filter, selectedComp, competitionMatches, competitionLoading, hasMoreHistory, scopeKey, isFemenino]);
+    }, [pastMatches, filter, selectedComp, competitionMatches, competitionLoading, hasMoreHistory, scopeKey, isFemenino, listItems]);
 
     const loadMoreMatches = useCallback(() => {
         if (isLoadingMore || visibleCount >= filteredFutureMatches.length) return;
@@ -382,11 +419,11 @@ const MatchesScreen = ({ navigation }: Props) => {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                paddingHorizontal: 24,
-                paddingVertical: 16,
+                paddingHorizontal: 16,
+                paddingVertical: 4,
                 backgroundColor: MATCHES_COLORS.header,
             }}>
-                <View style={{ width: 32 }} />
+                <View style={{ width: 48 }} />
 
                 <Text style={{
                     fontFamily: EDITORIAL.fontBold,
@@ -398,23 +435,20 @@ const MatchesScreen = ({ navigation }: Props) => {
                 </Text>
 
                 <TouchableOpacity
+                    focusOutlineColor={MATCHES_COLORS.text}
                     onPress={() => {
                         if (navigation.canGoBack()) navigation.goBack();
                         else navigation.navigate('Map');
                     }}
-                    style={{ padding: 6 }}
-                    hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+                    accessibilityRole="button"
+                    accessibilityLabel="Torna enrere"
+                    style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
                 >
-                    <AppIcon name="arrow-forward" size={22} color={MATCHES_COLORS.text} />
+                    <AppIcon name="arrow-forward" size={22} strokeWidth={2} color={MATCHES_COLORS.text} />
                 </TouchableOpacity>
             </View>
-            <View ref={categoriesTarget} collapsable={false} style={{ height: 54, backgroundColor: MATCHES_COLORS.header }}>
-                <ScrollView 
-                    horizontal 
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ paddingHorizontal: 16, alignItems: 'center', gap: 8 }}
-                    style={{ flex: 1 }}
-                >
+            <View ref={categoriesTarget} collapsable={false} style={{ backgroundColor: MATCHES_COLORS.header }}>
+                <View testID="match-category-filters" style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingVertical: 4, gap: 8 }}>
                     {/* Pestanyes de categoria */}
                     {(['MASCULI', 'FEMENI'] as const).map((tab) => (
                          <TouchableOpacity 
@@ -430,20 +464,23 @@ const MatchesScreen = ({ navigation }: Props) => {
                                 flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
                             }} 
                             style={{
-                                height: 40,
-                                paddingHorizontal: 14,
-                                borderRadius: 8,
-                                backgroundColor: tab === 'MASCULI' ? EDITORIAL.masculine : EDITORIAL.feminine,
-                                borderWidth: 1,
-                                borderColor: filter === tab ? MATCHES_COLORS.text : MATCHES_COLORS.line,
+                                minHeight: 48,
+                                paddingVertical: 8,
+                                flexGrow: 1, flexBasis: '46%', minWidth: 96,
+                                paddingHorizontal: 8,
+                                borderRadius: 4,
+                                backgroundColor: filter === tab ? MATCHES_COLORS.text : tab === 'MASCULI' ? EDITORIAL.masculine : EDITORIAL.feminine,
+                                borderWidth: Platform.OS === 'web' ? 3 : 2,
+                                borderColor: filter === tab ? MATCHES_COLORS.text : EDITORIAL.controlOnBackground,
                                 flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
                             }}
                             hitSlop={{ top: 2, bottom: 2 }}
                         >
                             <Text style={{
-                                color: MATCHES_COLORS.text,
+                                color: filter === tab ? EDITORIAL.granaDeep : MATCHES_COLORS.text,
                                 fontFamily: filter === tab ? EDITORIAL.fontBold : EDITORIAL.fontRegular,
-                                fontSize: 12,
+                                fontSize: 16,
+                                lineHeight: 24, textAlign: 'center', flexShrink: 1,
                                 letterSpacing: 0,
                             }}>
                                 {tab === 'MASCULI' ? 'Masculí' : 'Femení'}
@@ -451,6 +488,11 @@ const MatchesScreen = ({ navigation }: Props) => {
                         </TouchableOpacity>
                     ))}
 
+                </View>
+                <View
+                    testID="match-competition-filters"
+                    style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingVertical: 4, gap: 8 }}
+                >
                     {/* Pestanyes de competició */}
                     {COMPETITION_FILTERS.map(c => {
                         return (
@@ -462,30 +504,28 @@ const MatchesScreen = ({ navigation }: Props) => {
                                 aria-pressed={selectedComp === c.id}
                                 onPress={() => setSelectedComp(selectedComp === c.id ? null : c.id)}
                                 style={{
-                                    height: 40, width: 44, alignItems: 'center', justifyContent: 'center',
+                                    minHeight: 48, minWidth: 48, flex: 1, alignItems: 'center', justifyContent: 'center',
                                     borderRadius: 8,
                                     backgroundColor: selectedComp === c.id ? MATCHES_COLORS.text : 'transparent',
-                                    borderWidth: 1,
-                                    borderColor: selectedComp === c.id ? MATCHES_COLORS.text : MATCHES_COLORS.line,
                                 }}
                                 hitSlop={{ top: 2, bottom: 2 }}
                             >
-                                {c.id === 'supercup'
-                                    ? <AppIcon name="trophy" size={24} color={selectedComp === c.id ? EDITORIAL.granaDeep : MATCHES_COLORS.text} />
-                                    : <Image source={filter === 'FEMENI' ? c.womenLogo : c.logo} style={{ width: 28, height: 28 }} contentFit="contain" tintColor={selectedComp === c.id ? EDITORIAL.granaDeep : MATCHES_COLORS.text} />}
+                                <Image source={filter === 'FEMENI' ? c.womenLogo : c.logo} style={{ width: 34, height: 34 }} contentFit="contain" tintColor={selectedComp === c.id ? EDITORIAL.granaDeep : MATCHES_COLORS.text} />
                             </TouchableOpacity>
                         );
                     })}
-                </ScrollView>
+                </View>
             </View>
 
             <FlatList
                 key={scopeKey}
                 ref={flatListRef}
                 data={loading ? [] : listItems}
-                style={[{ flex: 1 }, webScreenScroll]}
+                initialNumToRender={Platform.OS === 'web' && holdingHistoryWindow ? Math.min(listItems.length, scrollAdjustRef.current?.keepMounted ?? 10) : 10}
+                // Web anchoring is handled below; browser anchoring as well would double-adjust.
+                style={[{ flex: 1, minHeight: 0 }, webScreenScroll, Platform.OS === 'web' && ({ overflowAnchor: 'none' } as any)]}
                 keyExtractor={(item) => (item as any).type === 'season' ? (item as SeasonHeader).id : (item as MatchItem).id}
-                contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20, flexGrow: 1 }}
+                contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20, flexGrow: 1 }}
                 showsVerticalScrollIndicator={false}
                 bounces={true}
                 alwaysBounceVertical={true}
@@ -494,17 +534,15 @@ const MatchesScreen = ({ navigation }: Props) => {
                     previousScrollOffsetRef.current = e.nativeEvent.contentOffset.y;
                 }}
                 scrollEventThrottle={16}
-                maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+                maintainVisibleContentPosition={Platform.OS === 'web' ? undefined : { minIndexForVisible: 0 }}
                 onContentSizeChange={(_w, h) => {
                     if (scrollAdjustRef.current) {
-                        const { offset, height } = scrollAdjustRef.current;
-                        const delta = h - height;
-                        if (delta > 0) {
-                            const newOffset = offset + delta;
-                            // Ajust immediat i sincronitzat per evitar salt visual
+                        const delta = h - scrollAdjustRef.current.height;
+                        scrollAdjustRef.current.height = h;
+                        if (delta !== 0) {
+                            const newOffset = Math.max(0, previousScrollOffsetRef.current + delta);
                             flatListRef.current?.scrollToOffset({ offset: newOffset, animated: false });
                             previousScrollOffsetRef.current = newOffset;
-                            scrollAdjustRef.current = null; // Aplicat — no repetir
                         }
                     }
                     previousContentHeightRef.current = h;
@@ -521,7 +559,7 @@ const MatchesScreen = ({ navigation }: Props) => {
                 onEndReached={loadMoreMatches}
                 onEndReachedThreshold={0.3}
                 ListEmptyComponent={
-                    loading || competitionLoading ? <ActivityIndicator accessibilityLabel="Carregant partits" color={MATCHES_COLORS.text} style={{ marginTop: 32 }} /> : <EmptyState message={scheduleMessage} detail={scheduleDetail} />
+                    loading || competitionLoading ? <ActivityIndicator accessibilityLabel="Carregant partits" color={MATCHES_COLORS.text} style={{ marginTop: 32 }} /> : <EmptyState message={scheduleMessage} detail={scheduleDetail} context={competitionLabel} />
                 }
                 ListHeaderComponentStyle={{ minHeight: 54, flexShrink: 0 }}
                 ListHeaderComponent={
@@ -529,14 +567,13 @@ const MatchesScreen = ({ navigation }: Props) => {
                         <TouchableOpacity
                             onPress={handleRefresh}
                             disabled={isRefreshing || competitionLoading}
-                            accessibilityLabel="Carregar 10 partits anteriors"
+                            accessibilityLabel="Carrega 10 partits anteriors"
+                            focusOutlineColor={MATCHES_COLORS.text}
                             style={{
                                 alignSelf: 'center',
                                 width: 44,
                                 height: 44,
                                 flexShrink: 0,
-                                marginTop: 4,
-                                marginBottom: 10,
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 opacity: isRefreshing ? 0.5 : 1,
@@ -545,7 +582,7 @@ const MatchesScreen = ({ navigation }: Props) => {
                             {isRefreshing ? (
                                 <ActivityIndicator size="small" color={MATCHES_COLORS.text} />
                             ) : (
-                                <AppIcon name="chevron-up" size={24} color={MATCHES_COLORS.text} />
+                                <AppIcon name="chevrons-up" size={24} strokeWidth={2} color={MATCHES_COLORS.text} />
                             )}
                         </TouchableOpacity>
                     ) : undefined
@@ -557,20 +594,20 @@ const MatchesScreen = ({ navigation }: Props) => {
                             <Text style={{
                                 color: MATCHES_COLORS.muted,
                                 marginTop: 8,
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontFamily: EDITORIAL.fontRegular
                             }}>
                                 Carregant més partits...
                             </Text>
                         </View>
                     ) : !loading && !competitionLoading && displayedMatches.length > 0 ? (
-                        <EmptyState message={scheduleMessage} detail={scheduleDetail} />
+                        <EmptyState message={scheduleMessage} detail={scheduleDetail} context={competitionLabel} />
                     ) : undefined
                 }
-                renderItem={({ item }) => {
+                renderItem={({ item, index }) => {
                     if (item.type === 'month') {
                         return (
-                            <View style={{ paddingTop: 12, paddingBottom: 12 }}>
+                            <View style={{ paddingTop: index === 0 ? 4 : 12, paddingBottom: 8 }}>
                                 <Text accessibilityRole="header" style={{ fontSize: 15, fontFamily: EDITORIAL.fontBold, color: MATCHES_COLORS.text }}>{item.label.charAt(0).toLocaleUpperCase('ca-ES') + item.label.slice(1)}</Text>
                             </View>
                         );
@@ -586,7 +623,7 @@ const MatchesScreen = ({ navigation }: Props) => {
                                     paddingVertical: 4,
                                 }}>
                                     <Text style={{
-                                        fontSize: 12, fontFamily: EDITORIAL.fontBold,
+                                        fontSize: 14, fontFamily: EDITORIAL.fontBold,
                                         color: MATCHES_COLORS.text, letterSpacing: 0,
                                     }}>
                                         Temporada {sh.season}
@@ -598,8 +635,8 @@ const MatchesScreen = ({ navigation }: Props) => {
                     const m = item as MatchItem;
                     return (
                         <MatchCard
+                            testID={`history-match-${m.id}`}
                             match={m}
-                            grana
                             hasBroadcast={broadcastMatchIds.has(m.id)}
                             onPress={() => navigation.popTo('Map', { matchId: m.id })}
                         />
@@ -610,9 +647,9 @@ const MatchesScreen = ({ navigation }: Props) => {
 };
 
 
-const EmptyState = ({ message, detail }: { message: string; detail?: string }) => (
+const EmptyState = ({ message, detail, context }: { message: string; detail?: string; context?: string }) => (
     <View style={{ alignItems: 'center', paddingTop: 32, paddingHorizontal: 16 }}>
-        <Text style={{ 
+        <Text accessibilityLabel={context ? `${message} Competició: ${context}.` : message} style={{
             color: MATCHES_COLORS.text,
             fontSize: 16,
             fontFamily: EDITORIAL.fontBold,

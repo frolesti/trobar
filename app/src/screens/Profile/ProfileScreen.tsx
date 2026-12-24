@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Image, TouchableOpacity, Platform, TextInput, ActivityIndicator, ScrollView, KeyboardAvoidingView, AppState } from 'react-native';
+import { View, Image, Platform, ActivityIndicator, ScrollView, KeyboardAvoidingView, AppState } from 'react-native';
+import TextInput from '../../components/AppInput';
+import TouchableOpacity from '../../components/AppAction';
 import Text from '../../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
@@ -195,17 +197,19 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.container}>
       {isFocused && <StatusBar style="light" />}
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Tornar enrere" {...(Platform.OS === 'web' ? { title: 'Tornar enrere' } : {})}>
-          <AppIcon name="arrow-back" size={22} color="#FFFFFF" />
+        <TouchableOpacity onPress={handleBack} focusOutlineColor="#FFFFFF" style={styles.backButton} accessibilityRole="button" accessibilityLabel="Torna enrere" {...(Platform.OS === 'web' ? { title: 'Torna enrere' } : {})}>
+          <AppIcon name="arrow-back" size={22} strokeWidth={2} color="#FFFFFF" />
         </TouchableOpacity>
         <Text accessibilityRole="header" style={styles.headerTitle}>Perfil</Text>
-        <View style={styles.backButton} />
+        <View style={styles.backButton} pointerEvents="none">
+          <Image accessible={false} aria-hidden source={require('../../../../assets/app/img/logo/mascot-head-cream.png')} resizeMode="contain" style={{ width: 36, height: 36 }} />
+        </View>
       </View>
       {authLoading || !user ? <ActivityIndicator color="#FFFFFF" style={{ marginTop: 32 }} /> : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView ref={tutorialScroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
             <View style={styles.body}>
-              <TouchableOpacity ref={photoTarget} style={styles.avatarContainer} onPress={pickImage} disabled={isLoading || isSaving} accessibilityRole="button" accessibilityLabel="Canviar la foto de perfil" accessibilityState={{ busy: isLoading, disabled: isLoading || isSaving }} {...(Platform.OS === 'web' ? { title: 'Canviar la foto de perfil' } : {})}>
+              <TouchableOpacity ref={photoTarget} style={styles.avatarContainer} onPress={pickImage} disabled={isLoading || isSaving} accessibilityRole="button" accessibilityLabel="Canvia la foto de perfil" accessibilityState={{ busy: isLoading, disabled: isLoading || isSaving }} {...(Platform.OS === 'web' ? { title: 'Canvia la foto de perfil' } : {})}>
                 {avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarPlaceholder]}><AppIcon name="user" size={40} color="#FFFFFF" /></View>}
                 <View style={styles.changePhotoButton}>
                   {isLoading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <AppIcon name="camera" size={20} color="#FFFFFF" />}
@@ -214,17 +218,20 @@ export default function ProfileScreen() {
               <View ref={detailsTarget} collapsable={false} onLayout={event => { detailsTop.current = event.nativeEvent.layout.y; }} style={styles.formContainer}>
                 <Text accessibilityRole="header" style={styles.sectionTitle}>Dades personals</Text>
                 <Text style={styles.label}>Nom</Text>
-                <TextInput accessibilityLabel="Nom" style={styles.input} value={name} editable={!isLoggingOut} onChangeText={value => changeField('name', value)} onEndEditing={() => { void saveData(); }} placeholder="El teu nom" placeholderTextColor="rgba(255,255,255,0.6)" autoCapitalize="words" autoComplete="given-name" textContentType="givenName" selectionColor={EDITORIAL.matchday} />
+                <TextInput surface="dark" accessibilityLabel="Nom" style={styles.input} value={name} editable={!isLoggingOut} onChangeText={value => changeField('name', value)} onEndEditing={() => { void saveData(); }} placeholder="El teu nom" placeholderTextColor="rgba(255,255,255,0.6)" autoCapitalize="words" autoComplete="given-name" textContentType="givenName" selectionColor={EDITORIAL.matchday} />
                 <Text style={styles.label}>Cognoms</Text>
-                <TextInput accessibilityLabel="Cognoms" style={styles.input} value={surname} editable={!isLoggingOut} onChangeText={value => changeField('surname', value)} onEndEditing={() => { void saveData(); }} placeholder="Els teus cognoms" placeholderTextColor="rgba(255,255,255,0.6)" autoCapitalize="words" autoComplete="family-name" textContentType="familyName" selectionColor={EDITORIAL.matchday} />
+                <TextInput surface="dark" accessibilityLabel="Cognoms" style={styles.input} value={surname} editable={!isLoggingOut} onChangeText={value => changeField('surname', value)} onEndEditing={() => { void saveData(); }} placeholder="Els teus cognoms" placeholderTextColor="rgba(255,255,255,0.6)" autoCapitalize="words" autoComplete="family-name" textContentType="familyName" selectionColor={EDITORIAL.matchday} />
                 <Text style={styles.label}>Correu electrònic</Text>
                 <Text selectable style={styles.value}>{user.email}</Text>
                 {(isSaving || !!saveStatus) && <View style={styles.saveStatusRow}>
                   {saveError ? <View style={{ flex: 1 }}><UserNotice tone="error" message={saveStatus} /></View> : <Text accessibilityLiveRegion="polite" style={styles.saveStatus}>{isSaving ? 'Desant...' : saveStatus}</Text>}
-                  {saveError && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reintentar desar el perfil" onPress={() => { void saveData(); }} style={styles.retryButton}><AppIcon name="refresh-cw" size={18} color="#FFFFFF" /></TouchableOpacity>}
+                  {saveError && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Torna a desar el perfil" onPress={() => { void saveData(); }} style={styles.retryButton}><AppIcon name="refresh-cw" size={18} color="#FFFFFF" /></TouchableOpacity>}
                 </View>}
               </View>
               <View onLayout={event => { settingsTop.current = event.nativeEvent.layout.y; }}>
+                {user.canModerateBars === true && <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Admin')} style={{ minHeight: 48, justifyContent: 'center', paddingVertical: 12 }}>
+                  <Text style={styles.label}>Administració</Text>
+                </TouchableOpacity>}
                 <ProfileSettings visible={isFocused} onLogout={() => { void handleLogout(); }} accountBusy={isLoading || isSaving || isLoggingOut}
                   tutorialBusy={hasChanges}
                   onTutorialSection={y => tutorialScroll.current?.scrollTo({ y: Math.max(0, settingsTop.current + y - 16), animated: false })} />

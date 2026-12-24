@@ -11,14 +11,14 @@
 .intro em { color: var(--gold); font-weight: 500; }
 .intro p { font-size: 17px; max-width: 400px; }
 .direct { margin-top: 40px; display: grid; gap: 8px; overflow-wrap: anywhere; }
-.direct span { font-size: 14px; color: var(--paper-mute); }
+.direct span { font-size: 16px; color: var(--paper-mute); }
 .direct a { color: var(--gold); font-size: 18px; text-underline-offset: 4px; }
 .panel { min-width: 0; border-top: 2px solid var(--brand-grana); padding-top: 28px; }
 .form, .fields { display: flex; flex-direction: column; gap: 24px; }
 .fields { border: 0; margin: 0; padding: 0; min-width: 0; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; }
 .form select { width: 100%; appearance: none; cursor: pointer; }
-.consent { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--paper-mute); }
+.consent { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 1.5; color: var(--paper-mute); }
 .consent input { margin-top: 4px; flex-shrink: 0; accent-color: var(--brand-grana); }
 .consent a { color: var(--brand-grana); text-underline-offset: 3px; }
 .trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

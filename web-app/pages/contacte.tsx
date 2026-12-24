@@ -70,7 +70,7 @@ export default function Contacte() {
               <span className="eyebrow">Rebut</span>
               <h2>Missatge enviat</h2>
               <p>Gràcies per contactar-nos. Et respondrem al correu que ens has indicat.</p>
-              <button type="button" className="btn-ghost" onClick={() => { setSent(false); setForm({ ...form, message: '', consent: false }); submission.current = null }}>Enviar un altre missatge</button>
+              <button type="button" className="btn-ghost" onClick={() => { setSent(false); setForm({ ...form, message: '', consent: false }); submission.current = null }}>Envia un altre missatge</button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className={styles.form} aria-busy={sending}>
@@ -107,7 +107,7 @@ export default function Contacte() {
                 </label>
               </fieldset>
               {error && <div ref={feedback} tabIndex={-1} role="alert" className={styles.error}>{error}</div>}
-              <button type="submit" disabled={sending} className="btn-slab">{sending ? 'Enviant…' : 'Enviar missatge'}</button>
+              <button type="submit" disabled={sending} className="btn-slab">{sending ? 'Enviant…' : 'Envia missatge'}</button>
             </form>
           )}
         </section>

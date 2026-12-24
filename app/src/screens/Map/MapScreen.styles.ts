@@ -9,60 +9,60 @@ export default StyleSheet.create({
     container: { flex: 1, backgroundColor: SKETCH_THEME.colors.bg, ...Platform.select({ web: { overflow: 'hidden' as const, height: '100vh', maxHeight: '100vh' } as any }) },
     mapContainer: { flex: 1, width: '100%', zIndex: 0, ...Platform.select({ web: { overflow: 'hidden' as const } }) },
     map: StyleSheet.absoluteFill,
-    filterChipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    filterChipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
     filterChip: {
         flexDirection: 'row', alignItems: 'center', flexGrow: 1, flexBasis: '45%', minWidth: 130,
-        minHeight: 48, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 12, gap: 2,
-        backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: EDITORIAL.borderOnBackground,
+        minHeight: 48, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8, gap: 8,
+        backgroundColor: EDITORIAL.brandCream, borderWidth: 2, borderColor: EDITORIAL.granaDeep,
     },
-    filterChipActive: { backgroundColor: EDITORIAL.matchday, borderColor: EDITORIAL.matchday },
-    filterHint: { fontSize: 12, color: EDITORIAL.onBackgroundMuted, paddingTop: 8, fontFamily: EDITORIAL.fontRegular },
+    filterChipActive: { backgroundColor: EDITORIAL.granaDeep, borderColor: EDITORIAL.granaDeep },
+    filterHint: { fontSize: 14, lineHeight: 20, color: EDITORIAL.inkMuted, paddingTop: 16, fontFamily: EDITORIAL.fontRegular },
     filterResults: {
-        minHeight: 48, margin: 12, marginTop: 0, paddingHorizontal: 16, borderRadius: 12,
-        backgroundColor: EDITORIAL.matchday, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+        minHeight: 48, marginHorizontal: 16, marginTop: 16, marginBottom: 16, paddingHorizontal: 16, borderRadius: 8,
+        backgroundColor: EDITORIAL.granaDeep, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     },
     loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: SKETCH_THEME.colors.primary },
     
     // Barra superior i capçalera
     topBarContainer: {
-        position: 'absolute', top: 12, left: 0, right: 0,
-        marginHorizontal: 'auto', paddingHorizontal: 12, zIndex: 10, maxWidth: 600, width: '100%'
+        position: 'absolute', top: 16, left: 16, right: 16,
+        marginHorizontal: 'auto', zIndex: 10, maxWidth: 600,
     },
     desktopSidebar: {
-        width: 400, backgroundColor: SKETCH_THEME.colors.bg, height: '100%', zIndex: 20,
+        width: 400, backgroundColor: EDITORIAL.paper, height: '100%', zIndex: 20,
         // @ts-ignore
-        boxShadow: '4px 0px 0px rgba(0,0,0,0.05)', borderRightWidth: 2, borderRightColor: '#eee',
+        boxShadow: '4px 0px 0px rgba(15,27,45,0.05)', borderRightWidth: 1, borderRightColor: EDITORIAL.hairline,
         display: 'flex', flexDirection: 'column'
     },
-    desktopSidebarContent: { padding: 16, backgroundColor: SKETCH_THEME.colors.bg, zIndex: 2 },
+    desktopSidebarContent: { padding: 16, backgroundColor: EDITORIAL.paper, zIndex: 2 },
     
     scanButton: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6, elevation: 2 },
     searchBar: {
         flexDirection: 'row',
-        backgroundColor: EDITORIAL.granaDeep,
+        backgroundColor: EDITORIAL.brandCream,
         borderRadius: 8,
-        minHeight: 54,
+        minHeight: 56,
         paddingVertical: 4,
         paddingHorizontal: 12,
         alignItems: 'center',
-        borderWidth: 1,
-        borderColor: EDITORIAL.borderOnBackground,
+        borderWidth: 2,
+        borderColor: EDITORIAL.granaDeep,
         ...Platform.select({ web: { boxShadow: '0 2px 10px rgba(15,27,45,0.06)' } })
     },
-    searchIconPlaceholder: { width: 12, height: 12, backgroundColor: '#0F1B2D', marginRight: 10, borderRadius: 6 },
-    searchInput: { flex: 1, minWidth: 0, minHeight: 44, fontSize: 15, color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontRegular },
+    searchIconPlaceholder: { width: 12, height: 12, backgroundColor: EDITORIAL.ink, marginRight: 10, borderRadius: 6 },
+    searchInput: { flex: 1, minWidth: 0, minHeight: 48, fontSize: 16, color: EDITORIAL.ink, fontFamily: EDITORIAL.fontRegular },
     avatarButton: {
-        width: 44, height: 44, borderRadius: 22, marginLeft: 10,
-        backgroundColor: '#FFFFFF',
+        width: 48, height: 48, borderRadius: 24, marginLeft: 16,
+        backgroundColor: EDITORIAL.brandCream,
         justifyContent: 'center', alignItems: 'center',
-        borderWidth: 1, borderColor: 'rgba(15,27,45,0.14)',
+        borderWidth: 2, borderColor: EDITORIAL.granaDeep,
         ...Platform.select({ web: { boxShadow: '0 2px 10px rgba(15,27,45,0.06)', cursor: 'pointer' } })
     },
     headerIconButton: {
-        width: 44, height: 44, borderRadius: 22, marginLeft: 10,
-        backgroundColor: '#FFFFFF',
+        width: 48, height: 48, borderRadius: 24, marginLeft: 16,
+        backgroundColor: EDITORIAL.brandCream,
         justifyContent: 'center', alignItems: 'center',
-        borderWidth: 1, borderColor: 'rgba(15,27,45,0.14)',
+        borderWidth: 2, borderColor: EDITORIAL.granaDeep,
         ...Platform.select({ web: { boxShadow: '0 2px 10px rgba(15,27,45,0.06)', cursor: 'pointer' } })
     },
 
@@ -77,7 +77,7 @@ export default StyleSheet.create({
         ...Platform.select({ web: { boxShadow: '2px 2px 0px rgba(0,0,0,0.2)' } })
     },
     markerBubbleSelected: { backgroundColor: SKETCH_THEME.colors.primary, borderColor: SKETCH_THEME.colors.text, transform: [{ scale: 1.1 }], zIndex: 999 },
-    markerText: { fontSize: 16, color: SKETCH_THEME.colors.text, fontFamily: 'Lora' },
+    markerText: { fontSize: 16, color: SKETCH_THEME.colors.text, fontFamily: EDITORIAL.fontRegular },
     markerArrow: {
         width: 0, height: 0, backgroundColor: 'transparent', borderStyle: 'solid',
         borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 8,
@@ -87,7 +87,7 @@ export default StyleSheet.create({
     // Bottom sheet (paper)
     bottomSheet: {
         position: 'absolute', bottom: 0, left: 0, right: 0,
-        backgroundColor: '#FAF6EF',
+        backgroundColor: EDITORIAL.paper,
         borderTopLeftRadius: 16, borderTopRightRadius: 16,
         padding: 20, paddingBottom: 30,
         borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1,
@@ -106,21 +106,20 @@ export default StyleSheet.create({
     bottomSheetHandle: {
         width: 48, height: 4, backgroundColor: 'rgba(15,27,45,0.22)', borderRadius: 2, alignSelf: 'center',
     },
-    bottomSheetTitle: { fontSize: 17, color: '#0F1B2D', fontFamily: 'Lora_700Bold' },
+    bottomSheetTitle: { fontSize: 17, color: '#0F1B2D', fontFamily: EDITORIAL.fontBold },
 
     // Botó flotant (Fab)
     fabGps: {
-        position: 'absolute', right: 20, width: 48, height: 48, borderRadius: 24,
-        backgroundColor: 'rgba(255,250,243,0.68)',
-        borderWidth: 1.5, borderColor: 'rgba(122,0,51,0.22)',
-        borderTopColor: 'rgba(255,255,255,0.95)', borderLeftColor: 'rgba(255,255,255,0.85)',
+        position: 'absolute', right: 16, width: 48, height: 48, borderRadius: 24,
+        backgroundColor: EDITORIAL.brandCream,
+        borderWidth: 2, borderColor: EDITORIAL.granaDeep,
         justifyContent: 'center', alignItems: 'center', zIndex: 15,
-        shadowColor: '#0F1B2D', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.28, shadowRadius: 5, elevation: 5,
-        ...Platform.select({ web: { boxShadow: '0 3px 8px rgba(15,27,45,0.28)', cursor: 'pointer' } })
+        shadowColor: '#0F1B2D', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 4, elevation: 3,
+        ...Platform.select({ web: { boxShadow: '0 2px 6px rgba(15,27,45,0.12)', cursor: 'pointer' } })
     },
     fabSettings: {
-        position: 'absolute', right: 16, bottom: 190, width: 44, height: 44, borderRadius: 22, 
-        backgroundColor: SKETCH_THEME.colors.bg, borderWidth: 2, borderColor: SKETCH_THEME.colors.text,
+        position: 'absolute', right: 16, bottom: 190, width: 48, height: 48, borderRadius: 24,
+        backgroundColor: EDITORIAL.brandCream, borderWidth: 2, borderColor: EDITORIAL.granaDeep,
         justifyContent: 'center', alignItems: 'center', zIndex: 15,
         ...Platform.select({ web: { boxShadow: '3px 3px 0px rgba(0,0,0,0.1)', cursor: 'pointer' } })
     },
@@ -129,30 +128,30 @@ export default StyleSheet.create({
     radiusContainer: {
         backgroundColor: 'transparent', padding: 0, marginTop: 4
     },
-    radiusLabel: { fontSize: 14, fontWeight: 'bold', color: SKETCH_THEME.colors.text, marginBottom: 0, fontFamily: 'Lora' },
+    radiusLabel: { fontSize: 14, fontWeight: 'bold', color: SKETCH_THEME.colors.text, marginBottom: 0, fontFamily: EDITORIAL.fontBold },
     
     webProfileFilter: {
         backgroundColor: 'transparent', padding: 8, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
         borderWidth: 2, borderColor: SKETCH_THEME.colors.text, borderStyle: 'dashed', marginTop: 8,
         ...Platform.select({ web: { cursor: 'pointer' } })
     },
-    webProfileFilterLabel: { fontSize: 12, color: SKETCH_THEME.colors.text, fontWeight: 'bold', fontFamily: 'Lora' },
-    webProfileFilterValue: { fontSize: 14, color: SKETCH_THEME.colors.primary, fontWeight:'bold', fontFamily: 'Lora' },
+    webProfileFilterLabel: { fontSize: 14, color: SKETCH_THEME.colors.text, fontWeight: 'bold', fontFamily: EDITORIAL.fontBold },
+    webProfileFilterValue: { fontSize: 14, color: SKETCH_THEME.colors.primary, fontWeight:'bold', fontFamily: EDITORIAL.fontBold },
     webGuestFilterButton: {
-        backgroundColor: SKETCH_THEME.colors.bg, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, 
+        backgroundColor: EDITORIAL.grana, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8,
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start',
-        borderWidth: 2, borderColor: SKETCH_THEME.colors.text, 
+        borderWidth: 2, borderColor: EDITORIAL.grana,
         ...Platform.select({ web: { boxShadow: '2px 2px 0px rgba(0,0,0,0.1)', cursor: 'pointer' } })
     },
     webGuestFilterPanel: {
-        backgroundColor: SKETCH_THEME.colors.bg, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: SKETCH_THEME.colors.text,
+        backgroundColor: EDITORIAL.paper, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: EDITORIAL.hairlineStrong,
         ...Platform.select({ web: { boxShadow: '4px 4px 0px rgba(0,0,0,0.05)' } })
     },
     webSelectContainer: { 
-        backgroundColor: SKETCH_THEME.colors.bg, 
+        backgroundColor: EDITORIAL.paper,
         borderRadius: 10, 
-        borderWidth: 2, 
-        borderColor: SKETCH_THEME.colors.text, 
+        borderWidth: 2,
+        borderColor: EDITORIAL.hairlineStrong,
         height: 48, 
         justifyContent: 'center', 
         paddingHorizontal: 12, 
@@ -167,7 +166,7 @@ export default StyleSheet.create({
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0,0,0,0.25)',
+        backgroundColor: 'rgba(32,38,49,0.32)',
         justifyContent: 'center',
         alignItems: 'center',
         padding: 16,
@@ -176,10 +175,10 @@ export default StyleSheet.create({
     settingsCard: {
         width: '100%',
         maxWidth: 520,
-        backgroundColor: SKETCH_THEME.colors.bg,
+        backgroundColor: EDITORIAL.paper,
         borderRadius: 16,
-        borderWidth: 2,
-        borderColor: SKETCH_THEME.colors.text,
+        borderWidth: 1,
+        borderColor: EDITORIAL.hairlineStrong,
         padding: 16,
         ...Platform.select({ web: { boxShadow: '6px 6px 0px rgba(0,0,0,0.08)' } }),
     },
@@ -193,13 +192,14 @@ export default StyleSheet.create({
         fontSize: 16,
         fontWeight: 'bold',
         color: SKETCH_THEME.colors.text,
-        fontFamily: 'Lora',
+        fontFamily: EDITORIAL.fontBold,
     },
     settingsHint: {
-        fontSize: 12,
-        color: '#666',
+        fontSize: 14,
+        lineHeight: 20,
+        color: EDITORIAL.inkMuted,
         marginBottom: 12,
-        fontFamily: 'Lora',
+        fontFamily: EDITORIAL.fontRegular,
     },
     settingsLabel: {
         fontSize: 14,
@@ -207,7 +207,7 @@ export default StyleSheet.create({
         color: SKETCH_THEME.colors.text,
         marginTop: 12,
         marginBottom: 8,
-        fontFamily: 'Lora',
+        fontFamily: EDITORIAL.fontBold,
     },
     settingsActions: {
         flexDirection: 'row',
@@ -222,12 +222,12 @@ export default StyleSheet.create({
         paddingHorizontal: 12,
         borderRadius: 12,
         borderWidth: 2,
-        borderColor: SKETCH_THEME.colors.text,
+        borderColor: EDITORIAL.hairlineStrong,
         backgroundColor: 'transparent',
         ...Platform.select({ web: { cursor: 'pointer' } })
     },
     settingsActionSecondaryText: {
-        fontFamily: 'Lora',
+        fontFamily: EDITORIAL.fontBold,
         fontWeight: 'bold',
         color: SKETCH_THEME.colors.text,
     },
@@ -235,13 +235,13 @@ export default StyleSheet.create({
         paddingVertical: 10,
         paddingHorizontal: 20,
         borderRadius: 12,
-        backgroundColor: SKETCH_THEME.colors.primary,
+        backgroundColor: EDITORIAL.grana,
         borderWidth: 2,
-        borderColor: SKETCH_THEME.colors.text,
+        borderColor: EDITORIAL.grana,
         ...Platform.select({ web: { boxShadow: '3px 3px 0px rgba(0,0,0,0.1)', cursor: 'pointer' } }),
     },
     settingsActionPrimaryText: {
-        fontFamily: 'Lora',
+        fontFamily: EDITORIAL.fontBold,
         fontWeight: 'bold',
         color: '#fff',
     },
@@ -252,10 +252,10 @@ export default StyleSheet.create({
     detailHeader: { flexDirection: 'row', marginBottom: 16 },
     barImage: { width: 80, height: 80, borderRadius: 8, marginRight: 12, backgroundColor: '#eee', borderWidth: 2, borderColor: SKETCH_THEME.colors.text },
     headerInfo: { flex: 1, justifyContent: 'space-around' },
-    barName: { fontSize: 20, fontWeight: 'bold', color: SKETCH_THEME.colors.text, fontFamily: 'Lora' },
+    barName: { fontSize: 20, fontWeight: 'bold', color: SKETCH_THEME.colors.text, fontFamily: EDITORIAL.fontBold },
     ratingContainer: { flexDirection: 'row', alignItems: 'center' },
-    ratingText: { fontWeight: 'bold', marginRight: 8, color: SKETCH_THEME.colors.text, fontFamily: 'Lora' },
-    statusTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12, fontSize: 12, overflow: 'hidden', fontFamily: 'Lora', borderWidth: 1, borderColor: '#ccc' },
+    ratingText: { fontWeight: 'bold', marginRight: 8, color: SKETCH_THEME.colors.text, fontFamily: EDITORIAL.fontBold },
+    statusTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, fontSize: 14, overflow: 'hidden', fontFamily: EDITORIAL.fontRegular, borderWidth: 1, borderColor: EDITORIAL.hairlineStrong },
     open: { backgroundColor: '#E8F5E9', color: '#2E7D32' },
     closed: { backgroundColor: '#FFEBEE', color: '#C62828' },
     matchCard: { 
@@ -272,14 +272,14 @@ export default StyleSheet.create({
             android: { elevation: 2 }
         })
     },
-    matchTitle: { fontSize: 14, color: SKETCH_THEME.colors.text, marginBottom: 8, fontFamily: 'Lora', fontWeight: 'bold' },
+    matchTitle: { fontSize: 14, color: SKETCH_THEME.colors.text, marginBottom: 8, fontFamily: EDITORIAL.fontBold, fontWeight: 'bold' },
     matchTeams: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: 4 },
-    teamText: { fontSize: 18, fontWeight: 'bold', width: '40%', textAlign: 'center', fontFamily: 'Lora', color: SKETCH_THEME.colors.text },
-    vsText: { color: SKETCH_THEME.colors.primary, marginHorizontal: 10, fontFamily: 'Lora', fontWeight: 'bold' },
+    teamText: { fontSize: 18, fontWeight: 'bold', width: '40%', textAlign: 'center', fontFamily: EDITORIAL.fontBold, color: SKETCH_THEME.colors.text },
+    vsText: { color: SKETCH_THEME.colors.primary, marginHorizontal: 10, fontFamily: EDITORIAL.fontBold, fontWeight: 'bold' },
 
     // Bàner del pròxim partit (editorial card)
     nextMatchContainer: {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: EDITORIAL.paper,
         borderRadius: 4,
         padding: 14,
         flexDirection: 'row',
@@ -290,10 +290,10 @@ export default StyleSheet.create({
         ...Platform.select({ web: { boxShadow: '0 2px 10px rgba(15,27,45,0.05)' } })
     },
     nextMatchTitle: {
-        fontSize: 10,
-        color: '#a50044',
+        fontSize: 14,
+        color: EDITORIAL.granaDeep,
         textTransform: 'uppercase',
-        fontFamily: 'Lora_700Bold',
+        fontFamily: EDITORIAL.fontBold,
         letterSpacing: 2,
         marginBottom: 2
     },
@@ -301,10 +301,10 @@ export default StyleSheet.create({
         fontSize: 14,
         fontWeight: 'bold',
         color: SKETCH_THEME.colors.text,
-        fontFamily: 'Lora',
+        fontFamily: EDITORIAL.fontBold,
     },
     nextMatchInfo: {
-        fontSize: 11,
+        fontSize: 14,
         color: SKETCH_THEME.colors.text,
         fontStyle: 'italic',
         marginTop: 1

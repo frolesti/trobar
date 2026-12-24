@@ -59,14 +59,14 @@
     <!--
       Precarrega el GIF per renderitzar-lo més ràpidament.
     -->
-    <link rel="preload" as="image" href="/gif/trobar.gif" />
+    <link rel="preload" as="image" href="/gif/trobar.gif?ink=f4e6cc" />
   </head>
   <body>
     <noscript>Aquesta aplicació requereix JavaScript.</noscript>
 
     <!-- Pantalla estàtica de càrrega (GIF + text curvat) — apareix instantàniament -->
     <div class="splash-overlay" id="splash-static">
-      <img src="/gif/trobar.gif" alt="troBar" class="splash-gif" onload="this.parentElement.dataset.logoReady='true'" onerror="console.error('troBar animated logo failed to load')" />
+      <img src="/gif/trobar.gif?ink=f4e6cc" alt="troBar" class="splash-gif" onload="this.parentElement.dataset.logoReady='true'" onerror="console.error('troBar animated logo failed to load')" />
       <img class="splash-wordmark" src="/brand/wordmark-cream.svg" alt="" aria-hidden="true" width="252" height="90" />
     </div>
 

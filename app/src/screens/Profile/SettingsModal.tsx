@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, TouchableOpacity, Switch, Alert, Platform, Linking, ActivityIndicator } from 'react-native';
+import { View, Alert, Platform, Linking, ActivityIndicator, useWindowDimensions } from 'react-native';
+import Switch from '../../components/AppToggle';
+import TouchableOpacity from '../../components/AppAction';
 import Slider from '@react-native-community/slider';
 import Constants from 'expo-constants';
 import { registerPushNotifications, requestNotificationPermission, saveNotificationArea, clearNotificationArea } from '../../services/notificationService';
 import Text from '../../components/AppText';
-import { SKETCH_THEME } from '../../theme/sketchTheme';
 import { EDITORIAL } from '../../theme/editorialTheme';
 import { showAlert } from '../../components/AlertBanner';
 import { useAuth } from '../../context/AuthContext';
@@ -32,19 +33,6 @@ interface SettingsModalProps {
     tutorialBusy?: boolean;
 }
 
-// Mapeig editorial: icones ink, switch tracks grana, borders hairline, textMuted inkMuted.
-const C = {
-    ...SKETCH_THEME.colors,
-    primary: '#FFFFFF',
-    primarySoft: '#FFFFFF',
-    border: 'rgba(255,255,255,0.4)',
-    textMuted: '#F0CDD9',
-    accent: EDITORIAL.grana,
-    card: EDITORIAL.paper,
-};
-// Switch track 'on' → grana (override puntual)
-const SWITCH_ON = '#DE7EA4';
-
 // ── Opcions UI ─────────────────────────────────────────
 
 const REMINDER_OPTIONS: { label: string; value: NotificationPreferences['matchReminder'] }[] = [
@@ -68,9 +56,52 @@ const RADIUS_OPTIONS: { label: string; value: DisplayPreferences['searchRadius']
     { label: '10 km', value: 10000 },
 ];
 
+// Stable component identity preserves the focused option during saves and reflow.
+function PillSelector<T extends string | number>({ label, options, value, onChange, disabled, stacked, reminderLayout }: {
+    label: string;
+    options: { label: string; value: T }[];
+    value: T;
+    onChange: (v: T) => void;
+    disabled: boolean;
+    stacked: boolean;
+    reminderLayout?: 'pairs' | 'row';
+}) {
+    return (
+        <View style={[styles.pillRow, reminderLayout && styles.reminderRow]} accessibilityRole="radiogroup" accessibilityLabel={label}>
+            {options.map(opt => {
+                const active = opt.value === value;
+                // Reserve more room for “Desactivat” without reducing its text size.
+                const basis = reminderLayout === 'row' ? (opt.value === 0 ? '28%' : '21%')
+                    : reminderLayout === 'pairs' ? '46%' : '28%';
+                const categoryColor = opt.value === 'masculino' ? EDITORIAL.masculine : opt.value === 'femenino' ? EDITORIAL.feminine : undefined;
+                return (
+                    <TouchableOpacity
+                        focusOutlineWidth={3}
+                        focusOutlineColor={reminderLayout && !active ? '#FFFFFF' : undefined}
+                        key={String(opt.value)}
+                        style={[styles.pill, { minWidth: reminderLayout ? 64 : 88, flexBasis: stacked ? '100%' : basis },
+                            reminderLayout && styles.reminderOption, categoryColor && { backgroundColor: categoryColor }, active && styles.pillActive]}
+                        disabled={disabled}
+                        accessibilityRole="radio"
+                        aria-checked={active}
+                        accessibilityState={{ checked: active, disabled }}
+                        onPress={() => onChange(opt.value)}
+                        activeOpacity={0.7}
+                    >
+                        <Text style={[styles.pillText, active && styles.pillTextActive]}>{opt.label}</Text>
+                    </TouchableOpacity>
+                );
+            })}
+        </View>
+    );
+}
+
 // ── Component ──────────────────────────────────────────
 
 const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLogout, accountBusy = false, onTutorialSection, tutorialBusy = false }) => {
+    const { fontScale, width } = useWindowDimensions();
+    const [enlargedText, setEnlargedText] = useState(false);
+    const stackControls = enlargedText || fontScale >= 1.5;
     const { user, deleteAccount } = useAuth();
     const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
 
@@ -110,7 +141,7 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
     const updateNotif = async <K extends keyof NotificationPreferences>(
         key: K, value: NotificationPreferences[K],
     ) => {
-        if (!user || pending.current) return;
+        if (!user || !loaded || pending.current || prefs.notifications[key] === value) return;
         pending.current = true;
         setBusy(true);
         try {
@@ -119,9 +150,11 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                 if (permission !== 'granted') {
                     showAlert({
                         tone: 'info',
-                        message: Platform.OS === 'web' ? 'Les notificacions estan disponibles a l’app mòbil.' : 'Activa el permís de notificacions a la configuració del dispositiu.',
-                        action: Platform.OS === 'web' ? undefined : {
-                            label: 'Obrir configuració',
+                        message: permission === 'unsupported'
+                            ? 'Aquest entorn no admet avisos remots. La preferència no s’ha canviat.'
+                            : 'No s’ha canviat la preferència. Revisa el permís de notificacions a la configuració del dispositiu.',
+                        action: permission === 'unsupported' || Platform.OS === 'web' ? undefined : {
+                            label: 'Obre la configuració',
                             onPress: () => { void Linking.openSettings().catch(error => {
                                 console.info('[Settings] Cannot open device settings', error);
                                 showAlert({ tone: 'error', message: 'No hem pogut obrir la configuració del dispositiu.' });
@@ -141,7 +174,9 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
             if (!notifications.newBarNearby && !notifications.barPromotions) await clearNotificationArea(user.id);
             if (value) {
                 const registration = await registerPushNotifications(user.id, false);
-                if (registration === 'error') showAlert({ tone: 'info', message: 'La preferència s’ha desat, però no hem pogut activar els avisos en aquest dispositiu. Torna-ho a provar.' });
+                if (registration === 'error') showAlert({ tone: 'info', message: 'La preferència s’ha desat, però no hem pogut registrar aquest dispositiu per rebre avisos. Torna-ho a provar.' });
+                else if (registration === 'unsupported') showAlert({ tone: 'info', message: 'La preferència s’ha desat. Aquest entorn no admet avisos remots; cal l’app mòbil en un dispositiu compatible.' });
+                else if (registration === 'denied' || registration === 'blocked') showAlert({ tone: 'info', message: 'La preferència s’ha desat, però el dispositiu no permet notificacions. Revisa’n els permisos a la configuració.' });
             }
         } catch (error) {
             console.info('[Settings] Notification preference unavailable', error);
@@ -194,90 +229,70 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
             "Eliminar Compte",
             "Estàs segur que vols eliminar el teu compte? Aquesta acció és irreversible.",
             [
-                { text: "Cancel·lar", style: "cancel" },
-                { text: "Eliminar", style: "destructive", onPress: confirmDelete }
+                { text: "Cancel·la", style: "cancel" },
+                { text: "Elimina", style: "destructive", onPress: confirmDelete }
             ]
         );
     };
 
     if (!visible && !loaded) return null;
 
-    // ── PillSelector ──
-    const PillSelector = <T extends string | number>({ label, options, value, onChange }: {
-        label: string;
-        options: { label: string; value: T }[];
-        value: T;
-        onChange: (v: T) => void;
-    }) => (
-        <View style={styles.pillRow} accessibilityRole="radiogroup" accessibilityLabel={label}>
-            {options.map(opt => {
-                const active = opt.value === value;
-                return (
-                    <TouchableOpacity
-                        key={String(opt.value)}
-                        style={[styles.pill, { minWidth: options.length === 4 ? 96 : 72, flexBasis: options.length === 4 ? '46%' : '28%' }, active && styles.pillActive]}
-                        disabled={!loaded || busy}
-                        accessibilityRole="radio"
-                        aria-checked={active}
-                        accessibilityState={{ checked: active, disabled: !loaded || busy }}
-                        onPress={() => onChange(opt.value)}
-                        activeOpacity={0.7}
-                    >
-                        <Text style={[styles.pillText, active && styles.pillTextActive]}>{opt.label}</Text>
-                    </TouchableOpacity>
-                );
-            })}
-        </View>
-    );
-
     // ── Render ──
 
     return (
-        <View>
+        <View accessibilityState={{ busy }}>
                     {!loaded && <View style={styles.section}>
-                        {loadError ? <TouchableOpacity accessibilityRole="button" style={styles.legalRow} onPress={() => setLoadAttempt(value => value + 1)}><Text style={styles.legalText}>Tornar a carregar les preferències</Text></TouchableOpacity> : <ActivityIndicator accessibilityLabel="Carregant preferències" color="#FFFFFF" />}
+                        {loadError ? <TouchableOpacity focusOutlineWidth={3} accessibilityRole="button" style={styles.legalRow} onPress={() => setLoadAttempt(value => value + 1)}><Text style={styles.legalText}>Torna a carregar les preferències</Text></TouchableOpacity> : <ActivityIndicator accessibilityLabel="Carregant preferències" color="#FFFFFF" />}
                     </View>}
                     {/* ═══════════ NOTIFICACIONS ═══════════ */}
                     <View style={styles.section} onLayout={event => { notificationTop.current = event.nativeEvent.layout.y; }}>
-                        <View ref={notificationTarget} collapsable={false}><Text style={styles.sectionTitle}>Notificacions</Text></View>
+                        <View ref={notificationTarget} collapsable={false} style={styles.titleRow}>
+                            <Text accessibilityRole="header" style={[styles.sectionTitle, { flexShrink: 1 }]}>Notificacions</Text>
+                            {busy && <ActivityIndicator accessibilityLabel="Desant la preferència" color="#FFFFFF" />}
+                        </View>
 
                         {/* Recordatori de partit */}
                         <View style={styles.selectorRow}>
                             <View style={styles.rowLeft}>
                                 <View style={styles.rowTextGroup}>
-                                    <Text style={styles.rowTitle}>Recordatori de partit</Text>
-                                    <Text style={styles.rowSubtitle}>Avisa abans d'un partit</Text>
+                                    <Text onLayout={event => setEnlargedText(event.nativeEvent.layout.height > 32)} style={styles.rowTitle}>Recordatori de partit</Text>
+                                    <Text style={styles.rowSubtitle}>Temps d’antelació de l’avís</Text>
                                 </View>
                             </View>
                         </View>
                         <PillSelector
                             label="Recordatori de partit"
+                            disabled={!loaded || busy}
+                            stacked={stackControls}
+                            reminderLayout={width >= 390 && fontScale <= 1 ? 'row' : 'pairs'}
                             options={REMINDER_OPTIONS}
                             value={prefs.notifications.matchReminder}
                             onChange={v => updateNotif('matchReminder', v)}
                         />
 
                         {/* Resultats en directe */}
-                        <View style={styles.row}>
+                        <View style={[styles.row, stackControls && styles.rowExpanded]}>
                             <View style={styles.rowLeft}>
                                 <View style={styles.rowTextGroup}>
                                     <Text style={styles.rowTitle}>Resultats en directe</Text>
-                                    <Text style={styles.rowSubtitle}>Gols i resultat final</Text>
+                                    <Text style={styles.rowSubtitle}>Actualitzacions del marcador i resultat final, no immediates</Text>
                                 </View>
                             </View>
                             <Switch
+                                surface="dark"
+                                outlined
                                 accessibilityLabel="Resultats en directe"
                                 disabled={!loaded || busy}
                                 value={prefs.notifications.liveResults}
                                 onValueChange={v => updateNotif('liveResults', v)}
-                                trackColor={{ false: C.border, true: SWITCH_ON }}
-                                thumbColor="white"
-                                ios_backgroundColor={C.border}
+                                trackColor={{ false: EDITORIAL.granaDeep, true: EDITORIAL.onBackground }}
+                                thumbColor={prefs.notifications.liveResults ? EDITORIAL.granaDeep : EDITORIAL.onBackground}
+                                ios_backgroundColor={EDITORIAL.granaDeep}
                             />
                         </View>
 
                         {/* Nous bars a prop */}
-                        <View style={styles.row}>
+                        <View style={[styles.row, stackControls && styles.rowExpanded]}>
                             <View style={styles.rowLeft}>
                                 <View style={styles.rowTextGroup}>
                                     <Text style={styles.rowTitle}>Nous bars a prop</Text>
@@ -285,39 +300,43 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                                 </View>
                             </View>
                             <Switch
+                                surface="dark"
+                                outlined
                                 accessibilityLabel="Nous bars a prop"
                                 disabled={!loaded || busy}
                                 value={prefs.notifications.newBarNearby}
                                 onValueChange={v => updateNotif('newBarNearby', v)}
-                                trackColor={{ false: C.border, true: SWITCH_ON }}
-                                thumbColor="white"
-                                ios_backgroundColor={C.border}
+                                trackColor={{ false: EDITORIAL.granaDeep, true: EDITORIAL.onBackground }}
+                                thumbColor={prefs.notifications.newBarNearby ? EDITORIAL.granaDeep : EDITORIAL.onBackground}
+                                ios_backgroundColor={EDITORIAL.granaDeep}
                             />
                         </View>
 
                         {/* Promocions */}
-                        <View style={[styles.row, styles.rowLast]}>
+                        <View style={[styles.row, styles.rowLast, stackControls && styles.rowExpanded]}>
                             <View style={styles.rowLeft}>
                                 <View style={styles.rowTextGroup}>
                                     <Text style={styles.rowTitle}>Promocions de bars</Text>
-                                    <Text style={styles.rowSubtitle}>Ofertes de bars premium</Text>
+                                    <Text style={styles.rowSubtitle}>Ofertes de bars premium. Encara no disponibles</Text>
                                 </View>
                             </View>
                             <Switch
+                                surface="dark"
+                                outlined
                                 accessibilityLabel="Promocions de bars"
                                 disabled={!loaded || busy}
                                 value={prefs.notifications.barPromotions}
                                 onValueChange={v => updateNotif('barPromotions', v)}
-                                trackColor={{ false: C.border, true: SWITCH_ON }}
-                                thumbColor="white"
-                                ios_backgroundColor={C.border}
+                                trackColor={{ false: EDITORIAL.granaDeep, true: EDITORIAL.onBackground }}
+                                thumbColor={prefs.notifications.barPromotions ? EDITORIAL.granaDeep : EDITORIAL.onBackground}
+                                ios_backgroundColor={EDITORIAL.granaDeep}
                             />
                         </View>
                     </View>
 
                     {/* ═══════════ VISUALITZACIÓ ═══════════ */}
                     <View style={styles.section} onLayout={event => { displayTop.current = event.nativeEvent.layout.y; }}>
-                        <View ref={displayTarget} collapsable={false}><Text style={styles.sectionTitle}>Visualització</Text></View>
+                        <View ref={displayTarget} collapsable={false}><Text accessibilityRole="header" style={styles.sectionTitle}>Visualització</Text></View>
 
                         {/* Categoria per defecte */}
                         <View style={styles.selectorRow}>
@@ -330,6 +349,8 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                         </View>
                         <PillSelector
                             label="Categoria per defecte"
+                            disabled={!loaded || busy}
+                            stacked={stackControls || width < 360}
                             options={CATEGORY_OPTIONS}
                             value={prefs.display.defaultCategory}
                             onChange={v => updateDisplay('defaultCategory', v)}
@@ -380,20 +401,19 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                     </View>
 
                     <View style={[styles.section, styles.accountSection]}>
-                        <Text accessibilityRole="header" style={styles.sectionTitle}>Compte</Text>
-                        {onLogout && <TouchableOpacity accessibilityRole="button" disabled={accountBusy || isDeleting} onPress={onLogout} style={styles.logoutButton}>
-                            <Text style={styles.logoutText}>Tancar sessió</Text>
+                        {onLogout && <TouchableOpacity focusOutlineWidth={3} accessibilityRole="button" disabled={accountBusy || isDeleting} onPress={onLogout} style={styles.logoutButton}>
+                            <Text style={styles.logoutText}>Tanca la sessió</Text>
                         </TouchableOpacity>}
-                        <TouchableOpacity accessibilityRole="button" onPress={handleDeleteAccount} disabled={isDeleting || accountBusy} style={styles.deleteButton}>
-                            <Text style={styles.deleteText}>{isDeleting ? 'Eliminant el compte...' : 'Eliminar el compte'}</Text>
+                        <TouchableOpacity focusOutlineWidth={3} accessibilityRole="button" onPress={handleDeleteAccount} disabled={isDeleting || accountBusy} style={styles.deleteButton}>
+                            <Text style={styles.deleteText}>{isDeleting ? 'Eliminant el compte...' : 'Elimina el compte'}</Text>
                         </TouchableOpacity>
                     </View>
 
                     <View style={styles.footer} testID="profile-footer">
                         <View style={styles.footerLinks}>
-                            <TouchableOpacity accessibilityRole="link" style={styles.footerLink} onPress={goTerms}><Text style={styles.footerText}>Termes del servei</Text></TouchableOpacity>
-                            <TouchableOpacity accessibilityRole="link" style={styles.footerLink} onPress={goPrivacy}><Text style={styles.footerText}>Privacitat</Text></TouchableOpacity>
-                            <TouchableOpacity accessibilityRole="link" style={styles.footerLink} onPress={contactSupport}><Text style={styles.footerText}>Contacte i suport</Text></TouchableOpacity>
+                            <TouchableOpacity focusOutlineWidth={3} accessibilityRole="link" style={styles.footerLink} onPress={goTerms}><Text style={styles.footerText}>Termes del servei</Text></TouchableOpacity>
+                            <TouchableOpacity focusOutlineWidth={3} accessibilityRole="link" style={styles.footerLink} onPress={goPrivacy}><Text style={styles.footerText}>Privacitat</Text></TouchableOpacity>
+                            <TouchableOpacity focusOutlineWidth={3} accessibilityRole="link" style={styles.footerLink} onPress={contactSupport}><Text style={styles.footerText}>Contacte i suport</Text></TouchableOpacity>
                         </View>
                         <Text style={styles.versionText}>troBar {Constants.expoConfig?.version}</Text>
                     </View>

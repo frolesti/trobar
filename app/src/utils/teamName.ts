@@ -1,3 +1,10 @@
+export function teamCrestUri(name: string, provided?: string): string | undefined {
+    const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ');
+    return /^(?:real )?sporting (?:de )?gijon(?: s\.?a\.?d\.?)?$/i.test(key)
+        ? 'https://a.espncdn.com/i/teamlogos/soccer/500/3788.png'
+        : provided;
+}
+
 export function formatTeamNameForDisplay(raw: string | any): string {
     let nameStr = '';
     

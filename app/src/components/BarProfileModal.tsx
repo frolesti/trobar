@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { View, TouchableOpacity, Image, ScrollView, Linking, Animated, useWindowDimensions, Platform, Modal, TextInput, Alert } from 'react-native';
+import { View, Image, ScrollView, Linking, Animated, useWindowDimensions, Platform, Modal, Alert } from 'react-native';
+import TextInput from './AppInput';
+import TouchableOpacity from './AppAction';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Text from './AppText';
 import AppIcon from './AppIcon';
@@ -10,6 +12,9 @@ import { Bar, BarAmenity } from '../models/Bar';
 import { PlaceDetails, isOpenNow } from '../services/placesService';
 import { Match } from '../services/matchService';
 import { Review, BarReviewStats } from '../models/Review';
+import { fetchBlockedReviewers, setReviewerBlocked } from '../services/reviewModerationService';
+import ReviewActions from './ReviewActions';
+import DecisionButton from './DecisionButton';
 import { fetchReviews, addReview, deleteReview, getBarReviewStats, getUserReview } from '../services/reviewService';
 import { updateBarAmenities } from '../services/barService';
 import { AMENITY_OPTIONS, AMENITY_MAP, AMENITY_CATEGORIES, AmenityOption } from '../data/amenities';
@@ -83,10 +88,10 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
     // ── Estat de ressenyes internes ──
     const [loadedReviews, setReviews] = useState<Review[]>([]);
     const [loadedReviewStats, setReviewStats] = useState<BarReviewStats>({ averageRating: 0, totalReviews: 0 });
-    const reviews = isDemo && loadedReviews.length === 0 ? getPremiumDemoReviews(bar)! : loadedReviews;
+    const allReviews = isDemo && loadedReviews.length === 0 ? getPremiumDemoReviews(bar)! : loadedReviews;
     const reviewStats = isDemo ? {
-        totalReviews: reviews.length,
-        averageRating: reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 0,
+        totalReviews: allReviews.length,
+        averageRating: allReviews.length ? allReviews.reduce((sum, review) => sum + review.rating, 0) / allReviews.length : 0,
     } : loadedReviewStats;
     const [myReview, setMyReview] = useState<Review | null>(null);
     const [showReviewForm, setShowReviewForm] = useState(false);
@@ -107,6 +112,35 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
     const loadTarget = `${visible}:${bar?.id}:${isDemo}:${user?.id}`;
     const currentLoadTarget = useRef(loadTarget);
     currentLoadTarget.current = loadTarget;
+    const [blocks, setBlocks] = useState<{ target: string; ids: string[] } | null>(null);
+    const [blocking, setBlocking] = useState(false);
+    const [blockError, setBlockError] = useState('');
+    const [showBlocked, setShowBlocked] = useState(false);
+    const blockLock = useRef(false);
+    const request = useRef(0);
+    const blocked = blocks?.target === loadTarget ? blocks.ids : [];
+    const reviews = isDemo ? allReviews : blocks?.target !== loadTarget ? [] : allReviews.filter(r => !blocked.includes(r.userId));
+
+    async function changeBlock(id: string, value: boolean) {
+        if (blockLock.current || !user || isDemo || user.id === id) return false;
+        blockLock.current = true;
+        setBlocking(true);
+        setBlockError('');
+        try {
+            await setReviewerBlocked(id, value);
+            if (currentLoadTarget.current === loadTarget) {
+                setBlocks({ target: loadTarget, ids: value ? [...blocked, id] : blocked.filter(uid => uid !== id) });
+                setShowBlocked(false);
+            }
+            return true;
+        } catch {
+            if (!value && currentLoadTarget.current === loadTarget) setBlockError('No s’ha pogut desbloquejar. Torna-ho a provar.');
+            return false;
+        } finally {
+            blockLock.current = false;
+            setBlocking(false);
+        }
+    }
     const notifyDemo = () => showAlert({
         tone: 'info',
         message: 'Aquesta opció encara no està disponible en aquest perfil.',
@@ -116,36 +150,42 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
     const loadReviews = useCallback(async () => {
         if (!bar?.id) return;
         const target = loadTarget;
+        const generation = ++request.current;
         setReviewsLoading(true);
         setReviewsError(null);
         try {
-            const [revs, stats, ownReview] = isDemo
+            const [revs, stats, ownReview, ids] = isDemo
                 ? await fetchDemoUserReviews(bar).then(local => {
                     const combined = [...local, ...getPremiumDemoReviews(bar)!];
                     return [combined, {
                         totalReviews: combined.length,
                         averageRating: combined.reduce((sum, review) => sum + review.rating, 0) / combined.length,
-                    }, local.find(review => review.userId === user?.id) ?? null] as const;
+                    }, local.find(review => review.userId === user?.id) ?? null, [] as string[]] as const;
                 })
                 : await Promise.all([
                     fetchReviews(bar.id), getBarReviewStats(bar.id), user ? getUserReview(bar.id, user.id) : null,
+                    user ? fetchBlockedReviewers() : [],
                 ]);
-            if (currentLoadTarget.current !== target) return;
+            if (currentLoadTarget.current !== target || generation !== request.current) return;
+            setBlocks({ target, ids });
             setReviews(ownReview && !revs.some(review => review.id === ownReview.id) ? [ownReview, ...revs] : revs);
             setReviewStats(stats);
             setMyReview(ownReview);
             onReviewStatsChange?.(stats);
         } catch (e) {
             console.info('Error loading reviews:', e);
-            if (currentLoadTarget.current === target) setReviewsError("No s'han pogut carregar les ressenyes de troBar. Torna-ho a provar.");
+            if (currentLoadTarget.current === target && generation === request.current) setReviewsError("No s'han pogut carregar les ressenyes de troBar. Torna-ho a provar.");
         } finally {
-            if (currentLoadTarget.current === target) setReviewsLoading(false);
+            if (currentLoadTarget.current === target && generation === request.current) setReviewsLoading(false);
         }
     }, [bar?.id, user?.id, isDemo, loadTarget, onReviewStatsChange]);
 
     useEffect(() => {
         if (visible && bar) {
             setReviews([]);
+            setBlocks(null);
+            setShowBlocked(false);
+            setBlockError('');
             setReviewStats({ averageRating: 0, totalReviews: 0 });
             setMyReview(null);
             loadReviews();
@@ -296,7 +336,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
     const broadcastSection = (
         <View testID="premium-broadcasts" style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: P.separator }}>
             <Text style={sectionTitleStyle}>Partits que emet</Text>
-            {isZuritoDevelopmentPreview(bar) && <Text style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, marginBottom: 8 }}>Exemples d’emissió · no confirmats pel local</Text>}
+            {isZuritoDevelopmentPreview(bar) && <Text style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: embedded ? 14 : 12, lineHeight: embedded ? 20 : undefined, marginBottom: 8 }}>Exemples d’emissió · no confirmats pel local</Text>}
             {broadcastMatches.length ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, alignItems: 'stretch' }}>
                     {broadcastMatches.map((match, index) => (
@@ -327,7 +367,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                     onPress={onClose}
                     testID="premium-profile-close"
                     accessibilityRole="button"
-                    accessibilityLabel="Tancar les dades del bar"
+                    accessibilityLabel="Tanca les dades del bar"
                     style={{
                         position: 'absolute', top: embedded ? -20 : 8, right: 8, zIndex: 10,
                         width: 44, height: 44,
@@ -363,7 +403,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                 paddingVertical: 3,
                                 flexDirection: 'row', alignItems: 'center',
                             }}>
-                                <Text style={{ fontSize: 11, color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, letterSpacing: 0.5 }}>
+                                <Text style={{ fontSize: embedded ? 14 : 11, lineHeight: embedded ? 20 : undefined, color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, letterSpacing: 0.5 }}>
                                     PREMIUM
                                 </Text>
                             </View>
@@ -375,7 +415,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                     onPress={handleToggleSubscription}
                                     disabled={togglingSubscription}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`${isSubscribed ? 'Deixar de seguir' : 'Seguir'} ${displayName}`}
+                                    accessibilityLabel={`${isSubscribed ? 'Deixa de seguir' : 'Segueix'} ${displayName}`}
                                     accessibilityState={{ busy: togglingSubscription, disabled: togglingSubscription, selected: isSubscribed }}
                                     style={{
                                         flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
@@ -389,10 +429,10 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                     activeOpacity={0.7}
                                 >
                                     <Text style={{
-                                        fontSize: 13, lineHeight: 18, fontFamily: EDITORIAL.fontBold,
+                                        fontSize: embedded ? 14 : 13, lineHeight: embedded ? 20 : 18, fontFamily: EDITORIAL.fontBold,
                                         color: P.text,
                                     }}>
-                                        {togglingSubscription ? 'Desant…' : isSubscribed ? 'Deixar de seguir' : 'Seguir el bar'}
+                                        {togglingSubscription ? 'Desant…' : isSubscribed ? 'Deixa de seguir' : 'Segueix el bar'}
                                     </Text>
                                 </TouchableOpacity>
                             )}
@@ -427,7 +467,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                             )}
                         </View>
 
-                    {isZuritoDevelopmentPreview(bar) && <Text testID="zurito-preview-notice" style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 12, lineHeight: 17 }}>{ZURITO_PREVIEW_NOTICE}</Text>}
+                    {isZuritoDevelopmentPreview(bar) && <Text testID="zurito-preview-notice" style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: embedded ? 14 : 12, lineHeight: embedded ? 20 : 17 }}>{ZURITO_PREVIEW_NOTICE}</Text>}
                     {broadcastSection}
 
                     {/* ── SEPARADOR ── */}
@@ -449,7 +489,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                 onPress={() => Linking.openURL(`tel:${pd.phoneNumber}`)}
                                 style={infoRowStyle}
                                 accessibilityRole="link"
-                                accessibilityLabel={`Trucar al ${pd.phoneNumber}`}
+                                accessibilityLabel={`Truca al ${pd.phoneNumber}`}
                             >
                                 <Text style={infoTextStyle}>{pd.phoneNumber}</Text>
                             </TouchableOpacity>
@@ -461,7 +501,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                 onPress={() => Linking.openURL(pd.websiteUri!)}
                                 style={infoRowStyle}
                                 accessibilityRole="link"
-                                accessibilityLabel={`Obrir el web de ${displayName}`}
+                                accessibilityLabel={`Obre el web de ${displayName}`}
                             >
                                 <Text numberOfLines={1} style={[infoTextStyle, { flex: 1 }]}>
                                     {pd.websiteUri.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
@@ -490,7 +530,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                             }}
                                             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                                             accessibilityRole="button"
-                                            accessibilityLabel="Editar serveis del bar"
+                                            accessibilityLabel="Edita els serveis del bar"
                                         >
                                             <AppIcon name="edit-2" size={16} color={P.accent} />
                                         </TouchableOpacity>
@@ -552,7 +592,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                                 activeOpacity={0.7}
                                             >
                                                 <Text style={{ fontSize: 14, fontFamily: EDITORIAL.fontRegular, fontWeight: '700', color: P.buttonText }}>
-                                                    {savingAmenities ? 'Desant…' : 'Desar'}
+                                                    {savingAmenities ? 'Desant…' : 'Desa'}
                                                 </Text>
                                             </TouchableOpacity>
                                             <TouchableOpacity
@@ -718,14 +758,14 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                             }}
                                             activeOpacity={0.7}
                                             accessibilityRole={isDemo ? 'button' : 'link'}
-                                            accessibilityLabel={`Obrir ${key}`}
+                                            accessibilityLabel={`Obre ${key}`}
                                         >
                                             {config.family === 'mci' ? (
                                                 <AppIcon name={config.icon as any} size={24} color={P.text} />
                                             ) : (
                                                 <AppIcon name={config.icon as any} size={22} color={P.text} />
                                             )}
-                                            <Text style={{ color: P.text, fontSize: 13, fontFamily: EDITORIAL.fontRegular }}>{config.label}</Text>
+                                            <Text style={{ color: P.text, fontSize: embedded ? 14 : 13, lineHeight: embedded ? 20 : undefined, fontFamily: EDITORIAL.fontRegular }}>{config.label}</Text>
                                         </TouchableOpacity>
                                     );
                                 })}
@@ -741,7 +781,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
 
                     <GoogleRatingSection enabled={bar?.showGoogleRating === true} placeDetails={pd} isDemo={isDemo} />
 
-                    {bar && !isDemo && !bar.isTestData && onReportProblem && <BarCommunityVotes
+                    {bar && !isDemo && !bar.isTestData && (user || onReportProblem) && <BarCommunityVotes
                         key={bar.id} barId={bar.id} ownerId={bar.ownerId}
                         readOnly={readOnly}
                         onRequestLogin={() => onRequestLogin ? onRequestLogin() : showAlert({ tone: 'info', message: 'Inicia sessió per votar.' })}
@@ -755,14 +795,14 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                 <TouchableOpacity
                                     onPress={() => setShowReviewForm(true)}
                                     accessibilityRole="button"
-                                    accessibilityLabel="Escriure una ressenya a troBar"
+                                    accessibilityLabel="Escriu una ressenya a troBar"
                                     style={{
                                         flexDirection: 'row', alignItems: 'center',
                                         backgroundColor: P.accent, minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6,
                                         borderRadius: 8,
                                     }}
                                 >
-                                    <Text style={{ fontSize: 14, color: P.buttonText, fontFamily: EDITORIAL.fontBold }}>Escriure</Text>
+                                    <Text style={{ fontSize: 14, color: P.buttonText, fontFamily: EDITORIAL.fontBold }}>Escriu</Text>
                                 </TouchableOpacity>
                             )}
                         </View>
@@ -785,7 +825,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                             <View style={{ marginBottom: 12, gap: 8 }}>
                                 <UserNotice tone="error" message={reviewsError} />
                                 <TouchableOpacity onPress={loadReviews} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
-                                    <Text style={{ color: P.text, fontFamily: EDITORIAL.fontBold, textDecorationLine: 'underline' }}>Reintentar les ressenyes de troBar</Text>
+                                    <Text style={{ color: P.text, fontFamily: EDITORIAL.fontBold, textDecorationLine: 'underline' }}>Torna a carregar les ressenyes de troBar</Text>
                                 </TouchableOpacity>
                             </View>
                         )}
@@ -814,6 +854,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                 {/* Camp de comentari */}
                                 <Text style={{ fontSize: 14, color: P.textMuted, fontFamily: EDITORIAL.fontRegular, marginBottom: 8 }}>Comentari (opcional)</Text>
                                 <TextInput
+                                    surface="dark"
                                     placeholder="Què t'ha semblat aquest bar?"
                                     placeholderTextColor={P.textMuted}
                                     value={newComment}
@@ -835,12 +876,12 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                         onPress={() => { setShowReviewForm(false); setNewComment(''); setNewRating(5); }}
                                         style={{ paddingHorizontal: 16, paddingVertical: 8 }}
                                     >
-                                        <Text style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14 }}>Cancel·lar</Text>
+                                        <Text style={{ color: P.textMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14 }}>Cancel·la</Text>
                                     </TouchableOpacity>
                                     <TouchableOpacity
                                         onPress={handleSubmitReview}
                                         accessibilityRole="button"
-                                        accessibilityLabel={isDemo ? 'Desar la ressenya en aquest dispositiu' : 'Publicar la ressenya a troBar'}
+                                        accessibilityLabel={isDemo ? 'Desa la ressenya en aquest dispositiu' : 'Publica la ressenya a troBar'}
                                         accessibilityState={{ busy: submittingReview }}
                                         disabled={submittingReview || newRating === 0}
                                         style={{
@@ -850,7 +891,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                         }}
                                     >
                                         <Text style={{ color: P.buttonText, fontWeight: 'bold', fontFamily: EDITORIAL.fontRegular, fontSize: 14 }}>
-                                            {submittingReview ? 'Enviant...' : isDemo ? 'Desar' : 'Publicar'}
+                                            {submittingReview ? 'Enviant...' : isDemo ? 'Desa' : 'Publica'}
                                         </Text>
                                     </TouchableOpacity>
                                 </View>
@@ -858,6 +899,12 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                         )}
 
                         {/* Llista de ressenyes */}
+                        {user && !isDemo && blocked.length > 0 && <View style={{ gap: 8, marginBottom: 12 }}>
+                            <DecisionButton label={showBlocked ? 'Tanca la llista' : `Autors bloquejats (${blocked.length})`} onPress={() => setShowBlocked(!showBlocked)} />
+                            {showBlocked && blocked.map(id => <DecisionButton key={id} disabled={blocking || reviewsLoading}
+                                label={`Desbloqueja: ${allReviews.find(r => r.userId === id)?.userName || id}`} onPress={() => changeBlock(id, false)} />)}
+                            {!!blockError && <Text accessibilityRole="alert" style={{ color: P.text }}>{blockError}</Text>}
+                        </View>}
                         {reviews.length > 0 ? (
                             <View style={{ gap: 12 }}>
                                 {reviews.map(review => (
@@ -879,11 +926,11 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                                 <Text style={{ fontSize: 14, fontWeight: '600', color: P.text, fontFamily: EDITORIAL.fontRegular }}>
                                                     {review.userName}
                                                 </Text>
-                                                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 2 }}>
                                                     {[1, 2, 3, 4, 5].map(s => (
                                                         <AppIcon key={s} name="star-filled" size={12} color={s <= review.rating ? EDITORIAL.matchday : P.separator} style={{ marginRight: 1 }} />
                                                     ))}
-                                                    <Text style={{ fontSize: 12, color: P.textMuted, fontFamily: EDITORIAL.fontRegular, marginLeft: 6 }}>
+                                                    <Text style={{ fontSize: embedded ? 14 : 12, lineHeight: embedded ? 20 : undefined, color: P.textMuted, fontFamily: EDITORIAL.fontRegular, marginLeft: 6 }}>
                                                         {review.createdAt.toLocaleDateString('ca-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
                                                     </Text>
                                                 </View>
@@ -894,7 +941,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                                     onPress={() => handleDeleteReview(review.id)}
                                                     style={{ padding: 6 }}
                                                     accessibilityRole="button"
-                                                    accessibilityLabel="Eliminar la meva ressenya"
+                                                    accessibilityLabel="Elimina la meva ressenya"
                                                 >
                                                     <AppIcon name="trash-2" size={14} color={P.textMuted} />
                                                 </TouchableOpacity>
@@ -905,13 +952,16 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                                 {review.comment}
                                             </Text>
                                         ) : null}
+                                        {bar && user && !isDemo && review.userId !== user.id && <ReviewActions
+                                            key={`${loadTarget}:${review.id}`} review={review} barId={bar.id}
+                                            disabled={blocking || reviewsLoading} onBlock={() => changeBlock(review.userId, true)} />}
                                     </View>
                                 ))}
                             </View>
                         ) : !reviewsLoading && !reviewsError ? (
                             <View>
                                 <Text style={{ fontSize: 14, color: P.textMuted, fontFamily: EDITORIAL.fontRegular, lineHeight: 20 }}>
-                                    Encara no hi ha ressenyes. Sigues el primer a opinar!
+                                    {allReviews.length ? 'No hi ha ressenyes visibles.' : 'Encara no hi ha ressenyes.'}
                                 </Text>
                             </View>
                         ) : null}

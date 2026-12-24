@@ -86,11 +86,14 @@ test('map repeat-search visibility uses both saved and discovered coordinates, i
     const previous = { latitude: 41, longitude: 2, latitudeDelta: 0.01, longitudeDelta: 0.01 };
     const current = { ...previous, latitude: 42 };
     const context = {
-        shouldRepeatMapSearch, searchedRegions: [previous], scanRegion: current,
+        shouldRepeatMapSearch, searchedRegions: [previous], scanRegion: current, scanAreaAllowed: true,
         tutorialKind: null, matchIdFromNav: null, bars: [], scannedBars: [],
     };
     const evaluate = () => vm.runInNewContext(implementation('canRepeatScan'), context);
     assert(evaluate());
+    context.scanAreaAllowed = false;
+    assert(!evaluate(), 'never offer another search outside the supported viewport');
+    context.scanAreaAllowed = true;
     context.scannedBars = [{ lat: 42, lon: 2 }];
     assert(evaluate(), 'discovered pins cannot hide the action for unsearched space');
     context.scannedBars = [{ lat: 41, lon: 2 }];
@@ -159,7 +162,7 @@ test('selecting either venue pans to the popup anchor without zooming at any vie
     }
 });
 
-test('popup and arrow stay bounded above or below the actual pin on narrow and short screens', () => {
+test('popup and arrow keep a 16px clearance from the pin and remain bounded on narrow screens', () => {
     for (const width of [320, 390, 430]) for (const height of [568, 667, 844]) {
         for (const x of [0, width / 2, width]) for (const y of [-20, 180, height - 124, height + 20]) {
             for (const contentHeight of [70, 220, 650, 900]) {
@@ -176,16 +179,16 @@ test('popup and arrow stay bounded above or below the actual pin on narrow and s
     assert.equal(mapBubbleLayout({ x: 195, y: 170 }, 844, 390, 108, 112, 300).placement, 'below');
     const above = mapBubbleLayout({ x: 195, y: 720 }, 844, 390, 108, 112, 300);
     assert.equal(above.placement, 'above');
-    assert.equal(above.top + 300, 720 - 64 - 12);
+    assert.equal(above.top + 300, 720 - 64 - 25);
     assert.equal(above.triangleLeft + 9, 195, 'the arrow follows the pin, not the viewport center');
 });
 
-test('popup tip stays only 3px above the selected marker frame at every supported zoom', () => {
+test('popup arrow keeps 16px clearance from the selected marker at every supported zoom', () => {
     for (const zoom of [3, 11, 14, 15, 18]) {
         for (const discovered of [true, false]) {
             const markerHeight = discovered ? Math.max(44, mapMarkerSize(zoom, true)) : mapMarkerSize(zoom, true);
             const layout = mapBubbleLayout({ x: 195, y: 720 }, 844, 390, 108, 112, 220, markerHeight);
-            assert.equal(720 - markerHeight - (layout.triangleTop + 9), 3);
+            assert.equal(720 - markerHeight - (layout.triangleTop + 9), 16);
         }
     }
 });
@@ -193,6 +196,7 @@ test('popup tip stays only 3px above the selected marker frame at every supporte
 function selectionHarness() {
     const state = {
         selectedBar: null, selectedDiscoveredBar: null, selectedLocation: null, isReporting: false,
+        hiddenBarsRef: { current: [] },
         preSelectionRegionRef: { current: null }, lastRegionRef: { current: { latitude: 41.4, longitude: 2.1, latitudeDelta: 0.1, longitudeDelta: 0.06 } },
         preSelectionCameraRef: { current: null }, selectionCameraRequestRef: { current: 0 },
         anchorRequestRef: { current: 0 }, lastMarkerPressRef: { current: 0 }, searchRequestRef: { current: 0 },

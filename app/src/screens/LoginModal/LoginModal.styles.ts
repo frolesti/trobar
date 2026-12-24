@@ -27,19 +27,20 @@ export default StyleSheet.create({
     },
     topBar: {
         flexDirection: 'row',
+        flexWrap: 'wrap-reverse',
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
         marginBottom: 16,
     },
-    brand: { alignItems: 'center' },
+    brand: { alignItems: 'center', width: '100%' },
     closeButton: {
         flexDirection: 'row',
         alignItems: 'center',
         paddingVertical: 8,
         paddingHorizontal: 4,
     },
-    topCloseButton: { position: 'absolute', right: 0, top: 0 },
+    topCloseButton: { alignSelf: 'flex-start', marginLeft: 'auto' },
     closeText: {
         fontSize: 14,
         color: INK_MUTED,
@@ -56,8 +57,15 @@ export default StyleSheet.create({
         height: 116,
         tintColor: BRAND_CREAM,
     },
+    circularLogo: {
+        width: 88,
+        height: 88,
+        borderRadius: 44,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.25)',
+    },
     eyebrow: {
-        fontSize: 12,
+        fontSize: 14,
         color: GRANA,
         fontFamily: EDITORIAL.fontBold,
         letterSpacing: 0,
@@ -77,6 +85,11 @@ export default StyleSheet.create({
         height: 60,
         marginTop: -6,
         tintColor: BRAND_CREAM,
+    },
+    circularWordmark: {
+        width: 110,
+        height: 59,
+        marginTop: -25,
     },
     subtitle: {
         alignSelf: 'stretch',
@@ -111,6 +124,8 @@ export default StyleSheet.create({
         marginRight: 12,
     },
     buttonText: {
+        flexShrink: 1,
+        textAlign: 'center',
         fontSize: 17,
         lineHeight: 24,
         fontFamily: EDITORIAL.fontRegular,
@@ -132,6 +147,8 @@ export default StyleSheet.create({
     darkButton: { backgroundColor: INK, borderColor: INK },
     primaryButton: { backgroundColor: GRANA, borderColor: GRANA },
     primaryButtonText: {
+        flexShrink: 1,
+        textAlign: 'center',
         color: EDITORIAL.background,
         fontSize: 16,
         fontFamily: EDITORIAL.fontBold,
@@ -149,7 +166,7 @@ export default StyleSheet.create({
     },
     dividerText: {
         marginHorizontal: 14,
-        fontSize: 12,
+        fontSize: 14,
         color: INK_MUTED,
         fontFamily: EDITORIAL.fontBold,
         textTransform: 'uppercase',
@@ -200,7 +217,7 @@ export default StyleSheet.create({
     input: {
         width: '100%',
         borderWidth: 1,
-        borderColor: HAIRLINE,
+        borderColor: EDITORIAL.inkMuted,
         borderRadius: 8,
         paddingVertical: 14,
         paddingHorizontal: 14,
@@ -211,6 +228,8 @@ export default StyleSheet.create({
         fontFamily: EDITORIAL.fontRegular,
     },
     inlineLink: {
+        minHeight: 44,
+        justifyContent: 'center',
         marginTop: 14,
         padding: 6,
     },
@@ -237,14 +256,14 @@ export default StyleSheet.create({
         maxWidth: 440,
     },
     disclaimer: {
-        fontSize: 12,
+        fontSize: 14,
         color: INK_MUTED,
         textAlign: 'center',
-        lineHeight: 18,
+        lineHeight: 20,
         fontFamily: EDITORIAL.fontRegular,
     },
     linkText: {
-        fontSize: 12,
+        fontSize: 14,
         color: GRANA,
         fontFamily: EDITORIAL.fontBold,
         textDecorationLine: 'underline',

@@ -55,6 +55,9 @@ function profileHarness() {
             clearTimeout: id => timers.delete(id),
             require(name) {
                 if (name === 'react') return hooks;
+                if (name.endsWith('/mascot-head-cream.png')) return 'mascot-head';
+                if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
+                if (name.endsWith('AppInput')) return { __esModule: true, default: 'TextInput' };
                 if (name === 'react-native') return native;
                 if (name === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
                 if (name === '@react-navigation/native') return { useNavigation: () => navigation, useIsFocused: () => true, usePreventRemove: (enabled, callback) => { removeGuard = { enabled, callback }; } };
@@ -92,7 +95,7 @@ function profileHarness() {
     return {
         render, writes, actions,
         field: label => find(node => node.type === 'TextInput' && node.props.accessibilityLabel === label),
-        retry: () => find(node => node.props.accessibilityLabel === 'Reintentar desar el perfil'),
+        retry: () => find(node => node.props.accessibilityLabel === 'Torna a desar el perfil'),
         find, text: () => text(render()),
         rejectSave: value => { rejectSave = value; },
         pauseSaves: () => { let release; pendingWrite = new Promise(resolve => { release = resolve; }); return () => { pendingWrite = null; release(); }; },
@@ -103,6 +106,14 @@ function profileHarness() {
         background: async () => { appStateHandler('background'); for (let turn = 0; turn < 20; turn++) { await Promise.resolve(); render(); } },
     };
 }
+
+test('the decorative brand head stays separate from the editable profile photo', () => {
+    const profile = profileHarness();
+    profile.updateAvatar();
+    assert(profile.find(node => node.type === 'Image' && node.props.source === 'mascot-head' && node.props.accessible === false));
+    assert(profile.find(node => node.type === 'Image' && node.props.source?.uri === 'https://example.test/avatar.png'));
+    assert(profile.find(node => node.props.accessibilityLabel === 'Canvia la foto de perfil' && node.props.onPress));
+});
 
 test('profile embeds preferences and autosaves trimmed fields without a save button or modal', async () => {
     const profile = profileHarness();
@@ -180,7 +191,7 @@ test('inline settings have no sliding container, notification demo or invented v
     assert.doesNotMatch(source, /<Modal|<ScrollView|Animated\.|Provar notificació|v1\.3\.0|@frolesti/);
     assert.match(source, /Constants\.expoConfig\?\.version/);
     assert.match(source, /styles\.logoutButton/);
-    assert.match(source, /Eliminar el compte/);
+    assert.match(source, /Elimina el compte/);
     assert.doesNotMatch(source, /Aplicació de mapes|chooseMapApp|Legal i suport/);
     assert.match(source, /@react-native-community\/slider/);
     assert.match(source, /onSlidingComplete=/);
@@ -198,9 +209,10 @@ test('inline settings have no sliding container, notification demo or invented v
     assert.match(legal, /doc === TERMS/);
     assert.match(legal, /<IconCredits/);
     const styles = fs.readFileSync(path.join(__dirname, '../app/src/screens/Profile/SettingsModal.styles.ts'), 'utf8');
-    assert.match(styles, /logoutButton: \{[^}]*alignSelf: 'center'/);
+    assert.match(styles, /logoutButton: \{[^}]*alignSelf: 'stretch'/);
+    assert.doesNotMatch(source, />Compte<\/Text>|testLocalNotification/);
     assert.match(styles, /footer: \{ marginTop: 8, paddingTop: 8/);
-    assert(source.indexOf('Eliminar el compte</Text>') < source.indexOf('testID="profile-footer"'));
+    assert(source.indexOf('Elimina el compte</Text>') < source.indexOf('testID="profile-footer"'));
     assert.match(source, /navigation\.navigate\('Contact'\)/);
     assert.doesNotMatch(source, /mailto:/);
 });

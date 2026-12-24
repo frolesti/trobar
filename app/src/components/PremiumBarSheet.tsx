@@ -50,9 +50,10 @@ export default function PremiumBarSheet({
     const dragging = useRef(false);
     const [presenting, setPresenting] = useState(false);
     const [reduceMotion, setReduceMotion] = useState(false);
-    const expandedTop = Math.max(insets.top + 8, screenHeight * 0.06);
+    const expandedTop = Math.max(insets.top + 16, screenHeight * 0.06);
     const travel = Math.max(1, collapsedTop - expandedTop);
-    const expandedWidth = Math.min(screenWidth, 700);
+    const expandedWidth = Math.max(0, Math.min(screenWidth - insets.left - insets.right - 32, 700));
+    const expandedLeft = insets.left + (screenWidth - insets.left - insets.right - expandedWidth) / 2;
     const settle = (next: boolean, notify = true) => {
         dragging.current = false;
         desired.current = next;
@@ -102,12 +103,12 @@ export default function PremiumBarSheet({
                     borderLeftWidth: 9, borderRightWidth: 9,
                     borderTopWidth: triangleBelow ? 0 : 9, borderBottomWidth: triangleBelow ? 9 : 0,
                     borderLeftColor: 'transparent', borderRightColor: 'transparent',
-                    borderTopColor: EDITORIAL.background, borderBottomColor: EDITORIAL.background,
+                    borderTopColor: EDITORIAL.brandCream, borderBottomColor: EDITORIAL.brandCream,
                 }} />
             )}
             {presenting && (
                 <Animated.View style={[StyleSheet.absoluteFill, { opacity: progress, backgroundColor: 'rgba(0,0,0,0.5)' }]}>
-                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Plegar el perfil del bar" onPress={() => settle(false)} style={StyleSheet.absoluteFill} />
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Plega el perfil del bar" onPress={() => settle(false)} style={StyleSheet.absoluteFill} />
                 </Animated.View>
             )}
             <Animated.View
@@ -122,11 +123,11 @@ export default function PremiumBarSheet({
                     position: 'absolute',
                     opacity: layoutReady || presenting ? 1 : 0,
                     top: progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedTop, expandedTop] }),
-                    left: progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedLeft, (screenWidth - expandedWidth) / 2] }),
+                    left: progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedLeft, expandedLeft] }),
                     width: progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedWidth, expandedWidth] }),
-                    height: presenting ? progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedHeight, screenHeight - expandedTop] }) : undefined,
+                    height: presenting ? progress.interpolate({ inputRange: [0, 1], outputRange: [collapsedHeight, screenHeight - expandedTop - insets.bottom - 16] }) : undefined,
                     maxHeight: presenting ? undefined : maxCollapsedHeight,
-                    backgroundColor: EDITORIAL.background, borderWidth: 2, borderColor: expandable ? EDITORIAL.matchday : EDITORIAL.borderOnBackground,
+                    backgroundColor: presenting ? EDITORIAL.background : EDITORIAL.brandCream, borderWidth: 2, borderColor: presenting && expandable ? EDITORIAL.matchday : EDITORIAL.granaDeep,
                     borderRadius: 12, overflow: 'hidden',
                     ...Platform.select({
                         web: { boxShadow: '0 10px 36px rgba(35,0,15,0.3)' },
@@ -137,6 +138,7 @@ export default function PremiumBarSheet({
             >
                 {expandable ? <View ref={tutorialProfileRef} collapsable={false}><PremiumProfileSlider
                     name={name}
+                    light={!presenting}
                     onOpen={() => settle(true)}
                     onCollapse={() => settle(false)}
                     onDragStart={() => {
@@ -161,8 +163,8 @@ export default function PremiumBarSheet({
                     importantForAccessibility={presenting ? 'no-hide-descendants' : 'auto'}
                     style={{
                         position: presenting ? 'absolute' : 'relative', top: presenting ? 28 : undefined,
-                        left: presenting ? 12 : undefined, right: presenting ? 12 : undefined,
-                        marginHorizontal: presenting ? 0 : 12, paddingBottom: 12,
+                        left: presenting ? 16 : undefined, right: presenting ? 16 : undefined,
+                        marginHorizontal: presenting ? 0 : 16, paddingBottom: 16,
                         flexShrink: 1,
                         opacity: progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }),
                     }}
@@ -179,7 +181,7 @@ export default function PremiumBarSheet({
                         accessibilityElementsHidden={!expanded}
                         importantForAccessibility={expanded ? 'auto' : 'no-hide-descendants'}
                         style={{
-                            position: 'absolute', top: 28, bottom: 0, left: 0, right: 0,
+                            position: 'absolute', top: 28, bottom: 16, left: 0, right: 0,
                             opacity: progress.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 0, 1] }),
                         }}
                     >

@@ -31,7 +31,7 @@ const guides: Record<Kind, Step[]> = {
         { screen: 'Map', target: 'map-directions', optional: true, title: 'De la fitxa al bar', body: 'Com arribar-hi obre l’app de mapes amb l’adreça del local. A la fitxa també pots consultar els horaris disponibles i les valoracions de la comunitat.' },
         { screen: 'Map', target: 'map-premium', optional: true, title: 'Més informació del local', body: 'Obre el perfil Premium per veure els serveis, les fotos i els partits anunciats. Si el local ofereix reserves en línia, l’enllaç et porta al seu sistema de reserves.' },
         { screen: 'Map', target: 'map-matches', optional: true, title: 'On fan aquest partit?', body: 'Toca un partit de la capçalera per filtrar els locals que el tenen anunciat. Canvia de partit per consultar-ne les emissions; no tots els locals emeten tots els partits.' },
-        { screen: 'Map', target: 'map-discovery', title: 'Falta el bar que coneixes?', body: 'El botó «Cercar bars» busca altres locals a la zona visible. Aquests pins encara no estan confirmats a troBar: trobar un local no vol dir que hi emetin futbol.' },
+        { screen: 'Map', target: 'map-discovery', title: 'Falta el bar que coneixes?', body: 'El botó «Cerca bars» busca altres locals a la zona visible. Aquests pins encara no estan confirmats a troBar: trobar un local no vol dir que hi emetin futbol.' },
         { screen: 'Map', target: 'map-report', title: 'Ajuda a completar el mapa', body: 'Toca un pin sense confirmar. Si saps que s’hi veuen partits, prem «Sí, avisa tothom!» per afegir-lo a troBar. Si no n’estàs segur, no el confirmis. Això no el converteix en un local verificat pel propietari ni li activa Premium.' },
         { screen: 'Map', target: 'map-account', guestOnly: true, title: 'Amb compte, hi guanyes més', body: 'El mapa i la cerca ja són teus sense registrar-te. Amb un compte gratuït pots consultar el calendari de Partits, escriure ressenyes als perfils que en tenen, seguir bars Premium i triar els avisos que vols rebre.' },
     ],
@@ -46,7 +46,7 @@ const guides: Record<Kind, Step[]> = {
     owner: [
         { screen: 'BarDashboard', target: 'owner-edit', title: 'Presenta el teu bar', body: 'Edita la descripció, els serveis i la informació del local. Revisa com queda el perfil abans de compartir-lo.' },
         { screen: 'BarDashboard', target: 'owner-matches', title: 'Anuncia els partits', body: 'Tria els partits que emets perquè els culers et trobin quan cerquin on veure’ls. Desa els canvis del perfil per publicar-los.' },
-        { screen: 'BarDashboard', target: 'owner-reservations', title: 'Reserves i aforament', body: 'Amb Premium pots afegir l’enllaç de reserves. A Partits que emets, marca com a complet cada partit quan no quedin places.' },
+        { screen: 'BarDashboard', target: 'owner-reservations', optional: true, title: 'Reserves i aforament', body: 'Afegeix l’enllaç de reserves. A Partits que emets, marca com a complet cada partit quan no quedin places.' },
         { screen: 'BarDashboard', target: 'owner-settings', title: 'Gestiona el teu compte', body: 'A Configuració trobaràs els avisos i la gestió del pla del teu local.' },
     ],
 };
@@ -269,7 +269,7 @@ export function TutorialProvider({ children, navigation, route }: {
             {active && step && !rect && <View style={[StyleSheet.absoluteFill, styles.loading]} accessibilityViewIsModal>
                 <ActivityIndicator accessibilityLabel="Preparant el pas de la guia" color={EDITORIAL.matchday} />
                 <Text accessibilityLiveRegion="polite" style={styles.body}>Preparant el pas…</Text>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Saltar la guia" disabled={busy} style={styles.button} onPress={() => { void finish(); }}><Text style={styles.skipText}>Omet</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Omet la guia" disabled={busy} style={styles.button} onPress={() => { void finish(); }}><Text style={styles.skipText}>Omet</Text></TouchableOpacity>
             </View>}
             {active && step && rect && <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={() => { void finish(); }}>
                 <View testID="tutorial-mask" pointerEvents="none" style={{ position: 'absolute',
@@ -286,7 +286,7 @@ export function TutorialProvider({ children, navigation, route }: {
                     <ScrollView keyboardShouldPersistTaps="handled">
                         <View style={styles.topRow}>
                             <Text style={styles.counter}>{active.index + 1} de {active.steps.length}</Text>
-                            {active.index < active.steps.length - 1 && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Saltar la guia" disabled={busy} style={styles.skipButton} onPress={() => { void finish(); }}><Text style={styles.skipText}>Omet</Text></TouchableOpacity>}
+                            {active.index < active.steps.length - 1 && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Omet la guia" disabled={busy} style={styles.skipButton} onPress={() => { void finish(); }}><Text style={styles.skipText}>Omet</Text></TouchableOpacity>}
                         </View>
                         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>{step.title}</Text>
                         <Text style={styles.body}>{step.body}</Text>
@@ -294,8 +294,8 @@ export function TutorialProvider({ children, navigation, route }: {
                             <TouchableOpacity accessibilityRole="button" disabled={busy} accessibilityState={{ busy }} style={[styles.button, styles.primary]} onPress={() => {
                                 if (active.index === active.steps.length - 1) void finish();
                                 else { setRect(null); setActive({ ...active, index: active.index + 1 }); }
-                            }}><Text style={styles.primaryText}>{busy ? 'Desant…' : active.index === active.steps.length - 1 ? active.kind === 'basic' ? 'Explorar el mapa' : 'Acabar la guia' : 'Següent'}</Text></TouchableOpacity>
-                            {step.guestOnly && <TouchableOpacity accessibilityRole="button" disabled={busy} style={styles.secondary} onPress={() => { void finish(true); }}><Text style={styles.link}>Crear un compte gratuït</Text></TouchableOpacity>}
+                            }}><Text style={styles.primaryText}>{busy ? 'Desant…' : active.index === active.steps.length - 1 ? active.kind === 'basic' ? 'Explora el mapa' : 'Acaba la guia' : 'Següent'}</Text></TouchableOpacity>
+                            {step.guestOnly && <TouchableOpacity accessibilityRole="button" disabled={busy} style={styles.secondary} onPress={() => { void finish(true); }}><Text style={styles.link}>Crea un compte gratuït</Text></TouchableOpacity>}
                             {active.index > 0 && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Pas anterior" disabled={busy} style={styles.button} onPress={() => { setRect(null); setActive({ ...active, index: active.index - 1 }); }}><Text style={styles.backText}>Enrere</Text></TouchableOpacity>}
                         </View>
                     </ScrollView>
@@ -311,9 +311,9 @@ const styles = StyleSheet.create({
     spotlight: { position: 'absolute', borderWidth: 2, borderColor: EDITORIAL.matchday, borderRadius: 12 },
     card: { position: 'absolute', backgroundColor: EDITORIAL.granaDeep, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: EDITORIAL.borderOnBackground },
     topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, minHeight: 44 },
-    counter: { color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 13 },
+    counter: { color: EDITORIAL.matchday, fontFamily: EDITORIAL.fontBold, fontSize: 14 },
     skipButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-    skipText: { color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 13 },
+    skipText: { color: EDITORIAL.onBackgroundMuted, fontFamily: EDITORIAL.fontRegular, fontSize: 14 },
     title: { color: EDITORIAL.onBackground, fontFamily: EDITORIAL.fontBold, fontSize: 22, lineHeight: 28, marginBottom: 10 },
     body: { color: EDITORIAL.onBackgroundMuted, fontSize: 16, lineHeight: 23, marginBottom: 16 },
     actions: { gap: 8 },

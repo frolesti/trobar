@@ -5,6 +5,126 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
+test('header uses the mascot head and preserves its accessible navigation', () => {
+  const module = { exports: {} };
+  const jsx = (type, props) => ({ type, props });
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../web-app/components/Header.tsx'), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, { module, exports: module.exports,
+    require(name) {
+      if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
+      if (name === 'react') return { useState: initial => [initial, () => {}], useEffect() {} };
+      if (name === 'next/link') return { default: 'a' };
+      if (name === './Wordmark') return { __esModule: true, default: 'Wordmark' };
+      throw new Error(name);
+    },
+  });
+  const header = module.exports.default();
+  assert.equal(header.props.style.background, 'var(--brand-grana)');
+  const [brand, burger, navigation] = header.props.children;
+  assert.equal(brand.props['aria-label'], 'troBar — inici');
+  const [head, wordmark] = brand.props.children;
+  assert.equal(head.props.src, '/assets/logos/mascot-head-cream.svg');
+  assert.equal(head.props.alt, '');
+  assert.equal(wordmark.type, 'Wordmark');
+  assert.equal(wordmark.props.variant, 'cream');
+  assert.equal(wordmark.props.circular, true);
+  assert.equal(burger.props['aria-controls'], navigation.props.id);
+  const svg = fs.readFileSync(path.resolve(__dirname, '..', 'assets', 'web', 'logos', 'brand-lockup-cream.svg'), 'utf8');
+  assert.match(svg, /Monofett/);
+  assert.match(svg, /<image\b/);
+  assert.match(svg, /<path\b/);
+  assert.doesNotMatch(svg, /<text\b|font-family|Oi-Regular/);
+});
+
+test('complete brand follows the scroll, adapts to its surface and returns to the header', () => {
+  const module = { exports: {} };
+  const jsx = (type, props) => ({ type, props });
+  let footerTop = 1000;
+  let reducedMotion = false;
+  let backgroundColor = 'rgb(244, 230, 204)';
+  let scheduled;
+  const listeners = {};
+  const created = [];
+  const makeElement = () => ({
+    dataset: {}, style: {}, children: [], setAttribute() {}, append(...children) { this.children.push(...children); }, remove() {},
+  });
+  const head = {
+    getBoundingClientRect: () => ({ left: 41, top: 10, bottom: 46, width: 36, height: 36 }),
+  };
+  const wordmark = {
+    getBoundingClientRect: () => ({ left: 16, top: 31, width: 86, height: 46 }),
+  };
+  const brand = {
+    dataset: {}, getBoundingClientRect: () => ({ left: 16, top: 10, width: 86, height: 67 }),
+    querySelector: () => wordmark,
+  };
+  const footerBrand = {
+    dataset: {}, getBoundingClientRect: () => ({ left: 54, top: footerTop, width: 120 }),
+  };
+  const surface = { parentElement: null };
+  const window = {
+    innerHeight: 800, scrollY: 0,
+    addEventListener: (event, callback) => { listeners[event] = callback; },
+    removeEventListener() {},
+    matchMedia: () => ({ get matches() { return reducedMotion; }, addEventListener() {}, removeEventListener() {} }),
+    getComputedStyle: () => ({ backgroundColor }),
+  };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../web-app/components/Header.tsx'), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, {
+    module, exports: module.exports, window,
+    requestAnimationFrame: callback => { scheduled = callback; return 1; },
+    cancelAnimationFrame() {},
+    document: {
+      querySelector: selector => ({
+        '.site-header-brand': brand, '.site-header-head': head, '.footer-brand-lockup': footerBrand,
+      })[selector],
+      createElement: () => { const element = makeElement(); created.push(element); return element; },
+      elementFromPoint: () => ({ closest: () => surface }),
+      body: { appendChild() {} },
+    },
+    require: name => {
+      if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
+      if (name === 'react') return { useState: initial => [initial, () => {}], useEffect: effect => effect() };
+      if (name === 'next/link') return { default: 'a' };
+      if (name === './Wordmark') return { default: 'Wordmark' };
+      throw new Error(name);
+    },
+  });
+  module.exports.default();
+  const [traveller, travellingHead, travellingWordmark] = created;
+  assert.deepEqual(traveller.children, [travellingHead, travellingWordmark]);
+  assert.equal(brand.dataset.footerVisible, 'false');
+  assert.equal(traveller.hidden, true);
+  footerTop = 680;
+  listeners.scroll(); scheduled();
+  assert.equal(brand.dataset.footerVisible, 'true');
+  assert.equal(footerBrand.dataset.inTransit, 'true');
+  assert.equal(traveller.hidden, false);
+  assert.match(traveller.style.transform, /translate3d/);
+  assert.equal(travellingHead.style.width, '36px');
+  assert.equal(travellingWordmark.style.width, '86px');
+  assert.equal(travellingWordmark.style.marginTop, '-15px');
+  assert.equal(traveller.dataset.lightSurface, 'true');
+  backgroundColor = 'rgb(122, 0, 51)';
+  listeners.scroll(); scheduled();
+  assert.equal(traveller.dataset.lightSurface, 'false');
+  footerTop = 500;
+  listeners.scroll(); scheduled();
+  assert.equal(footerBrand.dataset.inTransit, 'false');
+  assert.equal(traveller.hidden, true);
+  footerTop = 1000;
+  listeners.scroll(); scheduled();
+  assert.equal(brand.dataset.footerVisible, 'false');
+  footerTop = 680;
+  reducedMotion = true;
+  listeners.scroll(); scheduled();
+  assert.equal(brand.dataset.footerVisible, 'false');
+  assert.equal(footerBrand.dataset.inTransit, 'false');
+  assert.equal(traveller.hidden, true);
+});
+
 function footerHarness() {
   let state = null;
   const module = { exports: {} };
@@ -87,12 +207,15 @@ test('official favicon variants are concrete deployable images with the advertis
     }
   }
   const document = fs.readFileSync(require.resolve('../web-app/pages/_document.tsx'), 'utf8');
-  assert.match(document, /href="\/favicon\.ico\?v=mascot-ball-2"/);
-  assert.match(document, /sizes="32x32" href="\/assets\/logos\/favicon-32\.png\?v=mascot-ball-2"/);
-  assert.match(document, /sizes="180x180" href="\/assets\/logos\/apple-touch-icon\.png\?v=mascot-ball-2"/);
+  assert.match(document, /href="\/favicon\.ico\?v=mascot-head-1"/);
+  assert.match(document, /sizes="32x32" href="\/assets\/logos\/favicon-32\.png\?v=mascot-head-1"/);
+  assert.match(document, /sizes="180x180" href="\/assets\/logos\/apple-touch-icon\.png\?v=mascot-head-1"/);
+  const { expo } = require('../app.json');
+  assert.deepEqual(fs.readFileSync(path.resolve(__dirname, '..', expo.web.favicon)),
+    fs.readFileSync(path.join(publicDir, 'assets', 'logos', 'favicon-32.png')));
 });
 
-test('download badges never link to generic stores and explain when the app is not published', () => {
+test('download badges describe TestFlight invitations without linking to generic stores', () => {
   const render = env => {
     const module = { exports: {} };
     const jsx = (type, props) => ({ type, props });
@@ -106,14 +229,14 @@ test('download badges never link to generic stores and explain when the app is n
     });
     return JSON.stringify(module.exports.default({ center: true }));
   };
-  assert.match(render({}), /encara no està publicada/);
-  assert.doesNotMatch(render({}), /"href"/);
+  assert.match(render({}), /beta a l’iPhone amb invitació/);
+  assert.match(render({}), /\\?"href\\?":\\?"\/#descarrega/);
   const appStore = 'https://apps.apple.com/app/id0000000000';
   const googlePlay = 'https://play.google.com/store/apps/details?id=example.test.trobar';
   const configured = render({ NEXT_PUBLIC_APP_STORE_URL: appStore, NEXT_PUBLIC_GOOGLE_PLAY_URL: googlePlay });
   assert.ok(configured.includes(appStore));
   assert.ok(configured.includes(googlePlay));
-  assert.doesNotMatch(configured, /encara no està publicada/);
+  assert.doesNotMatch(configured, /beta a l’iPhone amb invitació/);
 });
 
 test('registration hides the marketing hero on confirmation and keeps it for editable steps', () => {

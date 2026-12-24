@@ -10,11 +10,12 @@ type Props = {
     onDrag?: (dy: number) => void;
     onDragEnd?: (dy: number, vy: number) => void;
     onDragCancel?: () => void;
+    light?: boolean;
 };
 const OPEN_DISTANCE = 32;
 const HANDLE_TRAVEL = 12;
 
-export default function PremiumProfileSlider({ name, onOpen, ...gestures }: Props) {
+export default function PremiumProfileSlider({ name, onOpen, light = false, ...gestures }: Props) {
     const offset = useRef(new Animated.Value(0)).current;
     const opening = useRef(false);
     const latestOpen = useRef(onOpen);
@@ -75,16 +76,16 @@ export default function PremiumProfileSlider({ name, onOpen, ...gestures }: Prop
             hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel={`Obrir el perfil premium de ${name}`}
+            accessibilityLabel={`Obre el perfil premium de ${name}`}
             accessibilityHint="Arrossega cap amunt per desplegar la fitxa o cap avall per plegar-la"
-            accessibilityActions={[{ name: 'increment', label: 'Obrir el perfil complet' }, ...(gestures.onCollapse ? [{ name: 'decrement', label: 'Plegar el perfil' }] : [])]}
+            accessibilityActions={[{ name: 'increment', label: 'Obre el perfil complet' }, ...(gestures.onCollapse ? [{ name: 'decrement', label: 'Plega el perfil' }] : [])]}
             onAccessibilityAction={event => {
                 if (event.nativeEvent.actionName === 'increment') open();
                 if (event.nativeEvent.actionName === 'decrement') latestGestures.current.onCollapse?.();
             }}
             onAccessibilityTap={open}
         >
-            <View style={styles.line} />
+            <View style={[styles.line, light && { backgroundColor: EDITORIAL.granaDeep }]} />
         </Animated.View>
     );
 }

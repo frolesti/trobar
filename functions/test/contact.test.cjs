@@ -52,6 +52,15 @@ test('contact validates consent, bounded strings, categories and safe idempotenc
     }
 });
 
+test('bar reports accept optional freeform details while preserving a separate validated bar id', () => {
+    const report = validateContactData(input({ barId: 'bar-123', subject: 'No es pot veure el Barça', message: '' }));
+    assert.equal(report.barId, 'bar-123');
+    assert.equal(report.subject, 'No es pot veure el Barça');
+    assert.equal(report.message, '');
+    assert.throws(() => validateContactData(input({ barId: '../private', subject: 'Problema', message: '' })), code('invalid-argument'));
+    assert.throws(() => validateContactData(input({ barId: 'bar-123', kind: 'other', message: '' })), code('invalid-argument'));
+});
+
 test('contact requires a real signed-in account before accepting any message', async () => {
     await assert.rejects(submitContact.run({ data: input() }), code('unauthenticated'));
     await assert.rejects(submitContact.run({ auth: { uid: 'anon', token: { firebase: { sign_in_provider: 'anonymous' } } }, data: input() }), code('unauthenticated'));
@@ -73,6 +82,17 @@ test('contact stores the private inbox and throttle atomically and retries do no
     assert.equal(db.writes.length, 2, 'retry returns the same receipt without another message');
     await assert.rejects(storeContactMessage(db, 'other', null, data, 100002), code('already-exists'));
     await assert.rejects(storeContactMessage(db, 'uid', null, { ...data, subject: 'Changed' }, 100002), code('already-exists'));
+    await assert.rejects(storeContactMessage(db, 'uid', null, { ...data, barId: 'bar-123' }, 100002), code('already-exists'));
+});
+
+test('bar report metadata remains separate from the user-written message', async () => {
+    const db = database();
+    const data = validateContactData(input({ barId: 'bar-123', subject: 'No es pot veure el Barça', message: '' }));
+    await storeContactMessage(db, 'uid', 'real@example.test', data, 100000);
+    const record = db.rows.get(`contactMessages/${requestId}`);
+    assert.equal(record.barId, 'bar-123');
+    assert.equal(record.subject, 'No es pot veure el Barça');
+    assert.equal(record.message, '');
 });
 
 test('rate limit rejects a new message within one minute without a partial write', async () => {

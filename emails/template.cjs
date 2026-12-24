@@ -3,8 +3,8 @@
 const { background: grana } = require('../app/src/theme/brandColors.json');
 const palette = require('../brand/palette.json');
 const contactEmails = require('../app/src/data/contactEmails.json');
-const { getEmailDesign, imageSlots, imageUrl } = require('./artDirection.cjs');
-const { cream, paper, ink, muted, rule, night, nightCard, nightMuted } = palette;
+const { getEmailDesign } = require('./artDirection.cjs');
+const { cream, ink, muted, night, nightCard, nightMuted } = palette;
 const darkRules = [
   ['.email-background', `background-color:${night}!important;`],
   ['.email-card', `background-color:${nightCard}!important;`],
@@ -12,7 +12,8 @@ const darkRules = [
   ['.email-copy', `color:${cream}!important;`],
   ['.email-muted', `color:${nightMuted}!important;`],
   ['.email-summary', `background-color:${grana}!important;`],
-  ['.email-rule', `border-color:${nightMuted}!important;`],
+  ['.email-message-panel', `background-color:${grana}!important;`],
+  ['.email-summary .email-summary-label', `color:${cream}!important;`],
   ['.email-link', `color:${cream}!important;`],
   ['.email-cta-bg,.email-cta', `background-color:${cream}!important;background-image:none!important;border-color:${cream}!important;color:${grana}!important;`],
 ];
@@ -81,10 +82,10 @@ function renderEmail({
   design = 'service',
 }) {
   const composition = getEmailDesign(design);
-  const renderImage = (key, width) => {
-    const image = imageSlots[key];
-    return `<img src="${imageUrl(key)}" alt="${escapeHtml(image.mood)}" width="${width}" height="${width * image.height / image.width}" style="display:block;width:100%;height:auto;border:0;">`;
-  };
+  const summarySize = composition.summary === 'amount' ? '42px;line-height:48px'
+    : composition.summary === 'date' ? '28px;line-height:36px' : '22px;line-height:30px';
+  const personalReply = composition.layout === 'reply';
+  const attention = composition.layout === 'attention';
   for (const [field, value] of Object.entries({ subject, preheader, title, message })) {
     if (!singleLine(value, field).trim()) throw new TypeError(`${field} must not be empty`);
   }
@@ -102,7 +103,7 @@ function renderEmail({
   }
   const logo = httpsUrl(logoUrl, 'logoUrl');
   const brandLogo = /^https:\/\/www\.trobar\.cat\/assets\/logos\/logo-(?:red|brand)\.png$/.test(logo.href)
-    ? 'https://www.trobar.cat/assets/logos/logo-email-open-cloche.png' : logo.href;
+    ? 'https://www.trobar.cat/assets/logos/brand-lockup-grana.png' : logo.href;
   const instagramUrl = 'https://www.instagram.com/trobarapp/';
   const publicUrl = 'https://www.trobar.cat';
   const sharing = [
@@ -135,7 +136,10 @@ function renderEmail({
   <title>${escapeHtml(subject)}</title>
   <style>
     :root{color-scheme:light dark;supported-color-schemes:light dark;}
-    @font-face{font-family:'troBar Heading';font-style:normal;font-weight:700;src:url('https://www.trobar.cat/assets/fonts/BarlowCondensed-Bold.ttf') format('truetype');}
+    @media(max-width:420px){
+      .email-content-padding{padding-left:22px!important;padding-right:22px!important;}
+      .email-heading{font-size:30px!important;line-height:36px!important;}
+    }
     @media(prefers-color-scheme:dark){
       ${darkCss('')}
     }
@@ -150,56 +154,57 @@ function renderEmail({
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-background" bgcolor="${cream}" style="width:100%;background-color:${cream};">
     <tr><td align="center" style="padding:20px 16px 12px;">
       <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-      <table data-email-layout="${composition.layout}" align="center" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-card" bgcolor="${paper}" style="width:100%;max-width:560px;margin:0 auto;table-layout:fixed;background-color:${paper};">
-        <tr><td data-email-header align="center" style="padding:20px 24px 12px;text-align:center;">
-          <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" bgcolor="${cream}" style="background-color:${cream};background-image:linear-gradient(${cream},${cream});"><tr>
-            <td style="padding:8px 12px;"><img src="${escapeHtml(brandLogo)}" alt="Logotip de troBar amb la pilota fora de la campana" width="32" height="52" style="display:block;width:32px;height:52px;object-fit:contain;border:0;"></td>
-            <td style="padding:8px 16px 8px 0;"><img src="https://www.trobar.cat/assets/logos/wordmark-brand.png" alt="troBar" width="106" height="27" style="display:block;width:106px;height:27px;border:0;"></td>
+      <table data-email-layout="${composition.layout}" align="center" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-card" bgcolor="${cream}" style="width:100%;max-width:560px;margin:0 auto;table-layout:fixed;background-color:${cream};border:1px solid rgba(122,0,51,0.08);border-radius:42px 18px 42px 18px;box-shadow:0 16px 48px rgba(41,18,28,0.13),0 2px 8px rgba(41,18,28,0.06);">
+        <tr><td data-email-header align="center" style="padding:28px 28px 18px;text-align:center;">
+          <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" bgcolor="${cream}" style="background-color:${cream};background-image:linear-gradient(${cream},${cream});border-radius:24px;"><tr>
+            <td style="padding:8px 12px;"><img src="${escapeHtml(brandLogo)}" alt="troBar — mascota i Monofett" width="84" height="96" style="display:block;width:84px;height:96px;object-fit:contain;border:0;"></td>
           </tr></table>
         </td></tr>
-${composition.hero ? `        <tr><td data-email-hero="${composition.hero}">${renderImage(composition.hero, 560)}</td></tr>` : ''}
-        <tr><td data-email-content class="email-card" align="left" bgcolor="${paper}" style="padding:${composition.hero ? '28px' : '12px'} 24px 24px;background-color:${paper};text-align:left;">
-          <h1 class="email-heading" style="margin:0 0 12px;font-family:'troBar Heading',Arial,Helvetica,sans-serif;font-size:26px;line-height:32px;font-weight:700;color:${grana};">${escapeHtml(title)}</h1>
-          ${greeting ? `<p data-email-greeting class="email-copy" style="margin:0 0 8px;font-size:16px;line-height:24px;color:${ink};">${escapeHtml(greeting)}</p>` : ''}
-          <p class="email-copy" style="margin:0 0 16px;font-size:16px;line-height:24px;color:${ink};">${escapeHtml(message)}</p>
-${paragraphs.map(paragraph => `          <p data-email-paragraph class="email-copy" style="margin:0 0 16px;font-size:16px;line-height:24px;color:${ink};">${escapeHtml(paragraph)}</p>`).join('\n')}
-          ${summary ? `<table data-email-summary class="email-summary" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${cream}" style="margin:0 0 16px;background-color:${cream};text-align:left;"><tr><td style="padding:12px 16px;">
-            <p class="email-muted" style="margin:0 0 4px;font-size:13px;line-height:20px;color:${muted};">${escapeHtml(summary.label)}</p>
-            <p class="email-value" style="margin:0;font-size:${composition.layout === 'receipt' ? '30px;line-height:36px' : '22px;line-height:28px'};font-weight:bold;font-variant-numeric:tabular-nums;color:${grana};">${escapeHtml(summary.value)}</p>
+        <tr><td data-email-content class="email-content-padding" align="left" style="padding:12px 28px 32px;text-align:left;">
+          <h1 class="email-heading" style="margin:0 0 24px;font-family:Georgia,'Times New Roman',serif;font-size:${composition.layout === 'receipt' ? '32px;line-height:38px' : '36px;line-height:42px'};font-weight:400;color:${grana};">${escapeHtml(title)}</h1>
+          ${greeting ? `<p data-email-greeting class="email-copy" style="margin:0 0 12px;font-size:16px;line-height:24px;color:${ink};">${escapeHtml(greeting)}</p>` : ''}
+          <p data-email-message class="email-copy${personalReply ? ' email-message-panel' : ''}" style="margin:0 0 20px;${personalReply ? "padding:20px;background-color:#ead5dc;border-radius:4px 24px 24px 24px;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:30px;" : 'font-size:16px;line-height:26px;'}color:${ink};">${escapeHtml(message)}</p>
+          ${summary ? `<table data-email-summary data-email-priority="${composition.summary || 'change'}" class="email-summary" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${grana}" style="margin:0 0 24px;background-color:${grana};border-radius:24px 8px 24px 8px;table-layout:fixed;text-align:left;"><tr><td style="padding:20px;">
+            <p class="email-summary-label" style="margin:0 0 8px;font-size:13px;line-height:20px;color:${cream};">${escapeHtml(summary.label)}</p>
+            <p class="email-value" style="margin:0;font-family:${composition.summary === 'date' ? "Georgia,'Times New Roman',serif" : 'Arial,Helvetica,sans-serif'};font-size:${summarySize};font-weight:${composition.summary === 'date' ? '400' : '700'};font-variant-numeric:tabular-nums;color:${cream};">${escapeHtml(summary.value)}</p>
           </td></tr></table>` : ''}
-${details.length ? `          <table data-email-details class="email-rule" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-top:1px solid ${rule};table-layout:fixed;text-align:left;">
-            ${details.map(item => `<tr><td class="email-muted email-rule" width="38%" style="width:38%;padding:8px 10px 8px 0;border-bottom:1px solid ${rule};font-size:14px;line-height:22px;color:${muted};vertical-align:top;">${escapeHtml(item.label)}</td><td class="email-value email-rule" align="right" style="padding:8px 0;border-bottom:1px solid ${rule};font-size:15px;line-height:22px;font-weight:bold;font-variant-numeric:tabular-nums;color:${ink};vertical-align:top;">${escapeHtml(item.value)}</td></tr>`).join('')}
+${paragraphs.map(paragraph => `          <p data-email-paragraph class="email-copy" style="margin:0 0 20px;font-size:16px;line-height:26px;color:${ink};">${escapeHtml(paragraph)}</p>`).join('\n')}
+${details.length ? `          <table data-email-details role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 12px;table-layout:fixed;text-align:left;">
+            ${details.map((item, index) => `<tr${index === composition.featuredDetail ? ' data-email-featured-detail' : ''}><td style="padding:0 0 20px;">
+              <p class="email-detail-label email-muted" style="margin:0 0 4px;font-size:12px;line-height:18px;color:${muted};">${escapeHtml(item.label)}</p>
+              <p class="email-detail-value email-value" style="margin:0;font-size:${index === composition.featuredDetail ? '20px;line-height:28px;font-weight:700' : '15px;line-height:23px;font-weight:400'};font-variant-numeric:tabular-nums;color:${index === composition.featuredDetail ? grana : ink};">${escapeHtml(item.value)}</p>
+            </td></tr>`).join('')}
           </table>` : ''}
           ${action ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="max-width:100%;margin:0 auto 12px;">
-            <tr><td class="email-cta-bg" align="center" bgcolor="${grana}" style="background-color:${grana};background-image:linear-gradient(${grana},${grana});border-radius:8px;mso-padding-alt:12px 20px;">
-              <a data-email-action class="email-cta" href="${link}" style="display:block;padding:12px 20px;border:1px solid transparent;border-radius:8px;color:#ffffff;font-size:15px;line-height:22px;font-weight:bold;text-align:center;text-decoration:none;"><span class="gmail-blend-screen" style="display:block;"><span class="gmail-blend-difference" style="display:block;">${escapeHtml(action.label)}</span></span></a>
+            <tr><td class="email-cta-bg" align="center" bgcolor="${grana}" style="background-color:${grana};background-image:linear-gradient(${grana},${grana});border-radius:999px;mso-padding-alt:14px 22px;">
+              <a data-email-action class="email-cta" href="${link}" style="display:block;padding:14px 22px;border:1px solid transparent;border-radius:999px;color:${cream};font-size:16px;line-height:24px;font-weight:bold;text-align:center;text-decoration:none;"><span class="gmail-blend-screen" style="display:block;"><span class="gmail-blend-difference" style="display:block;">${escapeHtml(action.label)}</span></span></a>
             </td></tr>
           </table>` : ''}
-          ${actionHint ? `<p class="email-muted" style="margin:0 0 12px;font-size:13px;line-height:20px;color:${muted};">${escapeHtml(actionHint)}</p>` : ''}
+          ${actionHint ? `<p data-email-action-hint class="email-muted" style="max-width:360px;margin:0 auto;font-size:13px;line-height:20px;text-align:center;color:${muted};">${escapeHtml(actionHint)}</p>` : ''}
           ${secondaryAction ? `<p style="margin:0 0 12px;font-size:14px;line-height:22px;"><a data-email-secondary class="email-link" href="${escapeHtml(secondaryUrl)}" style="display:inline-block;padding:10px 0;color:${grana};text-decoration:underline;">${escapeHtml(secondaryAction.label)}</a></p>` : ''}
-          ${notice ? `<p class="email-muted email-rule" style="margin:0;padding-top:12px;border-top:1px solid ${rule};font-size:13px;line-height:20px;color:${muted};">${escapeHtml(notice)}</p>` : ''}
+          ${notice ? `<p data-email-notice class="${attention ? 'email-copy' : 'email-muted'}" style="margin:28px 0 0;font-size:${attention ? '15px' : '13px'};line-height:22px;font-weight:${attention ? '700' : '400'};color:${attention ? ink : muted};">${escapeHtml(notice)}</p>` : ''}
         </td></tr>
-${composition.gallery ? `        <tr><td data-email-gallery><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;"><tr>${composition.gallery.map(key => `<td width="50%" valign="top">${renderImage(key, 280)}</td>`).join('')}</tr></table></td></tr>` : ''}
-      </table>
-      <table data-email-footer role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${grana}" style="width:100%;max-width:560px;margin:0 auto;background-color:${grana};">
-        <tr><td align="center" style="padding:16px 8px 8px;text-align:center;">
-            ${footerNote ? `<p style="margin:0;font-size:12px;line-height:19px;color:${cream};">${escapeHtml(footerNote)}</p>` : ''}
+      <tr><td style="padding:0 16px 16px;">
+      <table data-email-footer class="email-card" role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${cream}" style="width:100%;max-width:560px;margin:0 auto;background-color:${cream};">
+        <tr><td align="center" style="padding:8px 4px 4px;text-align:center;">
+            ${footerNote ? `<p class="email-muted" style="margin:0 0 20px;font-size:12px;line-height:19px;color:${muted};">${escapeHtml(footerNote)}</p>` : ''}
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;"><tr>
               <td width="65%" align="center" valign="top" style="width:65%;">
                 <table data-email-share role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
-                  <tr><td colspan="3" align="center" style="font-size:13px;line-height:24px;color:${cream};">Comparteix troBar</td></tr>
-                  <tr>${sharing.map(item => `<td><a href="${escapeHtml(item.url)}" aria-label="Compartir troBar a ${item.name}" style="display:inline-block;padding:10px;line-height:24px;"><img src="https://www.trobar.cat/assets/logos/${item.icon}-email-cream.png" alt="Compartir a ${item.name}" width="24" height="24" style="display:block;width:24px;height:24px;border:0;"></a></td>`).join('')}</tr>
+                  <tr><td colspan="3" align="center" class="email-muted" style="padding:0 0 10px;font-size:12px;line-height:18px;color:${muted};">Comparteix troBar</td></tr>
+                  <tr>${sharing.map(item => `<td style="padding:0 2px;"><a href="${escapeHtml(item.url)}" aria-label="Compartir troBar a ${item.name}" style="display:inline-block;padding:10px;background-color:${grana};border-radius:999px;line-height:24px;"><img src="https://www.trobar.cat/assets/logos/${item.icon}-email-cream.png" alt="Compartir a ${item.name}" width="24" height="24" style="display:block;width:24px;height:24px;border:0;"></a></td>`).join('')}</tr>
                 </table>
               </td>
-              <td width="35%" align="center" valign="top" style="width:35%;border-left:1px solid ${rule};">
+              <td width="35%" align="center" valign="top" style="width:35%;">
                 <table data-email-follow role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
-                  <tr><td align="center" style="font-size:13px;line-height:24px;color:${cream};">Segueix-nos</td></tr>
-                  <tr><td align="center"><a href="${instagramUrl}" aria-label="Seguir troBar a Instagram" style="display:inline-block;padding:10px;line-height:24px;"><img src="https://www.trobar.cat/assets/logos/instagram-email-cream.png" alt="Instagram de troBar" width="24" height="24" style="display:block;width:24px;height:24px;border:0;"></a></td></tr>
+                  <tr><td align="center" class="email-muted" style="padding:0 0 10px;font-size:12px;line-height:18px;color:${muted};">Segueix-nos</td></tr>
+                  <tr><td align="center"><a href="${instagramUrl}" aria-label="Seguir troBar a Instagram" style="display:inline-block;padding:10px;background-color:${grana};border-radius:999px;line-height:24px;"><img src="https://www.trobar.cat/assets/logos/instagram-email-cream.png" alt="Instagram de troBar" width="24" height="24" style="display:block;width:24px;height:24px;border:0;"></a></td></tr>
                 </table>
               </td>
             </tr></table>
         </td></tr>
       </table>
+      </td></tr></table>
       <!--[if mso]></td></tr></table><![endif]-->
     </td></tr>
   </table>

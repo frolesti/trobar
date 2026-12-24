@@ -13,7 +13,7 @@ function harness() {
   vm.runInNewContext(compile('../app/src/utils/matchBroadcast.ts'), { exports: broadcast.exports });
   const fixtures = [
     { id: 'pending', name: 'Bar pendent', ownerId: 'owner', status: 'pending_checkout', isActive: false },
-    { id: 'registered', name: 'Bar actiu', ownerId: 'owner2', status: 'registered', isActive: true },
+    { id: 'registered', name: 'Bar actiu', ownerId: 'owner2', status: 'registered', isActive: true, broadcastingMatches: ['next'] },
     { id: 'osm_node_1', name: 'Bar descobert', source: 'user_reported', isActive: false },
   ].map(data => ({ ...data, location: { latitude: 41.38, longitude: 2.17 } }));
   const service = { exports: {} };
@@ -45,7 +45,7 @@ test('pending drafts stay out of public maps and broadcasts without hiding exist
 
 test('a confirmed subscription makes the draft eligible for discovery and match broadcasts', async () => {
   const h = harness();
-  Object.assign(h.fixtures[0], { status: 'registered', isActive: true, tier: 'premium' });
+  Object.assign(h.fixtures[0], { status: 'registered', isActive: true, tier: 'premium', broadcastingMatches: ['next'] });
   assert.equal(h.isRegisteredBar(h.fixtures[0]), true);
   assert.ok((await h.fetchBars()).some(bar => bar.id === 'pending'));
   assert.ok((await h.fetchBarsForMatch('next', 'next')).some(bar => bar.id === 'pending'));

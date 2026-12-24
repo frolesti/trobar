@@ -151,7 +151,7 @@ test('basic guide advances across actual targets, supports going back and persis
     for (let i = 0; i < targets.length - 1; i++) { h.click('Següent'); await h.flush(); }
     assert.equal(h.title(), 'Amb compte, hi guanyes més');
     assert.equal(h.storage.get(h.tutorialKey('basic')), 'started');
-    h.click('Explorar el mapa'); await h.flush();
+    h.click('Explora el mapa'); await h.flush();
     assert.equal(h.visible(), false);
     assert.equal(h.writes.length, 2);
     assert(h.prepared.includes('map-matches'));
@@ -250,11 +250,11 @@ test('account guide shows the actual calendar tab and Matches screen, without un
     assert.equal(h.title(), 'Consulta el calendari');
     assert.equal(h.prepared.at(-1), 'matches-categories');
     const labels = h.buttons().map(button => nodes(button).map(node => node.props.children).filter(value => typeof value === 'string').join(''));
-    assert.deepEqual(labels, ['Acabar la guia', 'Enrere']);
+    assert.deepEqual(labels, ['Acaba la guia', 'Enrere']);
     h.click('Enrere'); await h.flush();
     assert.equal(h.navigations.at(-1), 'Map');
     h.click('Següent'); await h.flush();
-    h.click('Acabar la guia'); await h.flush();
+    h.click('Acaba la guia'); await h.flush();
     assert.equal(h.visible(), false);
     assert.equal(h.storage.get(h.tutorialKey('account', 'culer')), 'done');
     assert(!h.prepared.includes('map-account'));
@@ -270,7 +270,7 @@ test('an interrupted guide is not replayed; only real available venue steps are 
     assert.equal(restarted.visible(), false, 'starting once is enough to suppress future automatic replay');
     for (let i = 0; i < 4; i++) { h.click('Següent'); await h.flush(); }
     assert.equal(h.title(), 'Amb compte, hi guanyes més');
-    h.click('Crear un compte gratuït'); await h.flush();
+    h.click('Crea un compte gratuït'); await h.flush();
     assert.equal(h.navigations.at(-1), 'Login');
     assert(!h.prepared.includes('map-bar'), 'never invent a venue when the catalogue is empty');
 });

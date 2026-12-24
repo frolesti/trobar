@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Image } from 'react-native';
+import { View, Image, Platform } from 'react-native';
 import Text from '../../components/AppText';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useAuth } from '../../context/AuthContext';
@@ -29,13 +29,17 @@ const StartupScreen = ({ navigation }: Props) => {
     <View style={styles.container}>
       <View style={styles.logoContainer}>
         <Image
-          source={require('../../../../assets/app/img/logo/logo-nav.jpg')}
+          source={Platform.OS === 'web'
+            ? require('../../../../assets/app/img/logo/logo-nav.jpg')
+            : require('../../../../assets/app/img/logo/mascot-head-cream.png')}
           style={styles.logo}
-          resizeMode="cover"
+          resizeMode={Platform.OS === 'web' ? 'cover' : 'contain'}
         />
         <Image
-          source={require('../../../../assets/web/logos/wordmark-cream.png')}
-          style={styles.wordmark}
+          source={Platform.OS === 'web'
+            ? require('../../../../assets/web/logos/wordmark-cream.png')
+            : require('../../../../assets/app/img/logo/wordmark-circle-cream.png')}
+          style={[styles.wordmark, Platform.OS !== 'web' && styles.circularWordmark]}
           resizeMode="contain"
           accessibilityLabel="troBar"
         />

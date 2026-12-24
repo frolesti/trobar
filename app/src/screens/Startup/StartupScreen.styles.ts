@@ -37,6 +37,11 @@ export default StyleSheet.create({
     marginTop: -4,
     marginBottom: 24,
   },
+  circularWordmark: {
+    width: 110,
+    height: 59,
+    marginTop: -25,
+  },
   copyright: {
     ...ED_TYPE.caption,
     color: 'rgba(255,255,255,0.55)',

@@ -94,7 +94,7 @@ class ErrorBoundary extends Component<Props, State> {
                         color: 'white', fontWeight: 'bold',
                         fontSize: 16, fontFamily: EDITORIAL.fontRegular,
                     }}>
-                        Tornar-ho a provar
+                        Torna-ho a provar
                     </Text>
                 </TouchableOpacity>
 

@@ -5,6 +5,29 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && 'role' in request.auth.token && request.auth.token.role == 'admin';
     }
+    function canModerateBars() {
+      return isAdmin() || (request.auth != null && 'barModerator' in request.auth.token && request.auth.token.barModerator == true);
+    }
+    match /contactMessages/{messageId} {
+      allow read: if canModerateBars();
+    }
+    match /reviewReports/{reportId} {
+      function validReport() {
+        let data = request.resource.data;
+        let review = get(/databases/$(database)/documents/bars/$(data.barId)/reviews/$(data.reviewId)).data;
+        return data.keys().hasOnly(['reporterId', 'barId', 'reviewId', 'authorId', 'reason', 'comment', 'createdAt'])
+          && data.reporterId == request.auth.uid && data.authorId != request.auth.uid
+          && data.barId.matches('[^/:]+') && data.reviewId.matches('[^/:]+')
+          && reportId == request.auth.uid + ':' + data.barId + ':' + data.reviewId
+          && data.authorId == review.userId && data.comment == review.get('comment', '')
+          && data.reason is string && data.reason.size() <= 500 && data.reason.matches('(?s).*\\S.*')
+          && data.createdAt == request.time;
+      }
+      allow create: if request.auth != null && validReport();
+    }
+    match /barModeration/{barId}/events/{eventId} {
+      allow read: if canModerateBars();
+    }
     function ownsBar(barId) {
       let bar = get(/databases/$(database)/documents/bars/$(barId)).data;
       return request.auth != null && 'ownerId' in bar && bar.ownerId == request.auth.uid;
@@ -99,7 +122,8 @@ service cloud.firestore {
 
       // An unauthenticated report may only turn this public flag on. It cannot
       // modify ownership, status, payments, broadcast schedules or other fields.
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usuallyShowsBarca'])
+      allow update: if (!('moderationHidden' in resource.data) || resource.data.moderationHidden != true)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usuallyShowsBarca'])
         && request.resource.data.usuallyShowsBarca == true;
 
       match /posts/{postId} {
@@ -121,6 +145,7 @@ service cloud.firestore {
         function canReview() {
           let bar = get(/databases/$(database)/documents/bars/$(barId)).data;
           return request.auth != null && bar.tier == 'premium'
+            && !exists(/databases/$(database)/documents/reviewSuspensions/$(request.auth.uid))
             && (!('ownerId' in bar) || bar.ownerId != request.auth.uid);
         }
         function validReview() {
@@ -131,7 +156,8 @@ service cloud.firestore {
             && data.userName is string && data.userName.size() > 0 && data.userName.size() <= 160
             && data.rating is int && data.rating >= 1 && data.rating <= 5
             && (!('userAvatar' in data) || data.userAvatar == null || (data.userAvatar is string && data.userAvatar.size() <= 2048))
-            && (!('comment' in data) || (data.comment is string && data.comment.size() <= 2000));
+            && (!('comment' in data) || (data.comment is string && data.comment.size() <= 2000
+              && !data.comment.matches('(?is).*(https?://|www\\.|matarem|te mataré|kill yourself|fill de puta|hijo de puta).*')));
         }
         allow read: if true;
         allow create: if canReview() && reviewId == request.auth.uid && validReview()
@@ -150,6 +176,7 @@ service cloud.firestore {
       function canVote() {
         let bar = get(/databases/$(database)/documents/bars/$(barId)).data;
         return request.auth != null
+          && (!('moderationHidden' in bar) || bar.moderationHidden != true)
           && request.auth.token.firebase.sign_in_provider != 'anonymous'
           && (!('ownerId' in bar) || bar.ownerId != request.auth.uid)
           && (!('isTestData' in bar) || bar.isTestData != true);
@@ -158,18 +185,20 @@ service cloud.firestore {
         let votePath = /databases/$(database)/documents/bars/$(barId)/votes/$(request.auth.uid);
         let statsPath = /databases/$(database)/documents/bars/$(barId)/voteStats/summary;
         let before = exists(votePath) ? get(votePath).data.choice : '';
-        let after = getAfter(votePath).data.choice;
+        let after = existsAfter(votePath) ? getAfter(votePath).data.choice : '';
         let oldUp = exists(statsPath) ? get(statsPath).data.up : 0;
         let oldDown = exists(statsPath) ? get(statsPath).data.down : 0;
         let stats = getAfter(statsPath).data;
-        return after in ['up', 'down'] && after != before
+        return (exists(votePath) ? before in ['up', 'down'] : before == '')
+          && (existsAfter(votePath) ? after in ['up', 'down'] : after == '')
+          && after != before
           && stats.keys().hasAll(['up', 'down', 'updatedAt'])
           && stats.keys().hasOnly(['up', 'down', 'updatedAt'])
           && stats.up is int && stats.down is int && stats.up >= 0 && stats.down >= 0
           && stats.up == oldUp + (after == 'up' ? 1 : 0) - (before == 'up' ? 1 : 0)
           && stats.down == oldDown + (after == 'down' ? 1 : 0) - (before == 'down' ? 1 : 0)
           && stats.updatedAt == request.time
-          && getAfter(votePath).data.updatedAt == request.time;
+          && (after == '' || getAfter(votePath).data.updatedAt == request.time);
       }
       match /votes/{userId} {
         allow get: if request.auth != null && userId == request.auth.uid;
@@ -177,6 +206,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasAll(['choice', 'updatedAt'])
           && request.resource.data.keys().hasOnly(['choice', 'updatedAt'])
           && consistentVoteTotals();
+        allow delete: if canVote() && userId == request.auth.uid && consistentVoteTotals();
       }
       match /voteStats/{statsId} {
         allow read: if statsId == 'summary';
@@ -191,13 +221,18 @@ service cloud.firestore {
 
     // Users
     match /users/{userId} {
+      match /blockedReviewers/{authorId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null && request.auth.uid == userId && authorId != userId
+          && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
+      }
       function validLegalAcceptance() {
         let acceptance = request.resource.data.legalAcceptance;
         return acceptance.keys().hasAll(['termsVersion', 'privacyVersion', 'termsRead', 'privacyRead', 'acceptedAt', 'platform'])
           && acceptance.keys().hasOnly(['termsVersion', 'privacyVersion', 'termsRead', 'privacyRead', 'acceptedAt', 'platform'])
           && acceptance.termsVersion == '2026-11-10'
           // Older installed builds still submit the previous privacy version.
-          && acceptance.privacyVersion in ['2026-11-10', '2026-11-24']
+          && acceptance.privacyVersion in ['2026-11-10', '2026-11-24', '2026-12-24']
           && acceptance.termsRead == true && acceptance.privacyRead == true
           && acceptance.acceptedAt == request.time
           && acceptance.platform in ['ios', 'android', 'web'];

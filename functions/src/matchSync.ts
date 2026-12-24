@@ -3,7 +3,7 @@ import * as ical from 'node-ical';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { applyCupRecord, cupSource, cupTeamKey, fetchCupRecords, matchingCupRecord } from './cupData';
-import { fetchStageRecords, matchingStageRecord, normalizeStage, stageSource } from './stageData';
+import { fetchStageRecords, matchingStageRecord, normalizeStage, stageSource, stageTeamKey } from './stageData';
 import { supercopaFixtures } from './supercopa';
 import { fetchWomenLeagueRecords, matchingWomenLeagueRecord } from './womenLeagueData';
 
@@ -28,6 +28,10 @@ export interface Fixture {
     stage?: string;
     stageSource?: string;
     stageSourceEventId?: string;
+    knockoutLeg?: 1 | 2 | null;
+    knockoutOutcome?: 'advanced' | 'eliminated' | null;
+    knockoutSource?: 'espn' | 'uefa';
+    knockoutSourceEventId?: string;
     group?: string | null;
     round?: string;
     matchday?: number;
@@ -224,7 +228,7 @@ export async function supplementStages(fixtures: Fixture[]): Promise<void> {
     const requests = new Map<string, Fixture[]>();
     for (const fixture of fixtures) {
         const normalized = normalizeStage(fixture.stage) || normalizeStage(fixture.round);
-        if (normalized) { fixture.stage = normalized; continue; }
+        if (normalized) fixture.stage = normalized;
         const source = stageSource(fixture.competition.name, fixture.category);
         if (!source) continue;
         const key = `${source}|${fixture.utcDate.slice(0, 4)}`;
@@ -237,10 +241,16 @@ export async function supplementStages(fixtures: Fixture[]): Promise<void> {
             const records = await fetchStageRecords(source as NonNullable<ReturnType<typeof stageSource>>, year);
             for (const fixture of pending) {
                 const record = matchingStageRecord(fixture.utcDate, fixture.homeTeam.name, fixture.awayTeam.name, records);
-                if (!record?.stage) continue;
-                fixture.stage = record.stage;
-                fixture.stageSource = record.provider || 'espn';
-                fixture.stageSourceEventId = record.eventId;
+                if (!record) continue;
+                if (!fixture.stage && record.stage) {
+                    fixture.stage = record.stage;
+                    fixture.stageSource = record.provider || 'espn';
+                    fixture.stageSourceEventId = record.eventId;
+                }
+                fixture.knockoutLeg = record.knockoutLeg ?? null;
+                fixture.knockoutOutcome = record.knockoutOutcome ?? null;
+                fixture.knockoutSource = record.provider || 'espn';
+                fixture.knockoutSourceEventId = record.eventId;
             }
         } catch { failures.push(key); }
     }
@@ -258,7 +268,9 @@ export function fixtureIdentity(date: string, home: string, away: string, compet
     const competitionKey = /champion|uwcl|ucl/i.test(competition) ? 'champions'
         : /copa.*reina|queen/i.test(competition) ? 'copareina'
         : /copa.*rey|king/i.test(competition) ? 'coparey' : normalize(competition);
-    return `fixture_${createHash('sha256').update([category, competitionKey, date.slice(0, 10), normalize(home), normalize(away)].join('|')).digest('hex').slice(0, 24)}`;
+    const team = (name: string) => competitionKey === 'champions' || competitionKey === 'coparey' || competitionKey === 'copareina'
+        ? stageTeamKey(name) : normalize(name);
+    return `fixture_${createHash('sha256').update([category, competitionKey, date.slice(0, 10), team(home), team(away)].join('|')).digest('hex').slice(0, 24)}`;
 }
 
 export async function reconcileCopaDuplicates(db: admin.firestore.Firestore): Promise<void> {
@@ -279,11 +291,26 @@ export async function reconcileCopaDuplicates(db: admin.firestore.Firestore): Pr
             if (!mapping) throw new Error('Missing existing match ID mappings');
             const previousMapping = structuredClone(mapping);
             for (const [key, documents] of entries.slice(offset, offset + 50)) {
-                documents.sort((first, second) => Number(first.id) - Number(second.id) || first.id.localeCompare(second.id));
-                const canonical = documents[0];
+                const active = documents.filter(document => !document.data().duplicateOf);
+                if (!active.length) continue;
+                const conflicting = ['knockoutLeg', 'stage', 'matchday', 'homeScore', 'awayScore'].some(field =>
+                    new Set(active.map(document => document.data()[field]).filter(value => value != null)).size > 1);
+                if (conflicting) {
+                    console.warn('Ambiguous fixture, skipping reconciliation', active.map(document => document.id));
+                    continue;
+                }
+                const [canonical] = active.sort((first, second) => Number(first.id) - Number(second.id) || first.id.localeCompare(second.id));
                 mapping.matches[key] = Number(canonical.id);
                 const canonicalData = canonical.data();
-                const scored = documents.find(document => Number.isInteger(document.data().homeScore) && Number.isInteger(document.data().awayScore) && document.data().status === 'finished');
+                const scored = active.find(document => Number.isInteger(document.data().homeScore) && Number.isInteger(document.data().awayScore) && document.data().status === 'finished');
+                if (active.length > 1) {
+                    const metadata: admin.firestore.DocumentData = {};
+                    for (const field of ['stage', 'matchday', 'knockoutLeg', 'knockoutOutcome']) {
+                        const donor = active.find(document => document.data()[field] != null);
+                        if (canonicalData[field] == null && donor) metadata[field] = donor.data()[field];
+                    }
+                    if (Object.keys(metadata).length) transaction.set(canonical.ref, metadata, { merge: true });
+                }
                 if (scored && (!Number.isInteger(canonicalData.homeScore) || !Number.isInteger(canonicalData.awayScore))) {
                     const result = scored.data();
                     transaction.set(canonical.ref, { homeScore: result.homeScore, awayScore: result.awayScore, status: result.status }, { merge: true });
@@ -433,6 +460,9 @@ async function persistFixtures(db: admin.firestore.Firestore, fixtures: Fixture[
                 category: fixture.category,
                 ...(normalizeStage(fixture.stage) ? { stage: normalizeStage(fixture.stage) } : {}),
                 ...(fixture.stageSource ? { stageSource: fixture.stageSource, stageSourceEventId: fixture.stageSourceEventId } : {}),
+                ...(fixture.knockoutLeg !== undefined ? { knockoutLeg: fixture.knockoutLeg } : {}),
+                ...(fixture.knockoutOutcome !== undefined ? { knockoutOutcome: fixture.knockoutOutcome } : {}),
+                ...(fixture.knockoutSourceEventId ? { knockoutSource: fixture.knockoutSource, knockoutSourceEventId: fixture.knockoutSourceEventId } : {}),
                 ...(fixture.group ? { group: fixture.group } : {}),
                 ...(fixture.round ? { round: fixture.round } : {}),
                 ...(Number.isInteger(fixture.matchday) && fixture.matchday! > 0 ? { matchday: fixture.matchday } : {}),

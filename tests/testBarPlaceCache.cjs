@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-function harness({ fail = false } = {}) {
+function harness({ fail = false, saved } = {}) {
     const writes = [];
     const logs = [];
     const module = { exports: {} };
@@ -16,7 +16,9 @@ function harness({ fail = false } = {}) {
     vm.runInNewContext(compile('../app/src/services/barService.ts'), {
         exports: module.exports, console: { info: (...args) => logs.push(args), log() {} },
         require(name) {
+            if (name.endsWith('/barNavigation')) return { getBarCoordinates: () => ({ latitude: 41, longitude: 2 }) };
             if (name === 'firebase/firestore') return {
+                onSnapshot: (ref, next) => next({ id: ref.split('/').pop(), exists: () => true, data: () => saved }),
                 doc: (db, collection, id) => `${collection}/${id}`, serverTimestamp: () => 'server-time',
                 updateDoc: async (ref, data) => {
                     if (fail) throw new Error('permission-denied');
@@ -35,6 +37,18 @@ function harness({ fail = false } = {}) {
 const periods = [{ openDay: 1, openHour: 10, openMinute: 0, closeDay: 1, closeHour: 23, closeMinute: 0 }];
 const bar = { id: 'bar', name: 'Local', googlePlaceId: 'known', amenities: ['wifi'], openingPeriods: periods };
 const details = { placeId: 'known', types: [], openingPeriods: periods };
+
+test('saved community and owner profiles retain their names and address before any Places lookup', () => {
+    for (const source of ['user_reported', 'verified']) {
+        const saved = { ...bar, source, name: 'Cafè del Parc', address: 'Carrer Major, 12' };
+        let displayed;
+        harness({ saved }).subscribeToBarDetails('google_known', value => { displayed = value; }, assert.fail);
+        assert.equal(displayed.name, saved.name);
+        assert.equal(displayed.address, saved.address);
+        assert.deepEqual(displayed.amenities, saved.amenities);
+        assert.deepEqual(displayed.openingPeriods, periods);
+    }
+});
 
 test('viewing a community venue never writes enrichment as a guest or during a tutorial', () => {
     const source = fs.readFileSync(require.resolve('../app/src/screens/Map/MapScreen.tsx'), 'utf8');

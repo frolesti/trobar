@@ -49,7 +49,63 @@ Les migracions són explícites: `npm run db:migrate:status`,
 migracions. Aquestes ordres consulten la base configurada a l'entorn i
 `db:migrate` hi escriu; revisa el projecte abans d'executar-les.
 
+### Identitat als correus i al web
+
+El logo compost de referència és `assets/web/logos/brand-lockup-{grana,cream}`:
+mascota amb pilota visible i text corbat Monofett en una sola imatge
+transparent. El SVG conserva les lletres com a traçats i el PNG de 3x serveix
+per a correu; no depenen de fonts instal·lades. Es regeneren amb
+`node scripts/generateBrandLockup.cjs` a partir de la mascota i del wordmark
+Monofett existents. El header del web combina el cap de la mascota amb el
+wordmark crema sobre grana; el menú mòbil conserva el mateix contrast.
+
+Els 18 correus utilitzen la carta càlida, sense les imatges provisionals,
+amb cantonades suaus i ombra difusa com a millora progressiva. La jerarquia
+prioritza imports, dates o canvis de seguretat segons el missatge; les
+respostes de suport tenen un bloc de carta personal. Els detalls agrupen
+etiqueta i valor verticalment, sense separadors. L'espai i el pes tipogràfic
+distingeixen l'acció, els avisos i un peu social discret sobre crema. Alguns clients
+de correu poden ignorar l'ombra. `node emails/renderPreview.cjs` actualitza
+les previsualitzacions locals. Canviar-les no publica les plantilles de
+Resend ni modifica els enviaments actius.
+
 ### Mapa i guies de l'app
+
+L'entrada «Administració» del perfil només es mostra amb la claim de servidor
+`barModerator: true` (o amb l'administrador global existent). Permet llegir els
+avisos privats, consultar els locals i ocultar-los/restaurar-los amb un motiu
+obligatori. El canvi i l'esdeveniment a `barModeration/{barId}/events` es desen
+en una transacció; l'historial és privat i el moderador no el pot editar.
+La fitxa mostra els últims 20 canvis; tots els esdeveniments es conserven.
+`moderationHidden` exclou el local del mapa, dels partits i de les notificacions
+de locals; el mapa reté la seva identitat per no redescobrir-lo com a candidat
+Google/OSM. No esborra dades, vots, propietari ni subscripcions. El propietari
+pot continuar editant la seva fitxa, però no retirar-ne l'ocultació.
+
+El formulari de contacte no mostra l'adreça del compte. El comptador forma
+part del marc del camp, sense superposar-se al text. Els errors de camp es
+mostren al seu context; el consentiment reutilitza el checkbox i el text,
+amb anunci accessible i una tremolor breu només sense moviment reduït.
+Els errors de servidor conserven l'esborrany i permeten reintentar l'enviament.
+
+L'alta d'un moderador és una operació explícita d'un operador amb credencials
+Admin/ADC, mai una comparació de correus al client. Primer cal crear el compte
+Google i iniciar sessió a troBar amb Google almenys una vegada. Després:
+
+```powershell
+node functions\scripts\setBarModerator.cjs --project=PROJECT_ID --uid=FIREBASE_UID --email=GOOGLE_EMAIL
+# Comprovar la previsualització abans d'afegir --apply. Per retirar: --apply --revoke.
+```
+
+L'eina verifica UID, correu verificat i proveïdor Google; conserva la resta de
+claims i no concedeix administració global de Firebase ni de Google Workspace.
+Cal tornar a iniciar sessió per renovar el token. La retirada també es comprova
+contra Auth en cada acció del callable `moderateBar`, encara que quedi un token
+antic al dispositiu. Canviar el codi no desplega la funció ni les regles:
+cal publicar-les explícitament abans d'utilitzar aquesta pantalla en producció.
+Les lectures de Firestore s'autoritzen amb la claim del token; una sessió ja
+iniciada pot conservar l'accés de lectura fins que el token caduqui o es renovi.
+Després de retirar una claim, cal tancar la sessió i tornar-hi a entrar.
 
 Els filtres del mapa només apareixen quan hi ha un perfil real amb propietari
 registrat (no pendent de checkout ni marcat `isTestData`). La cerca de
@@ -71,6 +127,13 @@ La fitxa descoberta ofereix una sola acció de confirmació. Abans d'escriure
 el report, un segon pas explica el pin grana de confirmació comunitària:
 no verifica el propietari ni anuncia cap emissió concreta. Tornar enrere no
 desa res. L'estat d'èxit reutilitza el logo existent de troBar.
+Al segon pas, el botó de tornar té una fila pròpia, la pregunta s'alinea
+amb el nom del local i «Confirma el local» queda al peu. La fitxa mostra l'estat
+d'obertura en petit, sense comptador sobre les fotos. Els noms amb lletres
+estilitzades es normalitzen només per mostrar-los amb Barlow.
+Quan cal apropar el mapa i encara no hi ha cap zona cercada, el text
+«Apropa el mapa per cercar bars» substitueix el botó. Cancel·lar una cerca
+o amagar resultats continua disponible.
 
 El mapa permet girar i inclinar la vista. A Apple Maps el límit d'apropament
 s'aplica amb `cameraZoomRange` (distància mínima de càmera de 100 m), no amb
@@ -79,8 +142,11 @@ Android i web conserven el límit de zoom 18; les unitats no són equivalents.
 El botó d'ubicació torna a situar la persona sense canviar el zoom.
 Arrossegar el mapa cancel·la els moviments automàtics pendents i el retorn
 a la vista anterior d'una fitxa. Esborrar una cerca no recentra el mapa.
-Una única acció groga inferior ofereix «Cercar bars», «Tornar a cercar en aquesta
-zona» o «Amagar bars no registrats». L'existència de pins no oculta les zones
+L'acció inferior ofereix «Cerca bars», «Torna a cercar en aquesta zona» o
+«Amaga bars no registrats». Si l'àrea visible supera els 10 km d'ample o
+d'alt, cal apropar el mapa abans d'iniciar o repetir la cerca. El límit es
+comprova també abans de consultar Google i OpenStreetMap. Es poden amagar
+els resultats anteriors a qualsevol zoom. L'existència de pins no oculta les zones
 pendents de cercar; la cobertura considera la unió de les cerques anteriors.
 Fer zoom o moure's dins d'una zona ja cercada no ofereix repetir, tampoc
 si aquella cerca no va trobar locals. Es conserven les zones cercades fins
@@ -94,20 +160,46 @@ Les targetes de partits es poden arrossegar verticalment sense mantenir premut.
 Segueixen el dit i intercanvien l'ordre en superar 48 punts; tornar enrere
 abans de deixar-les anar desfà l'intercanvi. No surten animades del contenidor.
 Un gest curt o interromput les retorna al lloc; tocar-les només canvia el
-filtre. Les fletxes blanques al marge dret de la targeta davantera permeten
-canviar de partit sense gestos i només apareixen quan hi ha una alternativa,
-sense una columna lateral ni una etiqueta addicional. La targeta davantera
+filtre. Quan hi ha una alternativa, les accions accessibles de la targeta
+permeten canviar de partit sense gestos. La targeta davantera
 indica «Proper partit». Les targetes compartides del mapa i de Partits mostren
+una superfície beix contínua (crema per a Masculí i paper per a Femení).
+La categoria es conserva a l'etiqueta accessible i als filtres, sense
+repetir-la a la targeta. La capçalera combina data curta i ronda (`J15`, `R1`,
+`1/8`, `1/4`, `1/2`); l'etiqueta accessible conserva la data i la ronda
+completes. Els filtres de Partits i els selectors de Perfil comparteixen els
+dos tons grana i la selecció blanca amb lletra seminegreta. A Partits, tornar
+a tocar la categoria activa treu el filtre; a Perfil, «Tots» és una opció
+explícita. «Recordatori de partit» adapta les quatre opcions a una fila,
+dues files o una columna amb text gran. Les preferències no inclouen proves locals de notificacions.
+
+Les targetes mostren
 la jornada rebuda del proveïdor o la fase eliminatòria, sense inferir-les per
 data o ordre. La sincronització conserva `matchday`. `node scripts/recoverMatchdays.cjs`
 previsualitza les jornades explícites recuperables; `--apply` escriu només
 aquest camp, amb precondició de versió del document. Compara competició,
 categoria, data i els dos equips, i rebutja identitats ambigües.
+Amb `node scripts/recoverMatchdays.cjs --archive` es previsualitzen només
+partits de lliga acabats sense jornada ni ronda, contrastats amb OpenFootball
+2025/26 i els resultats del femení publicats pel FC Barcelona. L'arxiu del club
+és mòbil; no cobreix tot l'històric. Revisar els resultats abans d'afegir
+`--apply`. La sincronització de copes i Champions comparteix els àlies d'equips
+amb la recuperació de fases; conserva els documents duplicats amb `duplicateOf`
+i no els agrupa si discrepen en el resultat, la fase, la jornada o la màniga.
 El calendari femení ICS no proporciona jornades i pot enviar hores provisionals.
 La Liga F s'enriqueix amb el calendari oficial de LaLiga: `gameweek.week`
 aporta la jornada i només el camp explícit `time` confirma l'hora, no `date`
 ni `STATUS:CONFIRMED` de l'ICS. Es conserva la procedència de cada dada.
 Les fases de Champions i Copa continuen venint dels proveïdors de fases.
+Quan ESPN identifica explícitament l'anada o la tornada, la sincronització
+en conserva el número. Només indica si el Barça passa o queda eliminat quan
+la font confirma l'eliminatòria acabada i un guanyador inequívoc; no ho dedueix
+del resultat d'un sol partit. `node scripts/recoverMatchStages.cjs --missing-only`
+limita la revisió als partits sense fase ni ronda (inclou Supercopa masculina).
+`node scripts/recoverMatchStages.cjs` previsualitza
+també aquestes dades per als partits antics; `--apply` les escriu amb
+precondició de versió. Cal desplegar la funció i recuperar les dades històriques
+perquè arribin als dispositius.
 `node scripts/recoverWomenFixtureMetadata.cjs` previsualitza la reparació
 de jornades i certesa horària dels documents existents. `--apply` modifica
 només els camps previstos amb precondició de versió, sense canviar IDs,
@@ -162,11 +254,10 @@ El web públic es construeix des de `web-app`, no des de l'export d'Expo.
 d'`assets/web` a `web-app/public/assets`, fins i tot amb `next build` directe.
 Els directoris generats no es versionen; els originals sí.
 
-El disseny final del web està integrat a `main`, recuperat de la revisió del
-16 de novembre de `design/unified-brand`. No cal desplegar aquell worktree
-separadament: els canvis del web es publiquen des de `main`. La paleta prové
-de `brand/palette.json` i `app/src/theme/brandColors.json`; els titulars usen
-Lora i la marca Monofett, amb fonts locals i llicències a `assets/web/fonts`.
+La paleta prové de `brand/palette.json` i `app/src/theme/brandColors.json`.
+El web i l'app comparteixen Barlow, Barlow Condensed i Monofett; els títols
+grossos del web també utilitzen Fraunces. Les fonts són locals i les llicències
+es troben a `assets/web/fonts`.
 El nom del logo és `TROBAR` en Monofett Regular, amb un espaiat del -1% i
 una corba còncava sota el cambrer. Els SVG `wordmark-cream.svg` i
 `wordmark-grana.svg` d'`assets/web/logos` contenen els glifs convertits a
@@ -240,6 +331,9 @@ Totes les opcions són accessibles amb scroll, selecció visible,
 Els avisos apareixen a baix, al costat dels controls originals de cerca i
 ubicació, sense envair-ne la columna. Els escuts es carreguen directament:
 si no hi ha imatge o falla, l'espai queda buit, sense inicials ni placeholders.
+El Sporting de Gijón es resol amb l'identificador 3788 d'ESPN, també si el
+nom arriba sense accent. La Supercopa té símbols locals diferenciats per a
+les competicions masculina i femenina al filtre i a les fitxes.
 
 El panell de filtres conserva el fons grana: la selecció és groga, amb un
 signe menys per desactivar-la. El botó de resultats no porta fletxa.
@@ -285,6 +379,9 @@ i es validen a [firestore.rules](firebase/firestore/firestore.rules).
 anteriors no permeten el camp nou. En canviar els documents, actualitza les
 versions i les regles conjuntament. Tant els documents de l'app com els del
 web acaben amb «fet per frolesti» i un enllaç a https://frolesti.cat.
+La regla admet la privacitat del 24/11/2026 i la del 10/11/2026 per mantenir
+compatibles les versions ja distribuïdes. La prova de regles obté les versions
+actuals del contingut canònic i comprova també l'acceptació de la versió anterior.
 
 ```powershell
 node --test tests\testLegalConsent.cjs
@@ -363,8 +460,10 @@ la valoració, l'estat, l'adreça, la distància i la promoció. Les fotos pròp
 i públiques es dedupliquen en una galeria horitzontal de tota l'amplada,
 també als locals descoberts i gratuïts. Les dades extenses són a la fitxa
 premium desplegada. Els vots fan servir polzes vectorials de la mateixa família
-d'icones, amb els recomptes a sota i «Informar d’un problema» sempre visible,
-independent dels vots. Al mòbil,
+d'icones, sense requadre, amb el recompte al costat i el polze seleccionat ple.
+A la targeta dels
+locals registrats, «Informar d’un problema» s’alinea a l’esquerra sota
+els vots i «Com arribar-hi» tanca la targeta. Al mòbil,
 la pila de partits es plega mentre hi ha qualsevol local seleccionat per
 deixar espai a tota la targeta. A la pila de partits
 només es renderitza una targeta per partit, també durant l'intercanvi.
@@ -374,7 +473,7 @@ Aplicar o canviar el
 filtre de partit esborra la ruta i la selecció anteriors.
 
 La galeria, l'estat i l'adreça del resum reserven la mida des del primer render,
-abans de rebre Google Places o descarregar cap foto. La fitxa es fa visible
+abans de descarregar cap foto. La fitxa es fa visible
 després de la primera mesura completa; carregar imatges no en canvia la posició.
 Una foto fallida es registra i mostra un estat explícit dins del mateix espai.
 El perfil premium desplegat té una capçalera sense un segon marc interior,
@@ -408,10 +507,8 @@ interna de cobertura parcial, sense descartar els resultats de la resta.
 Les fallades de fonts queden als logs, sense avisos tècnics a la interfície;
 si tota la cerca falla, es manté l'avís per tornar-ho a provar.
 
-El cercador de llocs i locals accepta poblacions i adreces de Google sense
-convertir-les en bars. Nominatim no es restringeix a Espanya. Les poblacions
-coincidents entre proveïdors s'unifiquen i els locals d'OSM conserven la seva
-identitat per obrir la fitxa i afegir el pin, igual que els de Google.
+El cercador escrit consulta Places i Nominatim només en enviar la cerca, sense
+autocompletar. Els locals d'OSM conserven la seva identitat per obrir la fitxa.
 El desplegable diferencia càrrega, absència de coincidències i error amb
 reintent; una font fallida no es presenta com una cerca completa sense resultats.
 Es mantenen els crèdits de cada font i la invalidació de respostes obsoletes.
@@ -421,10 +518,13 @@ documents remots. Els resultats d'una sessió s'unifiquen per identificador o,
 si no hi ha IDs de Google contradictoris, per nom normalitzat i proximitat
 (50 m). Variants com «Avril's» i «Avril's Café» també coincideixen a menys
 de 35 m si el nom distintiu és igual; números de portal coneguts diferents
-impedeixen la fusió. Es conserva l'ID del primer pin i es prefereixen el nom,
-el Place ID i l'adreça de Google, sense perdre etiquetes i serveis d'OSM.
-La consulta de detalls reutilitza el mateix criteri; només els noms exactes
-mantenen el radi anterior de 250 m.
+impedeixen la fusió. Un sufix de municipi («Manteca Barcelona») només es
+descarta quan el confirma `addr:city` o la localitat del codi postal de
+l'adreça i el nom base té almenys cinc caràcters. Es contrasten carrer, telèfon
+i domini quan estan disponibles a les dades pròpies o d'OSM. Es conserva
+l'ID del primer pin. La beta consulta noms i adreces amb Nearby i amplia
+les fitxes amb Places Details. Els noms desats a troBar es mostren sense
+dependre de la resposta externa, també per als identificadors `google_`.
 
 Els crèdits dels resultats s'integren dins la barra de cerca existent, amb
 text blanc llegible sobre el grana i enllaços a les
@@ -468,14 +568,18 @@ Les puntuacions i ressenyes mantenen orígens independents:
   indicació explícita. Mai es presenten com a opinions reals de Google.
 
 La pregunta «S’hi veu el Barça?» és independent de les ressenyes Premium:
-apareix a les targetes dels bars existents, gratuïts, Premium i comunitaris,
-amb dos polzes natius en color i el comptador sota cadascun. Cada compte
-identificat té un únic vot modificable per bar; el propietari i els locals de
+apareix a les targetes dels bars gratuïts, Premium i comunitaris, tant de
+visitant com amb la sessió iniciada. Cada polze té el seu comptador.
+Els visitants han d’iniciar sessió per votar. Cada compte
+identificat té un únic vot per bar, que pot modificar o retirar prement de nou
+el polze seleccionat; el propietari i els locals de
 prova en queden exclosos. Un vot negatiu mostra un avís factual només a la
 targeta, sense percentatges, caducitats, canvis de pin ni retirada d'emissions.
 Els vots individuals són privats (`bars/{barId}/votes/{uid}`); només el resum
-`voteStats/summary` és públic. Una transacció actualitza el vot i els increments
-dels dos comptadors, i les regles exigeixen exactament aquests deltes atòmics.
+`voteStats/summary` és públic. Una transacció crea, modifica o elimina el vot
+i actualitza els comptadors; les regles exigeixen exactament aquests deltes
+atòmics. Cal desplegar les regles de Firestore abans de distribuir la versió
+que permet retirar el vot.
 No s'infereixen vots antics a partir de qui va registrar el local.
 «Informar d’un problema» obre el contacte privat existent amb el local i el
 motiu de l'avís, separat de la votació i conservant el consentiment i la
@@ -694,9 +798,10 @@ Preparació tècnica inclosa:
   dispositiu físic, sense development client i numeració incremental remota.
 - Bundle ID `com.trobar.app` i versió comercial `1.0.0`.
 - Icona iOS de 1024 × 1024, PNG RGB opac, derivada del recurs corporatiu existent.
-  Usa `assets/app/img/logo/mascot-open-cloche.png`, amb la pilota visible i el
-  personatge complet: alçada de 864 px, centrat amb 80 px de marge vertical,
-  crema corporatiu sobre fons grana. iOS aplica les cantonades arrodonides.
+  Mostra només el cap amb gorra en crema sobre fons grana. iOS aplica les
+  cantonades arrodonides. `node scripts/generateMascotIcons.cjs` regenera
+  la icona d’iOS i els favicons amb les dependències del web instal·lades.
+  Les il·lustracions de cos sencer es mantenen a la resta del producte.
   Canviar aquesta icona requereix una nova compilació i enviament a TestFlight;
   no s'actualitza desplegant el web ni amb una actualització JavaScript.
 - Plugin natiu de Sign in with Apple.
@@ -743,21 +848,26 @@ Comprovacions per a la publicació pública i la revisió beta que correspongui:
 3. **Google natiu.** El client OAuth iOS s'ha recuperat de l'app Firebase
    existent i s'ha configurat a EAS. Verificar les restriccions de Maps per
    bundle ID i provar el login real: una compilació correcta no autentica.
-4. **Premium i pagaments.** L'app actual obre Stripe per comprar i gestionar
-   funcions digitals Premium. Cal definir el flux iOS segons els països
+4. **Premium i pagaments.** La contractació és exclusiva del web comercial.
+   L'app conserva drets i cancel·lació directa. Cal validar el flux segons els països
    de distribució i les regles 3.1.1/3.1.3: no assumir que vendre a bars n'eximeix.
    troBar també mostra els perfils promocionats, de manera que no es pot
    donar per aplicable l'excepció d'app exclusivament de gestió publicitària.
    Valorar IAP o un flux permès i verificar-lo abans de distribuir.
    Les reserves de serveis físics al bar són un cas diferent.
    No s'han activat cobraments reals ni alterat Stripe durant aquesta preparació.
-5. **Ressenyes i contingut de tercers.** Les ressenyes actuals no tenen un flux
-   integrat de denúncia/bloqueig; cal completar filtratge, denúncies, moderació
-   i tractament d'usuaris abusius segons la regla 1.2. Revisar també fotos i textos
+5. **Ressenyes i contingut de tercers.** Denúncies privades a `reviewReports`,
+   bloquejos per compte i suspensió d'escriptura a `reviewSuspensions`.
+   El rol admin pot retirar o desestimar. Cal atendre la cua i validar el flux
+   amb dos comptes segons la regla 1.2. Revisar també fotos i textos
    publicats pels bars, així com els drets d'ús d'imatges i escuts.
-6. **Mapa d'iOS.** El mapa natiu actual utilitza Apple Maps a iOS i també
-   consulta Google Places. Abans de publicar cal alinear el proveïdor/dades
-   amb les condicions de Google; no n'hi ha prou amb mostrar l'atribució.
+6. **Mapa d'iOS.** Beta amb `googlePlacesEnabled` actiu i `googleCoordinatePins`
+   desactivat. Pendent validar les condicions de l'EEE, retenció dels registres històrics,
+   procedència de les dades i condicions de cada servei abans de distribució pública.
+   Si apliquen les [condicions de l'EEE](https://developers.google.com/maps/comms/eea/places),
+   canviar només el mapa base a Google no resol la restricció de Places.
+   El [Nominatim públic](https://operations.osmfoundation.org/policies/nominatim/)
+   tampoc no es pot fer servir per a autocompletar cerques.
 7. **Privacitat.** Completar App Privacy amb les dades reals (compte, ubicació,
    fotos/ressenyes, identificadors de notificació, suport i dades del negoci),
    revisar els manifests `PrivacyInfo.xcprivacy` agregats al binari i els

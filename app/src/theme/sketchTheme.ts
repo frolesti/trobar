@@ -10,13 +10,13 @@ export const SKETCHY_COLORS = {
     textInverse: '#FFFFFF',  // Text sobre fons grana
     textMuted: EDITORIAL.inkMuted,
     mutedInverse: 'rgba(255,255,255,0.70)', // Text secundari sobre fons grana
-    accent: '#a50044',       // Granate Barça — botons secundaris, accents
+    accent: EDITORIAL.grana, // Botons i accents de marca
     accentSoft: EDITORIAL.granaSoft,
     border: EDITORIAL.hairline,
-    primary: '#a50044',      // Granate Barça — color principal (sense blau)
-    primarySoft: 'rgba(165, 0, 68, 0.10)',
+    primary: EDITORIAL.grana,
+    primarySoft: EDITORIAL.granaSoft,
     gold: '#FFFFFF',         // (abans groc) — etiquetes premium / accents sobre fons grana
-    danger: '#db0030',       // Vermell Barça
+    danger: EDITORIAL.danger,
 };
 
 export const sketchFontFamily = () => EDITORIAL.fontRegular;
@@ -66,8 +66,9 @@ export const SKETCH_TYPOGRAPHY = StyleSheet.create({
     } as TextStyle,
     caption: {
         ...fontBase,
-        fontSize: 12,
+        fontSize: 14,
         color: SKETCHY_COLORS.textMuted,
+        lineHeight: 20,
     } as TextStyle,
 });
 
@@ -106,10 +107,6 @@ export const SKETCH_THEME = {
         lg: 24,
         xl: 32,
   },
-};
-
-export const ensureLoraOnWeb = () => {
-    // No-op: web not supported
 };
 
 export const sketchShadow = () => Platform.select({

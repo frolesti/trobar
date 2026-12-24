@@ -20,14 +20,14 @@ export default function PerABars() {
         <section className="per-a-bars-hero" style={{ padding: '120px 24px 40px', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
           <div style={{ maxWidth: 720, margin: '0 auto', position: 'relative', zIndex: 1 }} className="fade-up per-a-bars-hero-inner">
             <h1 style={{ marginBottom: 24 }}>
-              Converteix cada partit <em style={{ color: 'var(--gold)', fontWeight: 500 }}>en clients</em>
+              Converteix cada partit <em>en clients</em>
             </h1>
             <p style={{ fontSize: 19, maxWidth: 520, margin: '0 auto 40px' }}>
               Si al teu bar es veu el Barça, explica-ho a troBar. Els culers podran trobar el local, consultar els partits que hi emets i conèixer-ne l’ambient.
             </p>
             <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
               <Link href="/registra-bar" className="btn-slab">Registra el teu local</Link>
-              <a href="#preus" className="btn-ghost">Veure plans</a>
+              <a href="#preus" className="btn-ghost">Mira els plans</a>
             </div>
           </div>
         </section>

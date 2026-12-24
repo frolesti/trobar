@@ -38,6 +38,7 @@
       }
     },
     "web": {
+      "favicon": "./assets/web/logos/favicon-32.png",
       "bundler": "metro"
     },
     "plugins": [
@@ -55,7 +56,10 @@
         {
           "image": "./assets/app/img/logo/LOGO_blanc.png",
           "resizeMode": "contain",
-          "backgroundColor": "#7a0033"
+          "backgroundColor": "#7a0033",
+          "ios": {
+            "image": "./assets/app/img/logo/mascot-head-cream.png"
+          }
         }
       ],
       "expo-status-bar"

@@ -6,6 +6,7 @@ import {
     nearbyEligible, newlyVerified, Notice, PAGE_SIZE, paidBar, preferences, promotionEligible,
     reminderEligible, resultEligible, validPushToken, WINDOW,
 } from './notificationDelivery';
+import { newBarContent, reminderContent, resultContent } from './notificationContent';
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -183,7 +184,7 @@ async function enqueueReminders(): Promise<void> {
                 const kickoff = millis(data.timestamp);
                 await enqueue({
                     eventKey: `reminder:${match.id}:${kickoff}:${lead}`, kind: 'matchReminder',
-                    title: 'Recordatori de partit', body: `${data.homeTeam?.name || 'Local'} - ${data.awayTeam?.name || 'Visitant'}: en ${lead} minuts.`,
+                    ...reminderContent(data, lead),
                     expiresAt: kickoff - lead * MINUTE + WINDOW,
                     data: { matchId: match.id, kickoff, lead },
                 });
@@ -213,8 +214,7 @@ export const notificationMatchUpdated = onDocumentUpdated({ document: 'matches/{
     const kickoff = millis(after.timestamp);
     await enqueue({
         eventKey: `result:${event.params.matchId}:${kickoff}:${after.homeScore}:${after.awayScore}:${after.status}`,
-        kind: 'liveResults', title: after.status === 'finished' ? 'Resultat final' : 'Resultat en directe',
-        body: `${after.homeTeam?.name || 'Local'} ${after.homeScore} - ${after.awayScore} ${after.awayTeam?.name || 'Visitant'}`, expiresAt: Date.parse(event.time) + 15 * MINUTE,
+        kind: 'liveResults', ...resultContent(after, after.status === 'finished'), expiresAt: Date.parse(event.time) + 15 * MINUTE,
         data: { matchId: event.params.matchId, homeScore: after.homeScore, awayScore: after.awayScore,
             before: { status: before.status, timestamp: millis(before.timestamp),
                 homeScore: before.homeScore ?? null, awayScore: before.awayScore ?? null } },
@@ -230,7 +230,7 @@ export const notificationBarUpdated = onDocumentWritten({ document: 'bars/{barId
         || now - verifiedAt > 15 * MINUTE || now - Date.parse(event.time) > 15 * MINUTE) return;
     await enqueue({
         eventKey: `bar:${event.params.barId}:${verifiedAt}`, kind: 'newBarNearby',
-        title: 'Nou bar a prop', body: typeof after.name === 'string' ? after.name.slice(0, 120) : 'Nou bar verificat',
+        ...newBarContent(after.name),
         expiresAt: Date.parse(event.time) + 24 * 60 * MINUTE, data: { barId: event.params.barId, verifiedAt },
     });
 });

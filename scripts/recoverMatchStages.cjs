@@ -21,7 +21,9 @@ function sourceStages(source, events) {
         const key = fixtureKey(source, record.date, record.home, record.away);
         const candidate = { ...record, source: 'espn' };
         const existing = stages.get(key);
-        stages.set(key, existing && (existing.stage !== record.stage || existing.eventId !== record.eventId) ? { ambiguous: true } : existing?.ambiguous ? existing : candidate);
+        stages.set(key, existing && (existing.stage !== record.stage || existing.eventId !== record.eventId
+            || existing.knockoutLeg !== record.knockoutLeg || existing.knockoutOutcome !== record.knockoutOutcome)
+            ? { ambiguous: true } : existing?.ambiguous ? existing : candidate);
     }
     return stages;
 }
@@ -32,8 +34,13 @@ function planRecovery(matches, stages) {
         const source = competitionSource(match);
         if (!source || !teamKey(match.homeTeam) || !teamKey(match.awayTeam)) return [];
         const candidate = stages.get(fixtureKey(source, match.timestamp, match.homeTeam, match.awayTeam));
-        if (!candidate?.stage || candidate.ambiguous || match.stage === candidate.stage) return [];
-        return [{ ...candidate, previousStage: match.stage || null, previousRound: match.round || null,
+        if (!candidate || candidate.ambiguous) return [];
+        const fields = {};
+        if (candidate.stage && match.stage !== candidate.stage) fields.stage = candidate.stage;
+        if (candidate.knockoutLeg && Number(match.knockoutLeg) !== candidate.knockoutLeg) fields.knockoutLeg = candidate.knockoutLeg;
+        if (candidate.knockoutOutcome && match.knockoutOutcome !== candidate.knockoutOutcome) fields.knockoutOutcome = candidate.knockoutOutcome;
+        if (!Object.keys(fields).length) return [];
+        return [{ ...candidate, fields, previousStage: match.stage || null, previousRound: match.round || null,
             id: match.id, name: match.name, updateTime: match.updateTime, date: match.timestamp, home: match.homeTeam.name, away: match.awayTeam.name, competition: match.competition.name }];
     });
 }
@@ -83,7 +90,9 @@ async function main() {
         matches.push(...(page.documents || []).map(document => ({ ...Object.fromEntries(Object.entries(document.fields).map(([key, field]) => [key, decode(field)])), id: document.name.split('/').pop(), name: document.name, updateTime: document.updateTime })));
         next = page.nextPageToken || '';
     } while (next);
-    const requests = new Set(matches.filter(match => !match.duplicateOf && Number.isFinite(Date.parse(match.timestamp)) && competitionSource(match))
+    const scoped = process.argv.includes('--missing-only')
+        ? matches.filter(match => !match.stage && !match.round) : matches;
+    const requests = new Set(scoped.filter(match => !match.duplicateOf && Number.isFinite(Date.parse(match.timestamp)) && competitionSource(match))
         .map(match => `${competitionSource(match)}|${match.timestamp.slice(0, 4)}`));
     const stages = new Map();
     for (const request of requests) {
@@ -92,12 +101,13 @@ async function main() {
         for (const record of records) {
             const key = fixtureKey(source, record.date, record.home, record.away);
             const existing = stages.get(key);
-            stages.set(key, existing && (existing.eventId !== record.eventId || existing.stage !== record.stage)
+            stages.set(key, existing && (existing.eventId !== record.eventId || existing.stage !== record.stage
+                || existing.knockoutLeg !== record.knockoutLeg || existing.knockoutOutcome !== record.knockoutOutcome)
                 ? { ambiguous: true } : existing?.ambiguous ? existing : { ...record, source: record.provider || 'espn' });
         }
     }
-    const planned = planRecovery(matches, stages);
-    const report = { mode: apply ? 'apply' : 'preview', ...auditRecovery(matches, stages), providerRequests: requests.size, planned: planned.length,
+    const planned = planRecovery(scoped, stages);
+    const report = { mode: apply ? 'apply' : 'preview', ...auditRecovery(scoped, stages), providerRequests: requests.size, planned: planned.length,
         matches: planned.map(({ name, updateTime, ...summary }) => summary) };
     const reportIndex = process.argv.indexOf('--report');
     if (reportIndex >= 0) {
@@ -110,10 +120,21 @@ async function main() {
     let changedSinceRead = 0;
     if (apply) for (const match of planned) {
         const query = new URLSearchParams({ 'currentDocument.updateTime': match.updateTime });
-        for (const field of ['stage', 'stageSource', 'stageSourceEventId', 'stageRecoveredAt']) query.append('updateMask.fieldPaths', field);
+        const fields = {};
+        if (match.fields.stage) Object.assign(fields, {
+            stage: { stringValue: match.fields.stage }, stageSource: { stringValue: match.source },
+            stageSourceEventId: { stringValue: match.eventId }, stageRecoveredAt: { timestampValue: new Date().toISOString() },
+        });
+        if (match.fields.knockoutLeg || match.fields.knockoutOutcome) {
+            if (match.fields.knockoutLeg) fields.knockoutLeg = { integerValue: String(match.fields.knockoutLeg) };
+            if (match.fields.knockoutOutcome) fields.knockoutOutcome = { stringValue: match.fields.knockoutOutcome };
+            fields.knockoutSource = { stringValue: match.source };
+            fields.knockoutSourceEventId = { stringValue: match.eventId };
+        }
+        for (const field of Object.keys(fields)) query.append('updateMask.fieldPaths', field);
         const response = await fetch(`https://firestore.googleapis.com/v1/${match.name}?${query}`, {
             method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000),
-            body: JSON.stringify({ fields: { stage: { stringValue: match.stage }, stageSource: { stringValue: match.source }, stageSourceEventId: { stringValue: match.eventId }, stageRecoveredAt: { timestampValue: new Date().toISOString() } } }),
+            body: JSON.stringify({ fields }),
         });
         if (response.status === 409 || response.status === 412) { changedSinceRead++; continue; }
         if (!response.ok) throw new Error(`Stage update HTTP ${response.status}`);

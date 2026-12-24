@@ -15,6 +15,7 @@ import { PrivacyPolicy } from '../screens/Legal/PrivacyPolicy';
 import NotFoundScreen from '../screens/NotFound/NotFoundScreen';
 import BarDashboardScreen from '../screens/BarDashboard/BarDashboardScreen';
 import ContactScreen from '../screens/Contact/ContactScreen';
+import AdminScreen from '../screens/Admin/AdminScreen';
 
 // Definir la llista de paràmetres del stack principal
 export type RootStackParamList = {
@@ -23,6 +24,7 @@ export type RootStackParamList = {
   Matches: undefined;
   Login: undefined;
   Profile: undefined;
+  Admin: undefined;
   Contact: { bar: { id: string; name: string } } | undefined;
   BarDashboard: { tab?: 'profile' | 'settings' } | undefined;
   ReportBar: { osmBar: OSMBar };
@@ -43,6 +45,7 @@ const linking = {
       Matches: 'matches',
       Login: 'login',
       Profile: 'profile',
+      Admin: 'administracio',
       Contact: 'contacte',
       BarDashboard: 'bar-dashboard',
       TermsOfService: 'terms',
@@ -97,6 +100,7 @@ export default function AppNavigator() {
           options={{ title: 'troBar' }}
         />
         <Stack.Screen name="Contact" component={ContactScreen} getId={({ params }) => params?.bar?.id ?? 'general'} options={{ title: 'troBar - Contacte' }} />
+        <Stack.Screen name="Admin" component={AdminScreen} options={{ title: 'troBar - Administració' }} />
         <Stack.Screen 
           name="BarDashboard" 
           component={BarDashboardScreen} 
