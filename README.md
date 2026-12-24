@@ -507,7 +507,7 @@ interna de cobertura parcial, sense descartar els resultats de la resta.
 Les fallades de fonts queden als logs, sense avisos tècnics a la interfície;
 si tota la cerca falla, es manté l'avís per tornar-ho a provar.
 
-El cercador escrit consulta Nominatim només en enviar la cerca, sense
+El cercador escrit consulta Places i Nominatim només en enviar la cerca, sense
 autocompletar. Els locals d'OSM conserven la seva identitat per obrir la fitxa.
 El desplegable diferencia càrrega, absència de coincidències i error amb
 reintent; una font fallida no es presenta com una cerca completa sense resultats.
@@ -522,10 +522,9 @@ impedeixen la fusió. Un sufix de municipi («Manteca Barcelona») només es
 descarta quan el confirma `addr:city` o la localitat del codi postal de
 l'adreça i el nom base té almenys cinc caràcters. Es contrasten carrer, telèfon
 i domini quan estan disponibles a les dades pròpies o d'OSM. Es conserva
-l'ID del primer pin. Google Nearby només aporta ID i coordenades; no es
-consulta Places Details. Sense identitat compartida, un pin sense nom no
-es fusiona per proximitat. Les fitxes comunitàries amb origen `google_`
-conserven l'ID i els vots, sense mostrar el nom antic de Google.
+l'ID del primer pin. La beta consulta noms i adreces amb Nearby i amplia
+les fitxes amb Places Details. Els noms desats a troBar es mostren sense
+dependre de la resposta externa, també per als identificadors `google_`.
 
 Els crèdits dels resultats s'integren dins la barra de cerca existent, amb
 text blanc llegible sobre el grana i enllaços a les
@@ -862,8 +861,8 @@ Comprovacions per a la publicació pública i la revisió beta que correspongui:
    El rol admin pot retirar o desestimar. Cal atendre la cua i validar el flux
    amb dos comptes segons la regla 1.2. Revisar també fotos i textos
    publicats pels bars, així com els drets d'ús d'imatges i escuts.
-6. **Mapa d'iOS.** Apple Maps amb `googleCoordinatePins` actiu i
-   `googlePlacesEnabled` desactivat. Verificar retenció dels registres històrics,
+6. **Mapa d'iOS.** Beta amb `googlePlacesEnabled` actiu i `googleCoordinatePins`
+   desactivat. Pendent validar les condicions de l'EEE, retenció dels registres històrics,
    procedència de les dades i condicions de cada servei abans de distribució pública.
    Si apliquen les [condicions de l'EEE](https://developers.google.com/maps/comms/eea/places),
    canviar només el mapa base a Google no resol la restricció de Places.

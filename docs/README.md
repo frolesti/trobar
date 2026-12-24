@@ -46,9 +46,9 @@ La disponibilitat continua depenent d'`onMapReady`, no de `onLayout`.
 Els proveidors son MapKit a iOS i Google a Android i al web.
 
 `barDiscoveryService.ts` combina OpenStreetMap amb pins de Google en escanejos
-manuals. La cerca escrita consulta Nominatim quan l'usuari l'envia. Nearby
-demana fins a 20 resultats per grup, només `places.id,places.location`.
-No es demanen noms, fotos, horaris, adreces ni valoracions de Places al mapa.
+manuals. La cerca escrita consulta Places i Nominatim quan l'usuari l'envia.
+La beta demana fins a 20 resultats per grup amb nom i adreça. Els detalls
+i les fotos es carreguen en obrir la fitxa, sense substituir el nom desat.
 La consulta publica «Zurito Terrassa» a Nominatim va retornar buida; la
 comprovacio real de Places va retornar un local «Zurito Terrassa».
 Els suggeriments de local ara son

@@ -162,7 +162,8 @@ function MatchCard({ match, onPress, compact = false, mapSurface = false, hasBro
         phase && shortPhase(phase),
         legLabel,
     ].filter((label): label is string => !!label);
-    const status = match.status === 'postponed' ? 'Ajornat' : pending ? 'Resultat pendent' : live ? 'En directe' : match.status === 'finished' ? '' : timeUnknown ? 'Horari per confirmar' : '';
+    const unconfirmedTime = 'Horari per confirmar';
+    const status = match.status === 'postponed' ? 'Ajornat' : pending ? 'Resultat pendent' : live ? 'En directe' : match.status === 'finished' ? '' : timeUnknown ? unconfirmedTime : '';
     const canFind = hasBroadcast && match.status !== 'finished' && match.status !== 'postponed' && !pending && !!onPress;
     const teams = (
         <View style={[styles.teams, compact && styles.teamsCompact, mapSurface && compact && styles.mapTeamsCompact, (fontScale >= 1.5 || enlargedText) && styles.scaledTeams]}>
@@ -179,7 +180,11 @@ function MatchCard({ match, onPress, compact = false, mapSurface = false, hasBro
                     {hasScore && <Text style={[styles.score, compact && styles.scoreCompact, { color: textColor }]}>{match.awayScore}</Text>}
                 </View>
                 {!hasScore && !pending && !timeUnknown && match.status !== 'postponed' && <Text style={[styles.kickoff, { color: textColor }]}>{time}</Text>}
-                {!!status && <Text style={[styles.status, live && { color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold }]}>{status}</Text>}
+                {!!status && <Text style={[
+                    styles.status,
+                    status === unconfirmedTime && styles.unconfirmedTime,
+                    live && { color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold },
+                ]}>{status}</Text>}
             </View>
             <View style={[styles.team, (fontScale >= 1.5 || enlargedText) && styles.scaledTeam]}>
                 <TeamCrest name={away.name} uri={away.badge} localSource={women ? getWomenTeamCrest(away.name) : undefined} size={compact ? 36 : 44} />
@@ -255,6 +260,7 @@ const styles = StyleSheet.create({
     score: { fontFamily: EDITORIAL.fontBold, fontSize: 28, lineHeight: 36, color: EDITORIAL.ink, fontVariant: ['tabular-nums'] },
     scoreCompact: { fontSize: 26, lineHeight: 32 },
     status: { maxWidth: '100%', fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 18, color: EDITORIAL.inkMuted, textAlign: 'center', marginTop: 3 },
+    unconfirmedTime: { fontSize: 12 },
     action: { minHeight: 48, padding: 8, marginHorizontal: 12, marginBottom: 12, marginTop: 2, borderRadius: 8, backgroundColor: EDITORIAL.granaDeep, alignItems: 'center', justifyContent: 'center' },
     actionText: { fontFamily: EDITORIAL.fontBold, fontSize: 14, color: EDITORIAL.onBackground, textAlign: 'center' },
     iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },

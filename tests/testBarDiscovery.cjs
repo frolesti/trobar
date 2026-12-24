@@ -45,6 +45,21 @@ function harness({ googlePlacesEnabled = true, googleCoordinatePins = false, goo
     return { ...module.exports, calls };
 }
 
+test('beta configuration returns named venues and addresses even when OSM has no match', async () => {
+    const providers = {};
+    vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../app/src/config/mapProviders.ts'), 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS },
+    }).outputText, { exports: providers });
+    const googlePlaces = [{ id: 'fixture', displayName: { text: 'Cafè del Parc' }, formattedAddress: 'Carrer Major, 12',
+        location: { latitude: 41.56, longitude: 2.01 }, types: ['bar'] }];
+    const service = harness({ ...providers, googlePlaces });
+    const { bars } = await service.discoverMapBars(41.56, 2.01, 0.3);
+    assert.equal(bars.length, 1);
+    assert.equal(bars[0].name, 'Cafè del Parc');
+    assert.equal(bars[0].formattedAddress, 'Carrer Major, 12');
+    assert.match(service.calls[0].options.headers['X-Goog-FieldMask'], /places.displayName/);
+});
+
 test('EEA scans retain only coordinates and ID; explicit links preserve the OSM name', async () => {
     const service = harness({ googlePlacesEnabled: false, googleCoordinatePins: true,
         osmBars: [{ id: 'osm_1', name: 'Local OSM', lat: 41.56, lon: 2.01, tags: { 'google:place_id': 'ChIJfixture' } }],
