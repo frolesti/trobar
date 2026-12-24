@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     context: { maxWidth: '100%', fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20, color: EDITORIAL.inkMuted },
     teams: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingBottom: 6, gap: 6, minHeight: 96 },
     teamsCompact: { paddingBottom: 8, minHeight: 84 },
-    mapTeamsCompact: { paddingBottom: 2, minHeight: 76 },
+    mapTeamsCompact: { paddingBottom: 12, minHeight: 76 },
     scaledTeams: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
     scaledTeam: { flex: 0, flexBasis: 'auto', flexShrink: 0 },
     team: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },

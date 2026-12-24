@@ -28,3 +28,14 @@ A 320 normal, la primera targeta puja de y=276 a 252; la fletxa manté 44 × 44.
 Contrast WCAG calculat amb colors CSS i fons efectius: jornada 6,41:1, fase 7,61:1, data 9,09–10,78:1, pregunta de vots 14,23:1, enllaç 9,09:1, blanc/grana 11,20:1, contorn de les opcions sobre grana 4,42:1 després de compondre l’opacitat. En grisos i simulacions de protanopia, deuteranopia i tritanopia es distingeixen el polze ple del buit i l’opció plena de les perfilades. Els beixos sols no identifiquen inequívocament la categoria.
 
 Límits: no s’ha renderitzat el mapa complet ni el proveïdor. Serveis, navegació i adaptadors d’imatge aïllats; el tint dels logotips pot diferir. Sense prova física de notificacions, Dynamic Type, teclat natiu, VoiceOver/TalkBack ni proves amb persones. No és una certificació WCAG ni de lliurament remot.
+
+## Ajust posterior: marge inferior del mapa
+
+Només al mapa, `mapTeamsCompact` deixa 12 unitats RN (abans 2) sota tota la fila d’equips i horari. Es manté `minHeight: 76` sense fixar l’alçada. Partits no utilitza aquest estil.
+
+`marge-mapa.png`: pila real aïllada en Chrome amb React Native Web, dades de prova i imatges locals. A 320, 390 i 402 px, amb text al 100% i al 200% simulat, la distància entre la caixa més baixa i l’interior del contorn passa de 2 a 12 px CSS. Sense retalls visibles ni canvis de Barlow, escuts (36 × 36) o contrast de text (mínim 6,41:1).
+
+| Alçada de la targeta frontal (px CSS) | 100% | 200% a 320 | 200% a 390/402 |
+|---|---:|---:|---:|
+| SD Eibar – FC Barcelona, Horari per confirmar | 131 → 141 | 327 → 337 | 327 → 337 |
+| RCD Espanyol de Barcelona – FC Barcelona, 21:00 | 128 → 138 | 364 → 374 | 328 → 338 |
