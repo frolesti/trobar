@@ -89,14 +89,14 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, ma
                         {!mapCard && count !== undefined && <Text accessibilityLabel={countLabel} accessibilityLiveRegion="polite" style={styles.count}>{count}</Text>}
                     </View>;
                 })}
-                <View style={styles.warningSlot}>
+                {(!mapCard || showWarning) && <View style={styles.warningSlot}>
                     {showWarning && <TouchableOpacity activeOpacity={mapCard ? 0.8 : undefined} testID="bar-vote-warning" accessibilityRole="button"
                         accessibilityLabel="Avís sobre els vots" onPress={() => showAlert({
                             tone: 'info', duration: 0, message: 'Sembla que aquí no es pot veure el partit.',
                         })} style={styles.warningButton}>
                         <AppIcon name="alert-circle" size={18} strokeWidth={mapCard ? 2 : undefined} color={mapCard ? EDITORIAL.granaDeep : EDITORIAL.matchday} />
                     </TouchableOpacity>}
-                </View>
+                </View>}
             </View>
         )}
         </View>
@@ -106,7 +106,7 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, ma
         </View>}
         {!!saveError && <UserNotice tone="error" message={saveError} />}
         {onReportProblem && <TouchableOpacity activeOpacity={mapCard ? 0.8 : undefined} accessibilityRole="button" accessibilityState={{ disabled: readOnly || !!saving }} disabled={readOnly || !!saving} onPress={onReportProblem} style={[styles.linkButton, mapCard && styles.mapReport]}>
-            <Text style={[styles.link, mapCard && styles.mapLink]}>Informa d’un problema</Text>
+            <Text style={[styles.link, mapCard && styles.mapLink, styles.reportUnderline, !mapCard && { borderBottomColor: EDITORIAL.onBackgroundMuted }]}>Informa d’un problema</Text>
         </TouchableOpacity>}
     </View>;
 }
@@ -114,20 +114,23 @@ export default function BarCommunityVotes({ barId, ownerId, readOnly = false, ma
 const styles = StyleSheet.create({
     mapSection: { minWidth: 0, marginBottom: 8 },
     mapRow: { minHeight: 48, flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0 },
-    mapQuestion: { flexShrink: 1, maxWidth: '100%', color: EDITORIAL.ink },
-    mapVotes: { maxWidth: '100%', flexWrap: 'wrap', gap: 16 },
+    mapQuestion: { flex: 0, flexBasis: 'auto', maxWidth: '100%', color: EDITORIAL.ink },
+    mapVotes: { maxWidth: '100%', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
     mapThumb: { flexDirection: 'row', gap: 6, minWidth: 48, minHeight: 48, paddingHorizontal: 4, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
     mapCount: { fontSize: 14, lineHeight: 20, color: EDITORIAL.ink },
     mapReport: { alignSelf: 'flex-start', alignItems: 'flex-start', maxWidth: '100%', paddingHorizontal: 0 },
     mapLink: {
         flexShrink: 1, maxWidth: '100%', lineHeight: 20, color: EDITORIAL.granaDeep,
-        // RN has no underline offset/thickness API. Keep its continuous,
-        // accessible text rather than replacing it with a non-wrapping rule.
         ...Platform.select({ web: {
             textDecorationThickness: 2, textUnderlineOffset: '0.3em',
             textDecorationSkipInk: 'auto', overflow: 'visible',
         } as TextStyle }),
     },
+    reportUnderline: Platform.select({
+        web: { textUnderlineOffset: '0.4em', textDecorationThickness: 2, overflow: 'visible' } as TextStyle,
+        // Native text decorations don't support an offset. Draw below the complete label.
+        default: { textDecorationLine: 'none', paddingBottom: 4, borderBottomWidth: 2, borderBottomColor: EDITORIAL.granaDeep } as TextStyle,
+    }),
     section: { marginTop: 16, paddingTop: 12, gap: 8 },
     feedbackRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 8 },
     warningSlot: { width: Platform.OS === 'android' ? 48 : 44, height: Platform.OS === 'android' ? 48 : 44, alignItems: 'center', justifyContent: 'center' },

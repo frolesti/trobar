@@ -42,6 +42,7 @@ export const MAP_CONTROL_SHAPES: Record<string, string> = {
     star: '<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>',
     'star-filled': '<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>',
     'arrow-left': '<path d="M20 12H4m6-6-6 6 6 6"/>',
+    'chevrons-up': '<path d="m6 12 6-6 6 6M6 18l6-6 6 6"/>',
 };
 
 // The installed Android Expo Image data-URI loader decodes base64, not

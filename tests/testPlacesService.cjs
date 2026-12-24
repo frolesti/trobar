@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-function harness({ responses = [], searchId = 'place', fetch } = {}) {
+function harness({ googlePlacesEnabled = true, responses = [], searchId = 'place', fetch } = {}) {
     const calls = [];
     const searches = [];
     const identities = [];
@@ -20,6 +20,7 @@ function harness({ responses = [], searchId = 'place', fetch } = {}) {
         exports: module.exports, process: { env: { EXPO_PUBLIC_GOOGLE_MAPS_API_KEY: 'test-key-not-real' } },
         console: { info: (...args) => logs.push(args) },
         require(name) {
+            if (name.endsWith('/mapProviders')) return { googlePlacesEnabled };
             if (name.endsWith('/googlePlaceAmenities')) return {};
             if (name.endsWith('/barDiscoveryService')) return {
                 isSameVenue: (...args) => { identities.push(args); return true; },
@@ -41,6 +42,14 @@ function harness({ responses = [], searchId = 'place', fetch } = {}) {
     });
     return { ...module.exports, calls, searches, identities, logs, place };
 }
+
+test('disabled Places never fetches details or photos, even for saved place IDs', async () => {
+    const service = harness({ googlePlacesEnabled: false });
+    assert.equal(await service.fetchBarPlaceDetails('Bar', 41, 2, 'stored'), null);
+    assert.equal(await service.getPlaceDetails('stored'), null);
+    assert.equal(await service.searchPlace('Bar', 41, 2), null);
+    assert.equal(service.calls.length + service.searches.length, 0);
+});
 
 test('shares concurrent place details across callers, but refreshes completed responses and keeps three photos', async () => {
     let release;

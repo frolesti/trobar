@@ -19,22 +19,17 @@ function initializer(name) {
 function harness(overrides = {}) {
     const calls = [];
     const context = {
-        bar: { id: 'bar', tier: 'free' }, pendingBillingCycle: 'annual', billingCycle: 'monthly',
+        bar: { id: 'bar', tier: 'free' }, confirmCancel: true,
         subscriptionActive: true, subscriptionLoaded: true, billingOperationRef: { current: false },
         subscriptionRequestRef: { current: null }, useCallback: callback => callback,
-        BILLING_PLANS: { annual: { label: 'Anual' } },
-        setIsChangingPlan(value) { context.isChangingPlan = value; },
-        setBillingCycle(value) { context.billingCycle = value; },
+        setCancelling() {},
+        setConfirmCancel(value) { context.confirmCancel = value; },
+        cancelSubscription: async () => { calls.push('cancel'); return { ok: true }; },
         setSubscriptionActive(value) { context.subscriptionActive = value; },
         setSubscriptionDetails(value) { context.subscriptionDetails = value; },
         setSubscriptionLoaded(value) { context.subscriptionLoaded = value; },
         setIsOpeningPortal(value) { context.isOpeningPortal = value; },
         setBar(update) { context.bar = update(context.bar); },
-        setShowBillingConfirm(value) { context.showBillingConfirm = value; },
-        setPendingBillingCycle(value) { context.pendingBillingCycle = value; },
-        stripeChangeBillingCycle: async cycle => { calls.push(['change', cycle]); },
-        openCheckout: async cycle => { calls.push(['checkout', cycle]); },
-        openBillingPortal: async () => { calls.push(['portal']); },
         getSubscriptionStatus: async () => ({ active: true, billingCycle: 'annual' }),
         showToast: (...args) => calls.push(['toast', ...args]),
         showAlert: notice => calls.push(['notice', notice]),
@@ -42,7 +37,7 @@ function harness(overrides = {}) {
         console: { info() {} }, ...overrides,
     };
     vm.createContext(context);
-    for (const name of ['handleConfirmBillingChange', 'dismissBillingConfirmation', 'refreshSubscription', 'handleManageSubscription']) {
+    for (const name of ['refreshSubscription', 'handleCancelSubscription']) {
         vm.runInContext(ts.transpileModule(`globalThis.${name} = ${initializer(name)};`, {
             compilerOptions: { target: ts.ScriptTarget.ES2022 },
         }).outputText, context);
@@ -50,85 +45,30 @@ function harness(overrides = {}) {
     return { context, calls };
 }
 
-test('test bars simulate changes without checkout, Stripe or changing their stored identity', async () => {
-    const { context, calls } = harness({ bar: { id: 'demo', isTestData: true, tier: 'premium' } });
-    await context.handleConfirmBillingChange();
-    assert.equal(context.billingCycle, 'annual');
-    assert.equal(context.bar.tier, 'premium');
-    assert.equal(context.bar.isTestData, true);
-    assert.equal(calls.filter(call => ['change', 'checkout'].includes(call[0])).length, 0);
-    assert.match(calls[0][1].message, /cap càrrec/);
-    assert.equal(context.billingOperationRef.current, false);
+test('app has no purchase, plan selection, portal or Places controls', () => {
+    assert.doesNotMatch(source, /openCheckout|BillingPortal|BILLING_PLANS|changeBillingCycle|fetchBarPlaceDetails|case 'googleRating'|€/);
 });
 
-test('subscription management opens the shared portal once and refreshes after returning', async () => {
-    let finish;
-    const { context, calls } = harness({
-        openBillingPortal: () => new Promise(resolve => { finish = resolve; }),
-    });
-    const first = context.handleManageSubscription();
-    assert.equal(context.isOpeningPortal, true);
-    await context.handleManageSubscription();
-    assert.equal(context.subscriptionDetails, undefined);
-    finish();
-    await first;
-    assert.equal(context.subscriptionDetails.active, true);
-    assert.equal(context.isOpeningPortal, false);
-    assert.equal(context.billingOperationRef.current, false);
-    assert.equal(calls.filter(call => call[0] === 'toast').length, 0);
-});
-
-test('demo bars never open billing and portal failures release controls without exposing provider details', async () => {
-    const demo = harness({ bar: { isTestData: true } });
-    await demo.context.handleManageSubscription();
-    assert.equal(demo.calls.filter(call => call[0] === 'portal').length, 0);
-    const failed = harness({ openBillingPortal: async () => { throw new Error('Private portal session'); } });
-    await failed.context.handleManageSubscription();
-    assert.equal(failed.context.isOpeningPortal, false);
-    assert.equal(failed.context.billingOperationRef.current, false);
-    assert.equal(failed.calls[0][2], 'error');
-    assert.doesNotMatch(failed.calls[0][1], /Private/);
-});
-
-test('live changes cannot be submitted twice or dismissed during an in-flight write', async () => {
-    const { context, calls } = harness();
-    let finish;
-    context.stripeChangeBillingCycle = cycle => {
-        calls.push(['change', cycle]);
-        return new Promise(resolve => { finish = resolve; });
-    };
-    const first = context.handleConfirmBillingChange();
-    await context.handleConfirmBillingChange();
-    context.dismissBillingConfirmation();
-    assert.equal(context.pendingBillingCycle, 'annual');
-    assert.equal(context.billingCycle, 'monthly');
-    assert.equal(calls.length, 1);
-    finish();
-    await first;
-    assert.equal(context.billingCycle, 'annual');
-    assert.equal(context.pendingBillingCycle, null);
-    assert.equal(context.isChangingPlan, false);
-});
-
-test('inactive accounts open checkout without pretending payment is completed; unknown status blocks it', async () => {
-    for (const loaded of [true, false]) {
-        const { context, calls } = harness({ subscriptionActive: false, subscriptionLoaded: loaded });
-        await context.handleConfirmBillingChange();
-        assert.equal(calls.filter(call => call[0] === 'checkout').length, loaded ? 1 : 0);
-        assert.equal(context.subscriptionActive, false);
-        assert.equal(context.billingCycle, 'monthly');
-        if (!loaded) assert.equal(calls[0][2], 'error');
+test('cancellation requires confirmed, active, real status and never sends twice', async () => {
+    for (const state of [{ confirmCancel: false }, { bar: { isTestData: true } }, { subscriptionActive: false }, { subscriptionLoaded: false }]) {
+        const { context, calls } = harness(state);
+        await context.handleCancelSubscription();
+        assert.deepEqual(calls, []);
     }
+    const { context, calls } = harness({ getSubscriptionStatus: async () => ({ active: false }) });
+    await Promise.all([context.handleCancelSubscription(), context.handleCancelSubscription()]);
+    assert.equal(calls.filter(item => item === 'cancel').length, 1);
+    assert.equal(context.confirmCancel, false);
+    assert.equal(context.bar.tier, 'free');
 });
 
-test('failed subscription changes preserve the pending choice and never show success', async () => {
-    const { context, calls } = harness({ stripeChangeBillingCycle: async () => { throw new Error('API details'); } });
-    await context.handleConfirmBillingChange();
-    assert.equal(context.billingCycle, 'monthly');
-    assert.equal(context.pendingBillingCycle, 'annual');
-    assert.equal(calls[0][2], 'error');
-    assert(!calls[0][1].includes('API details'));
+test('failed cancellation preserves access and allows retry', async () => {
+    const { context, calls } = harness({ cancelSubscription: async () => ({ ok: false }) });
+    await context.handleCancelSubscription();
+    assert.equal(context.subscriptionActive, true);
+    assert.equal(context.confirmCancel, true);
     assert.equal(context.billingOperationRef.current, false);
+    assert.equal(calls[0][2], 'error');
 });
 
 test('foreground refresh shares the request and uses authoritative status to update the owner preview', async () => {

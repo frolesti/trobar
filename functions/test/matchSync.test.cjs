@@ -199,6 +199,11 @@ test('Copa identity does not depend on unstable calendar UIDs or score', () => {
 test('all competitions use stable identity across provider names but never across categories, dates or competitions', () => {
     const identity = (home, away, competition = "UEFA Women's Champions League", category = 'femenino', date = '2025-12-10') => fixtureIdentity(date, home, away, competition, category);
     assert.equal(identity('FC Barcelona', 'SL Benfica'), identity('Barcelona Women', 'SL Benfica'));
+    for (const name of ['FC Bayern München Ladies', 'Bayern Munchen Frauen']) {
+        assert.equal(identity('FC Barcelona', name), identity('Barcelona', 'Bayern Munich'));
+    }
+    assert.equal(identity('CD Guadalajara', 'Barcelona', 'Copa del Rey', 'masculino'),
+        identity('Guadalajara', 'FC Barcelona', 'Copa del Rey', 'masculino'));
     assert.notEqual(identity('Barcelona', 'Benfica'), identity('Barcelona', 'Benfica', 'Liga F'));
     assert.notEqual(identity('Barcelona', 'Benfica'), identity('Barcelona', 'Benfica', undefined, 'masculino'));
     assert.notEqual(identity('Barcelona', 'Benfica'), identity('Barcelona', 'Benfica', undefined, undefined, '2025-12-17'));
@@ -219,7 +224,7 @@ test('women Champions reconciliation merges Barcelona aliases and preserves a co
     const records = new Map([
         ['system/id_mappings', { matches: {} }],
         ['matches/10', { ...base, apiId: 'old', homeTeam: { name: 'FC Barcelona' } }],
-        ['matches/20', { ...base, apiId: 'new', homeTeam: { name: 'Barcelona' }, homeScore: 3, awayScore: 1, status: 'finished' }],
+        ['matches/20', { ...base, apiId: 'new', homeTeam: { name: 'Barcelona' }, homeScore: 3, awayScore: 1, status: 'finished', knockoutLeg: 1 }],
     ]);
     const documents = [...records.keys()].filter(key => key.startsWith('matches/')).map(key => ({ id: key.split('/')[1], ref: { path: key }, data: () => records.get(key) }));
     const writtenPaths = [];
@@ -239,7 +244,11 @@ test('women Champions reconciliation merges Barcelona aliases and preserves a co
     assert.deepEqual(writtenPaths, [], 'unchanged reconciliation does not rewrite the mapping or duplicate records');
     assert.equal(records.get('matches/20').duplicateOf, '10');
     assert.equal(records.get('matches/10').homeScore, 3);
+    assert.equal(records.get('matches/10').knockoutLeg, 1);
     assert.equal(records.get('matches/10').awayScore, 1);
     assert.equal(records.get('system/id_mappings').matches.new, 10);
     assert.equal(records.size, 3);
+    records.set('matches/20', { ...records.get('matches/20'), duplicateOf: undefined, knockoutLeg: 2 });
+    await reconcileCopaDuplicates(database);
+    assert.equal(records.get('matches/20').duplicateOf, undefined);
 });

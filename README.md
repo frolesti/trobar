@@ -179,6 +179,13 @@ data o ordre. La sincronització conserva `matchday`. `node scripts/recoverMatch
 previsualitza les jornades explícites recuperables; `--apply` escriu només
 aquest camp, amb precondició de versió del document. Compara competició,
 categoria, data i els dos equips, i rebutja identitats ambigües.
+Amb `node scripts/recoverMatchdays.cjs --archive` es previsualitzen només
+partits de lliga acabats sense jornada ni ronda, contrastats amb OpenFootball
+2025/26 i els resultats del femení publicats pel FC Barcelona. L'arxiu del club
+és mòbil; no cobreix tot l'històric. Revisar els resultats abans d'afegir
+`--apply`. La sincronització de copes i Champions comparteix els àlies d'equips
+amb la recuperació de fases; conserva els documents duplicats amb `duplicateOf`
+i no els agrupa si discrepen en el resultat, la fase, la jornada o la màniga.
 El calendari femení ICS no proporciona jornades i pot enviar hores provisionals.
 La Liga F s'enriqueix amb el calendari oficial de LaLiga: `gameweek.week`
 aporta la jornada i només el camp explícit `time` confirma l'hora, no `date`
@@ -187,7 +194,9 @@ Les fases de Champions i Copa continuen venint dels proveïdors de fases.
 Quan ESPN identifica explícitament l'anada o la tornada, la sincronització
 en conserva el número. Només indica si el Barça passa o queda eliminat quan
 la font confirma l'eliminatòria acabada i un guanyador inequívoc; no ho dedueix
-del resultat d'un sol partit. `node scripts/recoverMatchStages.cjs` previsualitza
+del resultat d'un sol partit. `node scripts/recoverMatchStages.cjs --missing-only`
+limita la revisió als partits sense fase ni ronda (inclou Supercopa masculina).
+`node scripts/recoverMatchStages.cjs` previsualitza
 també aquestes dades per als partits antics; `--apply` les escriu amb
 precondició de versió. Cal desplegar la funció i recuperar les dades històriques
 perquè arribin als dispositius.
@@ -464,7 +473,7 @@ Aplicar o canviar el
 filtre de partit esborra la ruta i la selecció anteriors.
 
 La galeria, l'estat i l'adreça del resum reserven la mida des del primer render,
-abans de rebre Google Places o descarregar cap foto. La fitxa es fa visible
+abans de descarregar cap foto. La fitxa es fa visible
 després de la primera mesura completa; carregar imatges no en canvia la posició.
 Una foto fallida es registra i mostra un estat explícit dins del mateix espai.
 El perfil premium desplegat té una capçalera sense un segon marc interior,
@@ -498,10 +507,8 @@ interna de cobertura parcial, sense descartar els resultats de la resta.
 Les fallades de fonts queden als logs, sense avisos tècnics a la interfície;
 si tota la cerca falla, es manté l'avís per tornar-ho a provar.
 
-El cercador de llocs i locals accepta poblacions i adreces de Google sense
-convertir-les en bars. Nominatim no es restringeix a Espanya. Les poblacions
-coincidents entre proveïdors s'unifiquen i els locals d'OSM conserven la seva
-identitat per obrir la fitxa i afegir el pin, igual que els de Google.
+El cercador escrit consulta Nominatim només en enviar la cerca, sense
+autocompletar. Els locals d'OSM conserven la seva identitat per obrir la fitxa.
 El desplegable diferencia càrrega, absència de coincidències i error amb
 reintent; una font fallida no es presenta com una cerca completa sense resultats.
 Es mantenen els crèdits de cada font i la invalidació de respostes obsoletes.
@@ -511,10 +518,14 @@ documents remots. Els resultats d'una sessió s'unifiquen per identificador o,
 si no hi ha IDs de Google contradictoris, per nom normalitzat i proximitat
 (50 m). Variants com «Avril's» i «Avril's Café» també coincideixen a menys
 de 35 m si el nom distintiu és igual; números de portal coneguts diferents
-impedeixen la fusió. Es conserva l'ID del primer pin i es prefereixen el nom,
-el Place ID i l'adreça de Google, sense perdre etiquetes i serveis d'OSM.
-La consulta de detalls reutilitza el mateix criteri; només els noms exactes
-mantenen el radi anterior de 250 m.
+impedeixen la fusió. Un sufix de municipi («Manteca Barcelona») només es
+descarta quan el confirma `addr:city` o la localitat del codi postal de
+l'adreça i el nom base té almenys cinc caràcters. Es contrasten carrer, telèfon
+i domini quan estan disponibles a les dades pròpies o d'OSM. Es conserva
+l'ID del primer pin. Google Nearby només aporta ID i coordenades; no es
+consulta Places Details. Sense identitat compartida, un pin sense nom no
+es fusiona per proximitat. Les fitxes comunitàries amb origen `google_`
+conserven l'ID i els vots, sense mostrar el nom antic de Google.
 
 Els crèdits dels resultats s'integren dins la barra de cerca existent, amb
 text blanc llegible sobre el grana i enllaços a les
@@ -838,21 +849,26 @@ Comprovacions per a la publicació pública i la revisió beta que correspongui:
 3. **Google natiu.** El client OAuth iOS s'ha recuperat de l'app Firebase
    existent i s'ha configurat a EAS. Verificar les restriccions de Maps per
    bundle ID i provar el login real: una compilació correcta no autentica.
-4. **Premium i pagaments.** L'app actual obre Stripe per comprar i gestionar
-   funcions digitals Premium. Cal definir el flux iOS segons els països
+4. **Premium i pagaments.** La contractació és exclusiva del web comercial.
+   L'app conserva drets i cancel·lació directa. Cal validar el flux segons els països
    de distribució i les regles 3.1.1/3.1.3: no assumir que vendre a bars n'eximeix.
    troBar també mostra els perfils promocionats, de manera que no es pot
    donar per aplicable l'excepció d'app exclusivament de gestió publicitària.
    Valorar IAP o un flux permès i verificar-lo abans de distribuir.
    Les reserves de serveis físics al bar són un cas diferent.
    No s'han activat cobraments reals ni alterat Stripe durant aquesta preparació.
-5. **Ressenyes i contingut de tercers.** Les ressenyes actuals no tenen un flux
-   integrat de denúncia/bloqueig; cal completar filtratge, denúncies, moderació
-   i tractament d'usuaris abusius segons la regla 1.2. Revisar també fotos i textos
+5. **Ressenyes i contingut de tercers.** Denúncies privades a `reviewReports`,
+   bloquejos per compte i suspensió d'escriptura a `reviewSuspensions`.
+   El rol admin pot retirar o desestimar. Cal atendre la cua i validar el flux
+   amb dos comptes segons la regla 1.2. Revisar també fotos i textos
    publicats pels bars, així com els drets d'ús d'imatges i escuts.
-6. **Mapa d'iOS.** El mapa natiu actual utilitza Apple Maps a iOS i també
-   consulta Google Places. Abans de publicar cal alinear el proveïdor/dades
-   amb les condicions de Google; no n'hi ha prou amb mostrar l'atribució.
+6. **Mapa d'iOS.** Apple Maps amb `googleCoordinatePins` actiu i
+   `googlePlacesEnabled` desactivat. Verificar retenció dels registres històrics,
+   procedència de les dades i condicions de cada servei abans de distribució pública.
+   Si apliquen les [condicions de l'EEE](https://developers.google.com/maps/comms/eea/places),
+   canviar només el mapa base a Google no resol la restricció de Places.
+   El [Nominatim públic](https://operations.osmfoundation.org/policies/nominatim/)
+   tampoc no es pot fer servir per a autocompletar cerques.
 7. **Privacitat.** Completar App Privacy amb les dades reals (compte, ubicació,
    fotos/ressenyes, identificadors de notificació, suport i dades del negoci),
    revisar els manifests `PrivacyInfo.xcprivacy` agregats al binari i els

@@ -163,7 +163,9 @@ test('competition switches reset rendered history and restore the load-previous 
     assert.deepEqual(months.map(item => item.id), ['month-2070-1', 'month-2070-2']);
     assert.match(months[0].label, /gener.*2070/);
     assert.match(months[1].label, /febrer.*2070/);
-    const monthHeader = list().props.renderItem({ item: months[0] });
+    const monthHeader = list().props.renderItem({ item: months[0], index: 0 });
+    assert.equal(monthHeader.props.style.paddingTop, 4);
+    assert.equal(list().props.renderItem({ item: months[1], index: 2 }).props.style.paddingTop, 12);
     assert.equal(text(monthHeader), 'Gener del 2070');
     assert.equal(monthHeader.props.style.borderTopWidth, undefined);
     const seasonHeader = list().props.renderItem({ item: { type: 'season', season: '2069/2070' } });

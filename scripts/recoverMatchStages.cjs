@@ -90,7 +90,9 @@ async function main() {
         matches.push(...(page.documents || []).map(document => ({ ...Object.fromEntries(Object.entries(document.fields).map(([key, field]) => [key, decode(field)])), id: document.name.split('/').pop(), name: document.name, updateTime: document.updateTime })));
         next = page.nextPageToken || '';
     } while (next);
-    const requests = new Set(matches.filter(match => !match.duplicateOf && Number.isFinite(Date.parse(match.timestamp)) && competitionSource(match))
+    const scoped = process.argv.includes('--missing-only')
+        ? matches.filter(match => !match.stage && !match.round) : matches;
+    const requests = new Set(scoped.filter(match => !match.duplicateOf && Number.isFinite(Date.parse(match.timestamp)) && competitionSource(match))
         .map(match => `${competitionSource(match)}|${match.timestamp.slice(0, 4)}`));
     const stages = new Map();
     for (const request of requests) {
@@ -104,8 +106,8 @@ async function main() {
                 ? { ambiguous: true } : existing?.ambiguous ? existing : { ...record, source: record.provider || 'espn' });
         }
     }
-    const planned = planRecovery(matches, stages);
-    const report = { mode: apply ? 'apply' : 'preview', ...auditRecovery(matches, stages), providerRequests: requests.size, planned: planned.length,
+    const planned = planRecovery(scoped, stages);
+    const report = { mode: apply ? 'apply' : 'preview', ...auditRecovery(scoped, stages), providerRequests: requests.size, planned: planned.length,
         matches: planned.map(({ name, updateTime, ...summary }) => summary) };
     const reportIndex = process.argv.indexOf('--report');
     if (reportIndex >= 0) {

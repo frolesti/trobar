@@ -187,8 +187,7 @@ test('venue problem reports keep the issue as subject and send only optional det
     assert(ui.text().includes('Informar d’un problema'));
     assert(ui.text().includes('Bar del carrer'));
     ui.button('No es pot veure el Barça').props.onPress();
-    assert.equal(ui.field('Assumpte').props.value, 'No es pot veure el Barça');
-    assert.equal(ui.field('Assumpte').props.editable, false);
+    assert.equal(ui.field('Assumpte'), undefined);
     ui.consent().props.onPress();
     await ui.button('Envia avís').props.onPress();
     assert.equal(ui.calls.length, 1);

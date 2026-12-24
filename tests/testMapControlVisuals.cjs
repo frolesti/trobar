@@ -87,7 +87,9 @@ test('map links keep continuous text and underline, with web thickness and scala
     assert.match(source, /textDecorationLine: 'underline'/);
     assert.match(source, /textDecorationSkipInk: 'auto'/);
     assert.match(source, /Informa d’un problema<\/Text>/);
-    assert.doesNotMatch(source, /borderBottomWidth|allowFontScaling=\{false\}/);
+    assert.match(source, /textUnderlineOffset: '0\.4em'/);
+    assert.match(source, /paddingBottom: 4, borderBottomWidth: 2/);
+    assert.doesNotMatch(source, /allowFontScaling=\{false\}/);
     assert.match(source, /activeOpacity=\{mapCard \? 0\.8 : undefined\}/);
     assert.match(read('app/src/components/BarCard.tsx'), /activeOpacity=\{0\.8\}/);
 });

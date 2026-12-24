@@ -16,7 +16,7 @@ const theme = {
 const nodes = node => Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : [];
 const text = node => Array.isArray(node) ? node.map(text).join('') : node?.props ? (node.props.message || '') + text(node.props.children) : typeof node === 'string' ? node : '';
 
-function render({ owner = false, editing = false, reviewForm = false, width = 390, height = 844, authenticated = true, reviewError = null, reviewLoading = false, subscribed = false, embedded = false, showGoogleRating = false, fullMatchIds = [] } = {}) {
+function render({ blocked = [], owner = false, editing = false, reviewForm = false, width = 390, height = 844, authenticated = true, reviewError = null, reviewLoading = false, subscribed = false, embedded = false, showGoogleRating = false, fullMatchIds = [] } = {}) {
     let state = 0;
     const values = {
         0: true,
@@ -29,6 +29,7 @@ function render({ owner = false, editing = false, reviewForm = false, width = 39
         11: subscribed,
         13: reviewLoading,
         14: reviewError,
+        15: { target: `true:premium:false:${authenticated ? owner ? 'owner' : 'visitor' : undefined}`, ids: blocked },
     };
     const calls = [];
     const hooks = {
@@ -66,7 +67,8 @@ function render({ owner = false, editing = false, reviewForm = false, width = 39
             if (name.endsWith('VenuePhotoGallery')) return { __esModule: true, default: 'VenuePhotoGallery' };
             if (name.endsWith('BarReservationAction')) return { __esModule: true, default: 'BarReservationAction' };
             if (name.endsWith('BarCommunityVotes')) return { __esModule: true, default: 'BarCommunityVotes' };
-            if (name.includes('premiumDemoReviewService')) return {};
+            if (name.includes('premiumDemoReviewService') || name.includes('reviewModerationService')) return {};
+            if (name.endsWith('ReviewActions') || name.endsWith('DecisionButton')) return { __esModule: true, default: name.slice(2) };
             if (name.includes('premiumDemoProfiles')) return {
                 enrichPremiumDemoBar: bar => bar, isPremiumDemoBar: () => false,
                 getPremiumDemoReviews: () => null, getPremiumDemoReviewStats: () => null, getPremiumDemoHours: () => null,
@@ -95,6 +97,15 @@ function render({ owner = false, editing = false, reviewForm = false, width = 39
     });
     return { tree, calls };
 }
+
+test('blocked reviews disappear without hiding the unblock entry; guests cannot report', () => {
+    const blocked = render({ blocked: ['other'] }).tree;
+    assert(!text(blocked).includes('Bon ambient'));
+    assert(nodes(blocked).some(n => n.props.label === 'Autors bloquejats (1)'));
+    assert(!nodes(blocked).some(n => n.type === 'ReviewActions'));
+    assert(nodes(render().tree).some(n => n.type === 'ReviewActions'));
+    assert(!nodes(render({ authenticated: false }).tree).some(n => n.type === 'ReviewActions'));
+});
 
 test('signed-in profiles show voting even without a report callback and preserve owner identity', () => {
     for (const owner of [false, true]) {

@@ -12,6 +12,9 @@ import { Bar, BarAmenity } from '../models/Bar';
 import { PlaceDetails, isOpenNow } from '../services/placesService';
 import { Match } from '../services/matchService';
 import { Review, BarReviewStats } from '../models/Review';
+import { fetchBlockedReviewers, setReviewerBlocked } from '../services/reviewModerationService';
+import ReviewActions from './ReviewActions';
+import DecisionButton from './DecisionButton';
 import { fetchReviews, addReview, deleteReview, getBarReviewStats, getUserReview } from '../services/reviewService';
 import { updateBarAmenities } from '../services/barService';
 import { AMENITY_OPTIONS, AMENITY_MAP, AMENITY_CATEGORIES, AmenityOption } from '../data/amenities';
@@ -85,10 +88,10 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
     // ── Estat de ressenyes internes ──
     const [loadedReviews, setReviews] = useState<Review[]>([]);
     const [loadedReviewStats, setReviewStats] = useState<BarReviewStats>({ averageRating: 0, totalReviews: 0 });
-    const reviews = isDemo && loadedReviews.length === 0 ? getPremiumDemoReviews(bar)! : loadedReviews;
+    const allReviews = isDemo && loadedReviews.length === 0 ? getPremiumDemoReviews(bar)! : loadedReviews;
     const reviewStats = isDemo ? {
-        totalReviews: reviews.length,
-        averageRating: reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 0,
+        totalReviews: allReviews.length,
+        averageRating: allReviews.length ? allReviews.reduce((sum, review) => sum + review.rating, 0) / allReviews.length : 0,
     } : loadedReviewStats;
     const [myReview, setMyReview] = useState<Review | null>(null);
     const [showReviewForm, setShowReviewForm] = useState(false);
@@ -109,6 +112,35 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
     const loadTarget = `${visible}:${bar?.id}:${isDemo}:${user?.id}`;
     const currentLoadTarget = useRef(loadTarget);
     currentLoadTarget.current = loadTarget;
+    const [blocks, setBlocks] = useState<{ target: string; ids: string[] } | null>(null);
+    const [blocking, setBlocking] = useState(false);
+    const [blockError, setBlockError] = useState('');
+    const [showBlocked, setShowBlocked] = useState(false);
+    const blockLock = useRef(false);
+    const request = useRef(0);
+    const blocked = blocks?.target === loadTarget ? blocks.ids : [];
+    const reviews = isDemo ? allReviews : blocks?.target !== loadTarget ? [] : allReviews.filter(r => !blocked.includes(r.userId));
+
+    async function changeBlock(id: string, value: boolean) {
+        if (blockLock.current || !user || isDemo || user.id === id) return false;
+        blockLock.current = true;
+        setBlocking(true);
+        setBlockError('');
+        try {
+            await setReviewerBlocked(id, value);
+            if (currentLoadTarget.current === loadTarget) {
+                setBlocks({ target: loadTarget, ids: value ? [...blocked, id] : blocked.filter(uid => uid !== id) });
+                setShowBlocked(false);
+            }
+            return true;
+        } catch {
+            if (!value && currentLoadTarget.current === loadTarget) setBlockError('No s’ha pogut desbloquejar. Torna-ho a provar.');
+            return false;
+        } finally {
+            blockLock.current = false;
+            setBlocking(false);
+        }
+    }
     const notifyDemo = () => showAlert({
         tone: 'info',
         message: 'Aquesta opció encara no està disponible en aquest perfil.',
@@ -118,36 +150,42 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
     const loadReviews = useCallback(async () => {
         if (!bar?.id) return;
         const target = loadTarget;
+        const generation = ++request.current;
         setReviewsLoading(true);
         setReviewsError(null);
         try {
-            const [revs, stats, ownReview] = isDemo
+            const [revs, stats, ownReview, ids] = isDemo
                 ? await fetchDemoUserReviews(bar).then(local => {
                     const combined = [...local, ...getPremiumDemoReviews(bar)!];
                     return [combined, {
                         totalReviews: combined.length,
                         averageRating: combined.reduce((sum, review) => sum + review.rating, 0) / combined.length,
-                    }, local.find(review => review.userId === user?.id) ?? null] as const;
+                    }, local.find(review => review.userId === user?.id) ?? null, [] as string[]] as const;
                 })
                 : await Promise.all([
                     fetchReviews(bar.id), getBarReviewStats(bar.id), user ? getUserReview(bar.id, user.id) : null,
+                    user ? fetchBlockedReviewers() : [],
                 ]);
-            if (currentLoadTarget.current !== target) return;
+            if (currentLoadTarget.current !== target || generation !== request.current) return;
+            setBlocks({ target, ids });
             setReviews(ownReview && !revs.some(review => review.id === ownReview.id) ? [ownReview, ...revs] : revs);
             setReviewStats(stats);
             setMyReview(ownReview);
             onReviewStatsChange?.(stats);
         } catch (e) {
             console.info('Error loading reviews:', e);
-            if (currentLoadTarget.current === target) setReviewsError("No s'han pogut carregar les ressenyes de troBar. Torna-ho a provar.");
+            if (currentLoadTarget.current === target && generation === request.current) setReviewsError("No s'han pogut carregar les ressenyes de troBar. Torna-ho a provar.");
         } finally {
-            if (currentLoadTarget.current === target) setReviewsLoading(false);
+            if (currentLoadTarget.current === target && generation === request.current) setReviewsLoading(false);
         }
     }, [bar?.id, user?.id, isDemo, loadTarget, onReviewStatsChange]);
 
     useEffect(() => {
         if (visible && bar) {
             setReviews([]);
+            setBlocks(null);
+            setShowBlocked(false);
+            setBlockError('');
             setReviewStats({ averageRating: 0, totalReviews: 0 });
             setMyReview(null);
             loadReviews();
@@ -861,6 +899,12 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                         )}
 
                         {/* Llista de ressenyes */}
+                        {user && !isDemo && blocked.length > 0 && <View style={{ gap: 8, marginBottom: 12 }}>
+                            <DecisionButton label={showBlocked ? 'Tanca la llista' : `Autors bloquejats (${blocked.length})`} onPress={() => setShowBlocked(!showBlocked)} />
+                            {showBlocked && blocked.map(id => <DecisionButton key={id} disabled={blocking || reviewsLoading}
+                                label={`Desbloqueja: ${allReviews.find(r => r.userId === id)?.userName || id}`} onPress={() => changeBlock(id, false)} />)}
+                            {!!blockError && <Text accessibilityRole="alert" style={{ color: P.text }}>{blockError}</Text>}
+                        </View>}
                         {reviews.length > 0 ? (
                             <View style={{ gap: 12 }}>
                                 {reviews.map(review => (
@@ -882,7 +926,7 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                                 <Text style={{ fontSize: 14, fontWeight: '600', color: P.text, fontFamily: EDITORIAL.fontRegular }}>
                                                     {review.userName}
                                                 </Text>
-                                                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 2 }}>
                                                     {[1, 2, 3, 4, 5].map(s => (
                                                         <AppIcon key={s} name="star-filled" size={12} color={s <= review.rating ? EDITORIAL.matchday : P.separator} style={{ marginRight: 1 }} />
                                                     ))}
@@ -908,13 +952,16 @@ const BarProfileModal: React.FC<BarProfileModalProps> = ({
                                                 {review.comment}
                                             </Text>
                                         ) : null}
+                                        {bar && user && !isDemo && review.userId !== user.id && <ReviewActions
+                                            key={`${loadTarget}:${review.id}`} review={review} barId={bar.id}
+                                            disabled={blocking || reviewsLoading} onBlock={() => changeBlock(review.userId, true)} />}
                                     </View>
                                 ))}
                             </View>
                         ) : !reviewsLoading && !reviewsError ? (
                             <View>
                                 <Text style={{ fontSize: 14, color: P.textMuted, fontFamily: EDITORIAL.fontRegular, lineHeight: 20 }}>
-                                    Encara no hi ha ressenyes. Sigues el primer a opinar!
+                                    {allReviews.length ? 'No hi ha ressenyes visibles.' : 'Encara no hi ha ressenyes.'}
                                 </Text>
                             </View>
                         ) : null}

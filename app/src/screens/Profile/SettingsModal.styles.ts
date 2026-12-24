@@ -144,6 +144,5 @@ export default StyleSheet.create({
         marginTop: 0,
         marginBottom: 0,
     },
-    availability: { color: '#F0CDD9', fontFamily: EDITORIAL.fontRegular, fontSize: 16, lineHeight: 24, marginBottom: 8 },
     titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
 });

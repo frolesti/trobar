@@ -3,7 +3,7 @@ import * as ical from 'node-ical';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { applyCupRecord, cupSource, cupTeamKey, fetchCupRecords, matchingCupRecord } from './cupData';
-import { fetchStageRecords, matchingStageRecord, normalizeStage, stageSource } from './stageData';
+import { fetchStageRecords, matchingStageRecord, normalizeStage, stageSource, stageTeamKey } from './stageData';
 import { supercopaFixtures } from './supercopa';
 import { fetchWomenLeagueRecords, matchingWomenLeagueRecord } from './womenLeagueData';
 
@@ -268,7 +268,9 @@ export function fixtureIdentity(date: string, home: string, away: string, compet
     const competitionKey = /champion|uwcl|ucl/i.test(competition) ? 'champions'
         : /copa.*reina|queen/i.test(competition) ? 'copareina'
         : /copa.*rey|king/i.test(competition) ? 'coparey' : normalize(competition);
-    return `fixture_${createHash('sha256').update([category, competitionKey, date.slice(0, 10), normalize(home), normalize(away)].join('|')).digest('hex').slice(0, 24)}`;
+    const team = (name: string) => competitionKey === 'champions' || competitionKey === 'coparey' || competitionKey === 'copareina'
+        ? stageTeamKey(name) : normalize(name);
+    return `fixture_${createHash('sha256').update([category, competitionKey, date.slice(0, 10), team(home), team(away)].join('|')).digest('hex').slice(0, 24)}`;
 }
 
 export async function reconcileCopaDuplicates(db: admin.firestore.Firestore): Promise<void> {
@@ -289,11 +291,26 @@ export async function reconcileCopaDuplicates(db: admin.firestore.Firestore): Pr
             if (!mapping) throw new Error('Missing existing match ID mappings');
             const previousMapping = structuredClone(mapping);
             for (const [key, documents] of entries.slice(offset, offset + 50)) {
-                documents.sort((first, second) => Number(first.id) - Number(second.id) || first.id.localeCompare(second.id));
-                const canonical = documents[0];
+                const active = documents.filter(document => !document.data().duplicateOf);
+                if (!active.length) continue;
+                const conflicting = ['knockoutLeg', 'stage', 'matchday', 'homeScore', 'awayScore'].some(field =>
+                    new Set(active.map(document => document.data()[field]).filter(value => value != null)).size > 1);
+                if (conflicting) {
+                    console.warn('Ambiguous fixture, skipping reconciliation', active.map(document => document.id));
+                    continue;
+                }
+                const [canonical] = active.sort((first, second) => Number(first.id) - Number(second.id) || first.id.localeCompare(second.id));
                 mapping.matches[key] = Number(canonical.id);
                 const canonicalData = canonical.data();
-                const scored = documents.find(document => Number.isInteger(document.data().homeScore) && Number.isInteger(document.data().awayScore) && document.data().status === 'finished');
+                const scored = active.find(document => Number.isInteger(document.data().homeScore) && Number.isInteger(document.data().awayScore) && document.data().status === 'finished');
+                if (active.length > 1) {
+                    const metadata: admin.firestore.DocumentData = {};
+                    for (const field of ['stage', 'matchday', 'knockoutLeg', 'knockoutOutcome']) {
+                        const donor = active.find(document => document.data()[field] != null);
+                        if (canonicalData[field] == null && donor) metadata[field] = donor.data()[field];
+                    }
+                    if (Object.keys(metadata).length) transaction.set(canonical.ref, metadata, { merge: true });
+                }
                 if (scored && (!Number.isInteger(canonicalData.homeScore) || !Number.isInteger(canonicalData.awayScore))) {
                     const result = scored.data();
                     transaction.set(canonical.ref, { homeScore: result.homeScore, awayScore: result.awayScore, status: result.status }, { merge: true });

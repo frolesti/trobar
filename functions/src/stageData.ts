@@ -10,7 +10,7 @@ const PHASES: Record<string, string> = {
     qualification: 'QUALIFICATION', 'qualifying-round': 'QUALIFICATION',
 };
 const CANONICAL = new Set([...Object.values(PHASES), 'PRELIMINARY_ROUND']);
-export type StageSource = 'uefa.champions' | 'uefa.wchampions' | 'esp.copa_del_rey' | 'esp.copa_de_la_reina';
+export type StageSource = 'uefa.champions' | 'uefa.wchampions' | 'esp.copa_del_rey' | 'esp.copa_de_la_reina' | 'esp.super_cup';
 export type StageRecord = { eventId: string; date: string; home: string; away: string; stage?: string; rawStage?: string; provider?: 'uefa';
     knockoutLeg?: 1 | 2; knockoutOutcome?: 'advanced' | 'eliminated' };
 
@@ -22,6 +22,7 @@ export function normalizeStage(value: unknown): string | undefined {
 }
 
 export function stageSource(name: string, category?: string): StageSource | undefined {
+    if (/^supercopa de espa[ñn]a$/i.test(name) && category === 'masculino') return 'esp.super_cup';
     if (/copa.*reina/i.test(name)) return 'esp.copa_de_la_reina';
     if (/copa.*(?:rey|rei)\b/i.test(name)) return 'esp.copa_del_rey';
     if (/champion|uwcl|\bucl\b/i.test(name)) {
@@ -41,6 +42,7 @@ export function stageTeamKey(name: string): string {
         paeolympiakossfp: 'olympiacos', olympiakos: 'olympiacos',
         clubbruggekv: 'clubbrugge', skslaviapraha: 'slaviaprague', kobenhavn: 'copenhagen',
         bayernmunchen: 'bayernmunich', olympiquelyon: 'ollyonnes',
+        realsportingdegijon: 'sportinggijon', sportingdegijon: 'sportinggijon',
         avaldsnesil: 'avaldsnes', koge: 'hbkoge', skbrann: 'brann',
         servettechenois: 'servette', hammarby: 'hammarbyif',
         cydleonesa: 'culturalleonesa', celtadevigo: 'celtavigo',

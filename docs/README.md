@@ -45,11 +45,10 @@ mapa ni canvis de proveidor. La carrega es local, no un splash opac global.
 La disponibilitat continua depenent d'`onMapReady`, no de `onLayout`.
 Els proveidors son MapKit a iOS i Google a Android i al web.
 
-`barDiscoveryService.ts` combina OpenStreetMap amb Google Places **nomes en
-cerques explicites**, mai en moure el mapa. La cerca escrita espera un segon
-i demana un maxim de 5 locals; l'escaneig manual demana com a maxim 20 de
-Google en un radi de fins a 5 km, a mes dels d'OSM. No es pot garantir un
-cataleg exhaustiu: la interfície indica cobertura parcial quan falla una font.
+`barDiscoveryService.ts` combina OpenStreetMap amb pins de Google en escanejos
+manuals. La cerca escrita consulta Nominatim quan l'usuari l'envia. Nearby
+demana fins a 20 resultats per grup, només `places.id,places.location`.
+No es demanen noms, fotos, horaris, adreces ni valoracions de Places al mapa.
 La consulta publica «Zurito Terrassa» a Nominatim va retornar buida; la
 comprovacio real de Places va retornar un local «Zurito Terrassa».
 Els suggeriments de local ara son

@@ -250,7 +250,6 @@ const ProfileSettings: React.FC<SettingsModalProps> = ({ visible, onClose, onLog
                             <Text accessibilityRole="header" style={[styles.sectionTitle, { flexShrink: 1 }]}>Notificacions</Text>
                             {busy && <ActivityIndicator accessibilityLabel="Desant la preferència" color="#FFFFFF" />}
                         </View>
-                        <Text style={styles.availability}>Pots desar les preferències, però els avisos remots encara no estan disponibles.</Text>
 
                         {/* Recordatori de partit */}
                         <View style={styles.selectorRow}>

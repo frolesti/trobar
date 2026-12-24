@@ -11,6 +11,20 @@ service cloud.firestore {
     match /contactMessages/{messageId} {
       allow read: if canModerateBars();
     }
+    match /reviewReports/{reportId} {
+      function validReport() {
+        let data = request.resource.data;
+        let review = get(/databases/$(database)/documents/bars/$(data.barId)/reviews/$(data.reviewId)).data;
+        return data.keys().hasOnly(['reporterId', 'barId', 'reviewId', 'authorId', 'reason', 'comment', 'createdAt'])
+          && data.reporterId == request.auth.uid && data.authorId != request.auth.uid
+          && data.barId.matches('[^/:]+') && data.reviewId.matches('[^/:]+')
+          && reportId == request.auth.uid + ':' + data.barId + ':' + data.reviewId
+          && data.authorId == review.userId && data.comment == review.get('comment', '')
+          && data.reason is string && data.reason.size() <= 500 && data.reason.matches('(?s).*\\S.*')
+          && data.createdAt == request.time;
+      }
+      allow create: if request.auth != null && validReport();
+    }
     match /barModeration/{barId}/events/{eventId} {
       allow read: if canModerateBars();
     }
@@ -131,6 +145,7 @@ service cloud.firestore {
         function canReview() {
           let bar = get(/databases/$(database)/documents/bars/$(barId)).data;
           return request.auth != null && bar.tier == 'premium'
+            && !exists(/databases/$(database)/documents/reviewSuspensions/$(request.auth.uid))
             && (!('ownerId' in bar) || bar.ownerId != request.auth.uid);
         }
         function validReview() {
@@ -141,7 +156,8 @@ service cloud.firestore {
             && data.userName is string && data.userName.size() > 0 && data.userName.size() <= 160
             && data.rating is int && data.rating >= 1 && data.rating <= 5
             && (!('userAvatar' in data) || data.userAvatar == null || (data.userAvatar is string && data.userAvatar.size() <= 2048))
-            && (!('comment' in data) || (data.comment is string && data.comment.size() <= 2000));
+            && (!('comment' in data) || (data.comment is string && data.comment.size() <= 2000
+              && !data.comment.matches('(?is).*(https?://|www\\.|matarem|te mataré|kill yourself|fill de puta|hijo de puta).*')));
         }
         allow read: if true;
         allow create: if canReview() && reviewId == request.auth.uid && validReview()
@@ -205,13 +221,18 @@ service cloud.firestore {
 
     // Users
     match /users/{userId} {
+      match /blockedReviewers/{authorId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null && request.auth.uid == userId && authorId != userId
+          && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
+      }
       function validLegalAcceptance() {
         let acceptance = request.resource.data.legalAcceptance;
         return acceptance.keys().hasAll(['termsVersion', 'privacyVersion', 'termsRead', 'privacyRead', 'acceptedAt', 'platform'])
           && acceptance.keys().hasOnly(['termsVersion', 'privacyVersion', 'termsRead', 'privacyRead', 'acceptedAt', 'platform'])
           && acceptance.termsVersion == '2026-11-10'
           // Older installed builds still submit the previous privacy version.
-          && acceptance.privacyVersion in ['2026-11-10', '2026-11-24']
+          && acceptance.privacyVersion in ['2026-11-10', '2026-11-24', '2026-12-24']
           && acceptance.termsRead == true && acceptance.privacyRead == true
           && acceptance.acceptedAt == request.time
           && acceptance.platform in ['ios', 'android', 'web'];

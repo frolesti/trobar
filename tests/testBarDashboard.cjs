@@ -63,6 +63,7 @@ function editorGlobals(overrides = {}) {
     const globals = {
         React, ScrollView: 'ScrollView', Text: 'Text', TouchableOpacity: 'TouchableOpacity', View: 'View',
         Image: 'Image', TextInput: 'TextInput', Switch: 'Switch', AppIcon: 'AppIcon',
+        teamCrestUri: (_, uri) => uri, competitionFamily: () => 'league',
         styles: themed.default, EDITORIAL: themed.DASHBOARD_THEME, webScreenScroll: {},
         bar: { showGoogleRating: true, gallery: ['https://example.test/cover.jpg'], tier: 'premium' },
         description: 'El nostre local', promotionalText: 'La promoció', showGoogleRating: true,
@@ -99,11 +100,11 @@ test('owner profile exposes all editors inline with exactly one save action at t
     const sections = nodes(tree, node => node.props.testID?.startsWith('bar-profile-section-'));
     assert.deepEqual(sections.map(node => node.props.testID), [
         'bar-profile-section-description', 'bar-profile-section-promotions', 'bar-profile-section-reservations', 'bar-profile-section-amenities',
-        'bar-profile-section-matches', 'bar-profile-section-socials', 'bar-profile-section-googleRating',
+        'bar-profile-section-matches', 'bar-profile-section-socials',
     ]);
     assert(sections.every(node => node.type === 'View' && !node.props.onPress));
     assert.equal(nodes(tree, node => node.type === 'TextInput').length, 3 + editorGlobals().SOCIAL_NETWORKS.length);
-    assert.equal(nodes(tree, node => node.type === 'Switch').length, 1);
+    assert.equal(nodes(tree, node => node.type === 'Switch').length, 0);
     assert.equal(nodes(tree, node => node.type === 'Image')[0].props.source.uri, 'https://example.test/cover.jpg');
     const buttons = nodes(tree, node => node.props.testID === 'bar-profile-save');
     assert.equal(buttons.length, 1);

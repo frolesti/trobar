@@ -41,6 +41,12 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
     const alive = useRef(true);
     const closing = useRef(false);
     const returnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const genericGoogle = osmBar.source === 'google' && osmBar.name === 'Local pendent de confirmar';
+    const placeId = osmBar.googlePlaceId?.trim();
+    const mapsUrl = genericGoogle && placeId && Number.isFinite(osmBar.lat) && Math.abs(osmBar.lat) <= 90
+        && Number.isFinite(osmBar.lon) && Math.abs(osmBar.lon) <= 180
+        ? `https://www.google.com/maps/search/?api=1&query=${osmBar.lat},${osmBar.lon}&query_place_id=${encodeURIComponent(placeId)}`
+        : null;
 
     useEffect(() => {
         let current = true;
@@ -62,7 +68,8 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
                 if (current) setLoadingDetails(false);
             }
         };
-        void fetchDetails();
+        if (genericGoogle) setLoadingDetails(false);
+        else void fetchDetails();
 
         return () => {
             current = false;
@@ -71,7 +78,7 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
             onBusyChange?.(false);
             onGoogleDetailsChange?.(false);
         };
-    }, [osmBar.id, osmBar.googlePlaceId, osmBar.name, osmBar.lat, osmBar.lon]);
+    }, [osmBar.id, osmBar.googlePlaceId, osmBar.name, osmBar.lat, osmBar.lon, genericGoogle]);
 
     const closeScreen = () => {
         if (closing.current || busy.current) return;
@@ -149,11 +156,11 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
                         <View onLayout={event => setInitialHeight(event.nativeEvent.layout.height)}>
                         <BarCard
                             name={osmBar.name}
-                            address={getAddress()}
+                            address={genericGoogle ? undefined : getAddress()}
                             latitude={osmBar.lat}
                             longitude={osmBar.lon}
-                            placeDetails={placeDetails}
-                            loadingPlaceDetails={loadingDetails}
+                            placeDetails={genericGoogle ? null : placeDetails}
+                            loadingPlaceDetails={!genericGoogle && loadingDetails}
                             verified={false}
                             dense={height < 700}
                             onClose={closeScreen}
@@ -165,9 +172,16 @@ export const ReportBarContent = ({ osmBar, onClose, onRegistered, onBusyChange, 
                             tutorialConfirmRef={tutorialConfirmRef}
                             confirmationDisabled={readOnly}
                         />
+                        {mapsUrl && <TouchableOpacity accessibilityRole="link" accessibilityLabel="Obre a Google Maps"
+                            onPress={() => Linking.openURL(mapsUrl).catch(() => {
+                                if (alive.current) showAlert({ tone: 'error', message: 'No s’ha pogut obrir Google Maps. Torna-ho a provar.' });
+                            })}
+                            style={{ marginTop: 8, minHeight: 48, padding: 10, justifyContent: 'center', borderRadius: 8, borderWidth: 2, borderColor: EDITORIAL.granaDeep }}>
+                            <Text style={{ textAlign: 'center', color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 22 }}>Obre a Google Maps</Text>
+                        </TouchableOpacity>}
                         </View>
                         )}
-                        {!attributionInMap && (osmBar.googlePlaceId || osmBar.source === 'google' || placeDetails) && <View style={{ marginTop: 6 }}>
+                        {!attributionInMap && !genericGoogle && (osmBar.googlePlaceId || osmBar.source === 'google' || placeDetails) && <View style={{ marginTop: 6 }}>
                             <Text style={{ color: EDITORIAL.inkMuted, fontSize: 14 }}>Google Maps</Text>
                             {osmBar.attributions?.map(item => <TouchableOpacity key={item.uri} accessibilityRole="link" onPress={() => {
                                 if (item.uri.startsWith('https://')) void Linking.openURL(item.uri).catch(error => console.info('[ReportBar] Attribution link failed', error));

@@ -55,6 +55,7 @@ function profileHarness() {
             clearTimeout: id => timers.delete(id),
             require(name) {
                 if (name === 'react') return hooks;
+                if (name.endsWith('/mascot-head-cream.png')) return 'mascot-head';
                 if (name.endsWith('AppAction')) return { __esModule: true, default: 'TouchableOpacity' };
                 if (name.endsWith('AppInput')) return { __esModule: true, default: 'TextInput' };
                 if (name === 'react-native') return native;
@@ -105,6 +106,14 @@ function profileHarness() {
         background: async () => { appStateHandler('background'); for (let turn = 0; turn < 20; turn++) { await Promise.resolve(); render(); } },
     };
 }
+
+test('the decorative brand head stays separate from the editable profile photo', () => {
+    const profile = profileHarness();
+    profile.updateAvatar();
+    assert(profile.find(node => node.type === 'Image' && node.props.source === 'mascot-head' && node.props.accessible === false));
+    assert(profile.find(node => node.type === 'Image' && node.props.source?.uri === 'https://example.test/avatar.png'));
+    assert(profile.find(node => node.props.accessibilityLabel === 'Canvia la foto de perfil' && node.props.onPress));
+});
 
 test('profile embeds preferences and autosaves trimmed fields without a save button or modal', async () => {
     const profile = profileHarness();

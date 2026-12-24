@@ -29,7 +29,7 @@ export default function ContactScreen() {
     const bar = route.params?.bar;
     const { user } = useAuth();
     const [kind, setKind] = useState<ContactKind>('issue');
-    const [subject, setSubject] = useState(bar ? `Informació de ${bar.name}`.slice(0, 120) : '');
+    const [subject, setSubject] = useState('');
     const [barIssue, setBarIssue] = useState(BAR_ISSUES[3]);
     const [message, setMessage] = useState('');
     const [consent, setConsent] = useState(false);
@@ -104,11 +104,11 @@ export default function ContactScreen() {
         <SafeAreaView style={styles.page}>
             <StatusBar style="light" />
             <View style={styles.header}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tornar enrere" disabled={busy} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Map')} style={styles.back}>
-                    <AppIcon name="arrow-back" size={22} color="#FFFFFF" />
+                <TouchableOpacity focusOutlineColor="#FFFFFF" accessibilityRole="button" accessibilityLabel="Tornar enrere" disabled={busy} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Map')} style={styles.back}>
+                    <AppIcon name="arrow-back" size={22} strokeWidth={2} color="#FFFFFF" />
                 </TouchableOpacity>
                 <Text accessibilityRole="header" style={styles.title}>{bar ? 'Informar d’un problema' : 'Contacte'}</Text>
-                <View style={styles.back} />
+                <View style={[styles.back, bar && { flexShrink: 1 }]} />
             </View>
             <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                 <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
@@ -130,7 +130,7 @@ export default function ContactScreen() {
                                 {bar ? <>
                                     <Text style={styles.label}>Quin problema has trobat?</Text>
                                     <View accessibilityRole="radiogroup" accessibilityLabel="Motiu de l’avís" style={styles.options}>
-                                        {BAR_ISSUES.map(reason => <TouchableOpacity key={reason} accessibilityRole="radio" aria-checked={barIssue === reason} accessibilityState={{ checked: barIssue === reason, disabled: busy }} disabled={busy} onPress={() => { changed(); setBarIssue(reason); }} style={[styles.option, barIssue === reason && styles.selected]}>
+                                        {BAR_ISSUES.map(reason => <TouchableOpacity key={reason} focusOutlineColor={barIssue === reason ? EDITORIAL.granaDeep : '#FFFFFF'} accessibilityRole="radio" aria-checked={barIssue === reason} accessibilityState={{ checked: barIssue === reason, disabled: busy }} disabled={busy} onPress={() => { changed(); setBarIssue(reason); }} style={[styles.option, barIssue === reason && styles.selected]}>
                                             <Text style={{ color: barIssue === reason ? EDITORIAL.granaDeep : '#FFFFFF' }}>{reason}</Text>
                                         </TouchableOpacity>)}
                                     </View>
@@ -141,18 +141,18 @@ export default function ContactScreen() {
                                         <Text style={{ color: kind === option.value ? EDITORIAL.granaDeep : '#FFFFFF' }}>{option.label}</Text>
                                     </TouchableOpacity>)}
                                 </View>
-                                </>}
                                 <Text style={styles.label}>Assumpte</Text>
                                 <TextInput surface="dark" ref={subjectRef} accessibilityLabel="Assumpte" accessibilityHint={fieldErrors.subject} aria-invalid={!!fieldErrors.subject} aria-describedby={fieldErrors.subject ? 'contact-subject-error' : undefined}
-                                    value={bar ? barIssue : subject} editable={!bar && !busy} maxLength={120} onChangeText={value => { changed(); setSubject(value); setFieldErrors(previous => ({ ...previous, subject: undefined })); }}
+                                    value={subject} editable={!busy} maxLength={120} onChangeText={value => { changed(); setSubject(value); setFieldErrors(previous => ({ ...previous, subject: undefined })); }}
                                     style={[styles.input, !!fieldErrors.subject && styles.invalid]} placeholder="Què ens vols explicar?" placeholderTextColor={EDITORIAL.onBackgroundMuted} selectionColor={EDITORIAL.matchday} />
                                 {!!fieldErrors.subject && <Text nativeID="contact-subject-error" style={styles.fieldError}>{fieldErrors.subject}</Text>}
+                                </>}
                                 <Text style={styles.label}>{bar ? 'Detalls (opcional)' : 'Missatge'}</Text>
                                 <View style={[styles.messageFrame, !!fieldErrors.message && styles.invalid]}>
                                     <TextInput surface="dark" ref={messageRef} accessibilityLabel="Missatge" accessibilityHint={fieldErrors.message || `Màxim ${messageLimit} caràcters${bar ? '' : ', mínim 20'}.`}
                                         aria-invalid={!!fieldErrors.message} aria-describedby={fieldErrors.message ? 'contact-message-error' : 'contact-message-count'}
                                         value={message} editable={!busy} multiline maxLength={messageLimit} onChangeText={value => { changed(); setMessage(value); setFieldErrors(previous => ({ ...previous, message: undefined })); }}
-                                        style={[styles.input, styles.message]} placeholder={bar ? 'Afegeix els detalls que ens puguin ajudar.' : "Explica què ha passat, com ho podem reproduir o què milloraries. No hi incloguis contrasenyes ni dades sensibles."} placeholderTextColor={EDITORIAL.onBackgroundMuted} selectionColor={EDITORIAL.matchday} textAlignVertical="top" />
+                                        style={[styles.input, styles.message]} placeholder={bar ? 'Què ha passat?' : "Explica què ha passat, com ho podem reproduir o què milloraries. No hi incloguis contrasenyes ni dades sensibles."} placeholderTextColor={EDITORIAL.onBackgroundMuted} selectionColor={EDITORIAL.matchday} textAlignVertical="top" />
                                     <Text nativeID="contact-message-count" style={styles.counter}>{message.length} / {bar ? messageLimit : '5.000'}{!bar && ' · mínim 20'}</Text>
                                 </View>
                                 {!!fieldErrors.message && <Text nativeID="contact-message-error" style={styles.fieldError}>{fieldErrors.message}</Text>}

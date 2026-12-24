@@ -435,6 +435,7 @@ const MatchesScreen = ({ navigation }: Props) => {
                 </Text>
 
                 <TouchableOpacity
+                    focusOutlineColor={MATCHES_COLORS.text}
                     onPress={() => {
                         if (navigation.canGoBack()) navigation.goBack();
                         else navigation.navigate('Map');
@@ -524,7 +525,7 @@ const MatchesScreen = ({ navigation }: Props) => {
                 // Web anchoring is handled below; browser anchoring as well would double-adjust.
                 style={[{ flex: 1, minHeight: 0 }, webScreenScroll, Platform.OS === 'web' && ({ overflowAnchor: 'none' } as any)]}
                 keyExtractor={(item) => (item as any).type === 'season' ? (item as SeasonHeader).id : (item as MatchItem).id}
-                contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20, flexGrow: 1 }}
+                contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20, flexGrow: 1 }}
                 showsVerticalScrollIndicator={false}
                 bounces={true}
                 alwaysBounceVertical={true}
@@ -567,13 +568,12 @@ const MatchesScreen = ({ navigation }: Props) => {
                             onPress={handleRefresh}
                             disabled={isRefreshing || competitionLoading}
                             accessibilityLabel="Carrega 10 partits anteriors"
+                            focusOutlineColor={MATCHES_COLORS.text}
                             style={{
                                 alignSelf: 'center',
                                 width: 44,
                                 height: 44,
                                 flexShrink: 0,
-                                marginTop: 4,
-                                marginBottom: 10,
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 opacity: isRefreshing ? 0.5 : 1,
@@ -582,7 +582,7 @@ const MatchesScreen = ({ navigation }: Props) => {
                             {isRefreshing ? (
                                 <ActivityIndicator size="small" color={MATCHES_COLORS.text} />
                             ) : (
-                                <AppIcon name="chevrons-up" size={24} color={MATCHES_COLORS.text} />
+                                <AppIcon name="chevrons-up" size={24} strokeWidth={2} color={MATCHES_COLORS.text} />
                             )}
                         </TouchableOpacity>
                     ) : undefined
@@ -604,10 +604,10 @@ const MatchesScreen = ({ navigation }: Props) => {
                         <EmptyState message={scheduleMessage} detail={scheduleDetail} context={competitionLabel} />
                     ) : undefined
                 }
-                renderItem={({ item }) => {
+                renderItem={({ item, index }) => {
                     if (item.type === 'month') {
                         return (
-                            <View style={{ paddingTop: 12, paddingBottom: 12 }}>
+                            <View style={{ paddingTop: index === 0 ? 4 : 12, paddingBottom: 8 }}>
                                 <Text accessibilityRole="header" style={{ fontSize: 15, fontFamily: EDITORIAL.fontBold, color: MATCHES_COLORS.text }}>{item.label.charAt(0).toLocaleUpperCase('ca-ES') + item.label.slice(1)}</Text>
                             </View>
                         );

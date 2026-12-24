@@ -19,21 +19,22 @@ const mapDocToBar = (doc: any, includeHidden = false): Bar | null => {
         return null;
     }
 
+    const legacyGoogle = data.source === 'user_reported' && doc.id.startsWith('google_');
     const bar: Bar = {
         id: doc.id,
-        name: data.name || doc.id, // Si no té nom, usem l'ID (ex: 'bar-mut')
-        address: data.address || '',
+        name: legacyGoogle ? 'Local pendent de confirmar' : data.name || doc.id,
+        address: legacyGoogle ? '' : data.address || '',
         latitude: coordinates.latitude,
         longitude: coordinates.longitude,
         rating: data.rating ?? 4.0,
         isOpen: data.isOpen ?? true,
         image: (data.image && data.image.startsWith('http')) ? data.image : undefined,
-        tags: data.amenities || [], // Mapegem 'amenities' a 'tags'
+        tags: legacyGoogle ? [] : data.amenities || [],
         source: data.source || undefined,
         broadcastingMatches: data.broadcastingMatches || [],
         usuallyShowsBarca: data.usuallyShowsBarca ?? false,
         googlePlaceId: data.googlePlaceId || undefined,
-        showGoogleRating: data.showGoogleRating === true,
+        showGoogleRating: false,
         tier: data.tier || 'free',
         isTestData: data.isTestData === true,
         // Camps premium
@@ -43,8 +44,8 @@ const mapDocToBar = (doc: any, includeHidden = false): Bar | null => {
         reservationUrl: data.reservationUrl || undefined,
         fullMatchIds: Array.isArray(data.fullMatchIds) ? data.fullMatchIds : [],
         gallery: Array.isArray(data.gallery) ? data.gallery : undefined,
-        amenities: Array.isArray(data.amenities) ? data.amenities : undefined,
-        openingPeriods: Array.isArray(data.openingPeriods) ? data.openingPeriods : undefined,
+        amenities: !legacyGoogle && Array.isArray(data.amenities) ? data.amenities : undefined,
+        openingPeriods: !data.googlePlaceId && Array.isArray(data.openingPeriods) ? data.openingPeriods : undefined,
         ownerId: data.ownerId || undefined,
         verifiedAt: data.verifiedAt?.toDate?.() || undefined,
         // Camps opcionals que potser no estan a totes les entrades

@@ -1740,12 +1740,11 @@ const MapScreen = () => {
         setSearchQuery(text);
         searchRequestRef.current++;
         setGeoSuggestions([]);
-        // Debouncing is not a request: keep the map clear until search starts.
+        // Nominatim's public service only permits deliberate submissions.
         setLocationSearchState('idle');
         setShowFiltersPanel(false); // Tancar filtres quan es busca
         if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-        if (text.trim().length >= 3) searchTimerRef.current = setTimeout(() => searchNominatim(text), 1000);
-    }, [searchNominatim]);
+    }, []);
 
     const selectGeoSuggestion = useCallback((s: MapSuggestion) => {
         if (s.venue && hiddenBarsRef.current.some(bar => isSameVenue(s.venue!, bar))) {

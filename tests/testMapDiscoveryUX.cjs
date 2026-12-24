@@ -606,6 +606,7 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
         require(name) {
             if (name === 'react') return hooks;
             if (name === 'react-native') return {
+                Linking: { openURL: async url => calls.push(['open', url]) },
                 View: 'View', TouchableOpacity: 'TouchableOpacity', ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator',
                 useWindowDimensions: () => ({ height: 800 }),
                 Animated: { Value: class {}, View: 'AnimatedView', spring() {}, timing() {}, parallel: () => ({ start: callback => callback?.() }) },
@@ -642,6 +643,21 @@ test('unregistered popup accepts zero coordinates, preserves Place ID and addres
         onGoogleDetailsChange: value => detailCredits.push(value),
         ...extra,
     })); };
+    const google = { ...props.route.params.osmBar, source: 'google', name: 'Local pendent de confirmar', googlePlaceId: 'id&x', lon: -2.5 };
+    const links = nodes => nodes.filter(n => n.props.accessibilityRole === 'link');
+    const generic = render({ osmBar: google });
+    const cleanup = callbacks[0]();
+    assert.equal(calls.length, 0, 'no Places request or automatic navigation');
+    assert.equal(generic.find(n => n.type === 'BarCard').props.address, undefined);
+    assert.equal(links(generic).length, 1);
+    assert.equal(links(render({ osmBar: google, attributionInMap: true })).length, 1);
+    await links(generic)[0].props.onPress();
+    assert.deepEqual(calls, [['open', 'https://www.google.com/maps/search/?api=1&query=0,-2.5&query_place_id=id%26x']]);
+    for (const change of [{ source: 'osm' }, { name: 'Local' }, { googlePlaceId: ' ' }, { lat: 91 }, { lon: NaN }]) {
+        assert.equal(links(render({ osmBar: { ...google, ...change } })).length, 0);
+    }
+    cleanup();
+    slots.length = callbacks.length = detailCredits.length = calls.length = 0;
     let tree = render();
     callbacks.forEach(callback => cleanups.push(callback()));
     await new Promise(resolve => setImmediate(resolve));

@@ -433,6 +433,23 @@ test('unknown kickoffs show only the confirmation message and explicit phases ar
     assert(!unknown.includes('Fase de grups'));
 });
 
+test('date and phase share the top row above the smaller next-match label', () => {
+    const Card = loadCard('MatchCard', { ...React, useState: initial => [initial, () => {}], memo: component => component });
+    function nodes(node) { return Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : []; }
+    for (const compact of [true, false]) {
+        const tree = Card({ compact, mapSurface: compact, isNextMatch: compact, match: {
+            homeTeam: 'Barcelona', awayTeam: 'Getafe', date: new Date('2030-10-10'), status: 'scheduled',
+            competition: { name: 'Champions League' }, stage: 'SEMI_FINALS', knockoutLeg: 1,
+        } });
+        const row = nodes(tree).find(n => n.props.style?.flexDirection === 'row' && nodes(n).some(c => c.props.children === 'Anada'));
+        assert(row && nodes(row).some(c => c.props.children === '1/2'));
+        const date = row.props.children[0];
+        assert.match(date.props.children, /10\/10\/30/);
+        assert(!nodes(row).some(c => c.props.children === 'Proper partit'));
+        if (compact) assert(nodes(tree).find(c => c.props.children === 'Proper partit').props.style.fontSize < date.props.style.fontSize);
+    }
+});
+
 test('compact upcoming card displays the next match label once when requested', () => {
     const Card = loadCard();
     const html = renderToStaticMarkup(React.createElement(Card, { compact: true, isNextMatch: true, onToggleFilter: () => {}, match: {

@@ -197,11 +197,13 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.container}>
       {isFocused && <StatusBar style="light" />}
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Torna enrere" {...(Platform.OS === 'web' ? { title: 'Torna enrere' } : {})}>
-          <AppIcon name="arrow-back" size={22} color="#FFFFFF" />
+        <TouchableOpacity onPress={handleBack} focusOutlineColor="#FFFFFF" style={styles.backButton} accessibilityRole="button" accessibilityLabel="Torna enrere" {...(Platform.OS === 'web' ? { title: 'Torna enrere' } : {})}>
+          <AppIcon name="arrow-back" size={22} strokeWidth={2} color="#FFFFFF" />
         </TouchableOpacity>
         <Text accessibilityRole="header" style={styles.headerTitle}>Perfil</Text>
-        <View style={styles.backButton} />
+        <View style={styles.backButton} pointerEvents="none">
+          <Image accessible={false} aria-hidden source={require('../../../../assets/app/img/logo/mascot-head-cream.png')} resizeMode="contain" style={{ width: 36, height: 36 }} />
+        </View>
       </View>
       {authLoading || !user ? <ActivityIndicator color="#FFFFFF" style={{ marginTop: 32 }} /> : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

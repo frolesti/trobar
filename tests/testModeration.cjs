@@ -86,3 +86,16 @@ test('moderation submits the expected visibility and accepts only an exact serve
         await assert.rejects(api.setBarHidden(bar, 'Local tancat'), /confirmar/);
     }
 });
+test('review inbox requires the token admin claim, not a profile role or bar moderator', () => {
+    const read = path => require('node:fs').readFileSync(require.resolve(path), 'utf8');
+    const auth = read('../app/src/context/AuthContext.tsx');
+    const admin = read('../app/src/screens/Admin/AdminScreen.tsx');
+    const claim = auth.match(/canModerateReviews:\s*([^,\n]+)/)[1];
+    const gate = admin.match(/const canReview = ([^;]+)/)[1];
+    for (const roleClaim of ['user', 'bar_owner', undefined, 'admin']) {
+        const canModerateReviews = require('node:vm').runInNewContext(claim, { roleClaim });
+        const user = { role: 'admin', canModerateBars: true, canModerateReviews };
+        assert.equal(require('node:vm').runInNewContext(gate, { user }), roleClaim === 'admin');
+    }
+    assert.match(admin, /canReview && isFocused && <ReviewQueue/);
+});

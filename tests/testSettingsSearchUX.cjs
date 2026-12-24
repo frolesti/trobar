@@ -56,10 +56,10 @@ test('search popup opens only for a started nonblank search, not focus or deboun
     c.handleSearchInput('Bo');
     assert.equal(h.render(), null);
     c.handleSearchInput('Bodega');
-    assert.equal(h.timers.size, 1);
+    assert.equal(h.timers.size, 0);
     assert.equal(c.locationSearchState, 'idle');
     assert.equal(h.render(), null);
-    [...h.timers.values()][0]();
+    void c.searchNominatim(c.searchQuery);
     assert.equal(c.locationSearchState, 'loading');
     assert.match(text(h.render()), /Cercant llocs/);
     c.handleSearchInput('');
@@ -183,7 +183,7 @@ test('reminder reflows and saves exactly one of the four existing lead times', a
 test('settings preserve confirmed selections through pending, duplicate, failed and retried saves', async () => {
     const h = settingsHarness();
     h.render(); await h.flush();
-    assert.match(text(h.render()), /avisos remots encara no estan disponibles/);
+    assert.doesNotMatch(text(h.render()), /avisos remots encara no estan disponibles/);
     assert.match(text(h.render()), /Encara no disponibles/);
     const release = h.pause();
     h.radio('30 min').props.onPress();

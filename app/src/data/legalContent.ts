@@ -27,7 +27,7 @@ export interface LegalDoc {
     contactEmail: string;
 }
 
-export const LEGAL_VERSIONS = { terms: '2026-11-10', privacy: '2026-11-24' } as const;
+export const LEGAL_VERSIONS = { terms: '2026-11-10', privacy: '2026-12-24' } as const;
 export const CREATOR_URL = 'https://frolesti.cat';
 
 const p = (text: string): LegalBlock => ({ kind: 'p', text });
@@ -36,7 +36,7 @@ const ul = (items: string[]): LegalBlock => ({ kind: 'ul', items });
 export const PRIVACY: LegalDoc = {
     title: 'Política de',
     titleAccent: 'Privacitat',
-    lastUpdated: '24 de novembre de 2026',
+    lastUpdated: '24 de desembre de 2026',
     contactEmail: contactEmails.support,
     sections: [
         { title: '1. Introducció', blocks: [
@@ -45,6 +45,8 @@ export const PRIVACY: LegalDoc = {
         { title: '2. Dades que Recollim', blocks: [
             ul([
                 'Ubicació: utilitzem el GPS del teu dispositiu per mostrar-te els bars més propers.',
+                'Avisos: si els actives, desem un identificador de notificacions del dispositiu vinculat al compte. Per als avisos de proximitat, desem també les coordenades de la zona que autoritzes.',
+                'Ressenyes: la puntuació, el comentari, el nom i la foto de perfil poden ser públics. Els bloquejos són privats. Si denuncies una ressenya, desarem els identificadors dels comptes implicats, el local, el comentari, el motiu i la data per gestionar la denúncia.',
                 'Perfil d\'Usuari: si inicies sessió, guardem el teu nom, correu electrònic i preferències.',
                 'Acceptació legal: guardem les versions dels Termes del Servei i de la Política de Privacitat que has acceptat, la confirmació de lectura, la plataforma i la data del servidor.',
                 'Activitat: estadístiques d\'ús anònimes per millorar l\'experiència.',
@@ -75,7 +77,8 @@ export const PRIVACY: LegalDoc = {
         { title: '5. Compartició de Dades', blocks: [
             p('No venem ni compartim les teves dades personals amb tercers per a fins publicitaris. Podem compartir dades amb:'),
             ul([
-                'Proveïdors de serveis que tracten les dades en nom nostre: Stripe per a pagaments, Firebase per a autenticació i emmagatzematge, i Resend per a l’enviament de correus, incloses les consultes del web a la nostra bústia.',
+                'Fem servir Stripe per als pagaments del web, Firebase per a l’autenticació i l’emmagatzematge, Resend per als correus i Expo i els serveis d’Apple o Google per lliurar notificacions.',
+                'Quan cerques al mapa, Nominatim rep el text que envies i els serveis de consulta d’OpenStreetMap reben la zona de cerca. Per calcular una ruta, Google Routes rep l’origen i la destinació.',
                 'Dades agregades i anònimes amb socis per a anàlisi de mercat.',
                 'Autoritats competents si ho requereix la llei.',
             ])

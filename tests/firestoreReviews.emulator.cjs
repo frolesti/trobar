@@ -56,6 +56,38 @@ test('Firestore authorizes premium reviews and subscriptions without trusting cl
         const owner = env.authenticatedContext('owner').firestore();
         const legacy = env.authenticatedContext('legacy').firestore();
         const admin = env.authenticatedContext('admin', { role: 'admin' }).firestore();
+        await t.test('private blocks, verified reports and admin-only review suspension', async () => {
+            const source = fs.readFileSync(path.join(__dirname, '../app/src/services/reviewModerationService.ts'), 'utf8');
+            const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+            function service(db, uid) {
+                const exports = {};
+                new Function('require', 'exports', code)(name => name === 'firebase/firestore' ? firestore :
+                    { db, auth: { currentUser: { uid } } }, exports);
+                return exports;
+            }
+            const reporter = service(alice, 'alice');
+            const moderator = service(admin, 'admin');
+            const author = env.authenticatedContext('writer').firestore();
+            const ref = doc(author, 'bars/premium/reviews/writer');
+            const payload = { userId: 'writer', userName: 'Writer', rating: 3, createdAt: serverTimestamp() };
+            await assertFails(setDoc(ref, { ...payload, comment: 'https://example.org' }));
+            await assertSucceeds(setDoc(ref, { ...payload, comment: 'Sample' }));
+            await reporter.setReviewerBlocked('writer', true);
+            assert.deepEqual(await reporter.fetchBlockedReviewers(), ['writer']);
+            await assertFails(getDoc(doc(owner, 'users/alice/blockedReviewers/writer')));
+            await reporter.setReviewerBlocked('writer', false);
+            assert.deepEqual(await reporter.fetchBlockedReviewers(), []);
+            await reporter.reportReview('premium', 'writer', 'Spam');
+            await assertFails(reporter.fetchReviewReports());
+            await assertFails(setDoc(doc(alice, 'reviewSuspensions/writer'), { createdAt: serverTimestamp() }));
+            const [report] = await moderator.fetchReviewReports();
+            assert.equal(report.comment, 'Sample');
+            await assertFails(reporter.resolveReviewReport(report, 'remove'));
+            await moderator.resolveReviewReport(report, 'suspend');
+            assert.equal((await getDoc(ref)).exists(), false);
+            assert.deepEqual(await moderator.fetchReviewReports(), []);
+            await assertFails(setDoc(ref, payload));
+        });
         const review = (userId, extra = {}) => ({ userId, userName: 'Visitor', rating: 5, createdAt: serverTimestamp(), ...extra });
         await t.test('moderators can read reports and history but cannot edit flags, audits, billing or user roles directly', async () => {
             await env.withSecurityRulesDisabled(async context => {

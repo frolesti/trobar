@@ -8,6 +8,8 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { StatusBar } from 'expo-status-bar';
 import Text from '../../components/AppText';
 import AppIcon from '../../components/AppIcon';
+import DecisionButton from '../../components/DecisionButton';
+import { fetchReviewReports, resolveReviewReport, ReviewReport } from '../../services/reviewModerationService';
 import UserNotice from '../../components/UserNotice';
 import { useAuth } from '../../context/AuthContext';
 import { RootStackParamList } from '../../navigation/AppNavigator';
@@ -21,7 +23,9 @@ export default function AdminScreen() {
     const navigation = useNavigation<StackNavigationProp<RootStackParamList, 'Admin'>>();
     const isFocused = useIsFocused();
     const allowed = user?.canModerateBars === true;
-    const [tab, setTab] = useState<'reports' | 'bars'>('reports');
+    const canReview = user?.canModerateReviews === true;
+    const [tab, setTab] = useState<'reports' | 'bars' | 'reviews'>('reports');
+    const tabs = canReview ? ['reports', 'bars', 'reviews'] as const : ['reports', 'bars'] as const;
     const [bars, setBars] = useState<ModerationBar[]>([]);
     const [reports, setReports] = useState<ModerationReport[]>([]);
     const [cursor, setCursor] = useState<ModerationCursor | null>(null);
@@ -45,7 +49,7 @@ export default function AdminScreen() {
     async function load(append = false) {
         const generation = ++request.current;
         const account = session.current;
-        if (!account) return;
+        if (!account || tab === 'reviews') return;
         setLoading(true); setError('');
         try {
             if (tab === 'bars') {
@@ -65,11 +69,12 @@ export default function AdminScreen() {
         } finally { if (request.current === generation && session.current === account) setLoading(false); }
     }
     useEffect(() => {
+        if (!canReview && tab === 'reviews') setTab('reports');
         setSelected(null); setReason(''); setHistory([]); setHistoryError('');
         setBars([]); setReports([]); setCursor(null);
         void load();
         return () => { request.current++; detailRequest.current++; lifecycle.current++; };
-    }, [tab, user?.id, allowed, isFocused]);
+    }, [tab, user?.id, allowed, canReview, isFocused]);
 
     async function loadHistory(barId: string) {
         const generation = ++detailRequest.current, account = session.current;
@@ -123,13 +128,13 @@ export default function AdminScreen() {
         {isFocused && <StatusBar style="light" />}
         <View style={styles.header}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Torna enrere" style={styles.back} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Profile')}><AppIcon name="arrow-back" size={22} color="#FFFFFF" /></TouchableOpacity>
-            <Text accessibilityRole="header" style={styles.title}>Administració</Text><View style={styles.back} />
+            <Text accessibilityRole="header" style={styles.title}>Administració</Text><View style={{ flexShrink: 2, width: 44 }} />
         </View>
         {authLoading ? <ActivityIndicator color="#FFFFFF" /> : !allowed ? <Text style={styles.content}>No tens permisos per accedir a aquesta pàgina.</Text> : <>
             <View accessibilityRole="tablist" style={styles.tabs}>
-                {(['reports', 'bars'] as const).map(value => <TouchableOpacity key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value, disabled: saving }} disabled={saving} onPress={() => setTab(value)} style={[styles.tab, tab === value && styles.activeTab]}><Text style={styles.title}>{value === 'reports' ? 'Avisos' : 'Locals'}</Text></TouchableOpacity>)}
+                {tabs.map(value => <TouchableOpacity key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value, disabled: saving }} disabled={saving} onPress={() => setTab(value)} style={[styles.tab, tab === value && styles.activeTab]}><Text style={styles.title}>{value === 'reports' ? 'Avisos' : value === 'bars' ? 'Locals' : 'Ressenyes'}</Text></TouchableOpacity>)}
             </View>
-            <ScrollView contentContainerStyle={styles.content}>
+            {tab === 'reviews' ? canReview && isFocused && <ReviewQueue key={user.id} /> : <ScrollView contentContainerStyle={styles.content}>
                 {button('Actualitza', () => { void load(); }, true, loading)}
                 {!!error && <UserNotice tone="error" message={error} />}
                 {opening && <ActivityIndicator color="#FFFFFF" accessibilityLabel="Carregant el local" />}
@@ -144,7 +149,7 @@ export default function AdminScreen() {
                 {!loading && !error && !(tab === 'reports' ? reports.length : bars.length) && <Text style={styles.text}>{tab === 'reports' ? 'No hi ha avisos.' : 'No hi ha locals.'}</Text>}
                 {loading && <ActivityIndicator color="#FFFFFF" accessibilityLabel="Carregant" />}
                 {!!cursor && button('Carrega’n més', () => { void load(true); }, true, loading)}
-            </ScrollView>
+            </ScrollView>}
             <Modal visible={!!selected} transparent animationType="none" onRequestClose={close}>
                 <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                     <View accessibilityViewIsModal aria-modal style={styles.dialog}>
@@ -171,6 +176,64 @@ export default function AdminScreen() {
         </>}
     </SafeAreaView>;
 }
+const decisions = {
+    dismiss: ['Desestima', 'La ressenya es conservarà.'],
+    remove: ['Retira la ressenya', 'Es retirarà aquesta ressenya.'],
+    suspend: ['Retira i suspèn', 'Es retirarà la ressenya i l’autor no podrà escriure ni editar ressenyes. La resta del compte no canviarà.'],
+};
+
+function ReviewQueue() {
+    const [reports, setReports] = useState<ReviewReport[]>([]);
+    const [choice, setChoice] = useState<{ id: string; action: keyof typeof decisions } | null>(null);
+    const [busy, setBusy] = useState(true);
+    const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
+    const lock = useRef(false);
+
+    async function run(report?: ReviewReport) {
+        if (lock.current) return;
+        lock.current = true;
+        setBusy(true);
+        setError('');
+        setNotice('');
+        try {
+            if (report && choice && choice.id === report.id) {
+                await resolveReviewReport(report, choice.action);
+                setReports(previous => previous.filter(item => item.id !== report.id));
+                setNotice('Denúncia resolta.');
+            } else {
+                setReports(await fetchReviewReports());
+            }
+            setChoice(null);
+        } catch {
+            setError(report ? 'No s’ha pogut resoldre. Actualitza la llista i revisa la denúncia.' : 'No s’han pogut carregar les denúncies. Torna-ho a provar.');
+        } finally {
+            setBusy(false);
+            lock.current = false;
+        }
+    }
+    useEffect(() => { void run(); }, []);
+    return <ScrollView contentContainerStyle={styles.content}>
+        <DecisionButton label="Actualitza" disabled={busy} onPress={() => run()} />
+        {busy && <ActivityIndicator color={EDITORIAL.brandCream} accessibilityLabel="Processant denúncies" />}
+        {!!error && <Text accessibilityRole="alert" style={styles.text}>{error}</Text>}
+        {!!notice && <Text accessibilityLiveRegion="polite" style={styles.text}>{notice}</Text>}
+        {!busy && !error && !reports.length && <Text style={styles.text}>No hi ha denúncies pendents.</Text>}
+        {reports.map(report => <View key={report.id} style={styles.card}>
+            <Text style={styles.title}>Motiu: {report.reason}</Text>
+            <Text selectable style={styles.text}>{report.comment || 'Ressenya sense comentari'}</Text>
+            <Text selectable style={styles.muted}>Local: {report.barId}{'\n'}Autor: {report.authorId}</Text>
+            {choice?.id === report.id ? <>
+                <Text style={styles.text}>{decisions[choice.action][1]}</Text>
+                <DecisionButton label="Cancel·la" disabled={busy} onPress={() => setChoice(null)} />
+                <DecisionButton primary label="Confirma" disabled={busy} onPress={() => run(report)} />
+            </> : (Object.keys(decisions) as (keyof typeof decisions)[]).map(action =>
+                <DecisionButton key={action} label={decisions[action][0]} context={report.authorId}
+                    disabled={busy} onPress={() => setChoice({ id: report.id, action })} />)}
+        </View>)}
+    </ScrollView>;
+}
+
 const styles = StyleSheet.create({
     page: { flex: 1, backgroundColor: EDITORIAL.granaDeep },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12 },
@@ -179,7 +242,7 @@ const styles = StyleSheet.create({
     text: { color: '#FFFFFF', fontSize: 16, lineHeight: 23 },
     muted: { color: EDITORIAL.onBackgroundMuted, fontSize: 14, lineHeight: 20 },
     content: { padding: 20, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center', color: '#FFFFFF' },
-    tabs: { flexDirection: 'row', paddingHorizontal: 20, gap: 16 },
+    tabs: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, columnGap: 4 },
     tab: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, borderBottomWidth: 2, borderColor: 'transparent' },
     activeTab: { borderColor: '#FFFFFF' },
     card: { padding: 16, gap: 8, borderWidth: 1, borderColor: EDITORIAL.borderOnBackground, borderRadius: 8 },

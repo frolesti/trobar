@@ -46,7 +46,7 @@ const guides: Record<Kind, Step[]> = {
     owner: [
         { screen: 'BarDashboard', target: 'owner-edit', title: 'Presenta el teu bar', body: 'Edita la descripció, els serveis i la informació del local. Revisa com queda el perfil abans de compartir-lo.' },
         { screen: 'BarDashboard', target: 'owner-matches', title: 'Anuncia els partits', body: 'Tria els partits que emets perquè els culers et trobin quan cerquin on veure’ls. Desa els canvis del perfil per publicar-los.' },
-        { screen: 'BarDashboard', target: 'owner-reservations', title: 'Reserves i aforament', body: 'Amb Premium pots afegir l’enllaç de reserves. A Partits que emets, marca com a complet cada partit quan no quedin places.' },
+        { screen: 'BarDashboard', target: 'owner-reservations', optional: true, title: 'Reserves i aforament', body: 'Afegeix l’enllaç de reserves. A Partits que emets, marca com a complet cada partit quan no quedin places.' },
         { screen: 'BarDashboard', target: 'owner-settings', title: 'Gestiona el teu compte', body: 'A Configuració trobaràs els avisos i la gestió del pla del teu local.' },
     ],
 };

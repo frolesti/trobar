@@ -148,6 +148,9 @@ function MatchCard({ match, onPress, compact = false, mapSurface = false, hasBro
     const time = date.toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' });
     const phase = phaseLabel(match);
     const dateLabel = date.toLocaleDateString('ca-ES', { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit' }).replace(',', '');
+    const visibleDate = legLabel && (fontScale >= 1.5 || enlargedText)
+        ? date.toLocaleDateString('ca-ES', { day: '2-digit', month: '2-digit', year: '2-digit' })
+        : dateLabel;
     const summary = [
         `${home.name} - ${away.name}`, women ? 'femení' : 'masculí', legLabel,
         resultLabel && `${resultLabel} del Barça`, knockoutLabel && `${knockoutLabel}: Barça`,
@@ -164,7 +167,7 @@ function MatchCard({ match, onPress, compact = false, mapSurface = false, hasBro
     const teams = (
         <View style={[styles.teams, compact && styles.teamsCompact, mapSurface && compact && styles.mapTeamsCompact, (fontScale >= 1.5 || enlargedText) && styles.scaledTeams]}>
             <View style={[styles.team, (fontScale >= 1.5 || enlargedText) && styles.scaledTeam]}>
-                <TeamCrest name={home.name} uri={home.badge} localSource={women ? getWomenTeamCrest(home.name) : undefined} size={compact ? 30 : 38} />
+                <TeamCrest name={home.name} uri={home.badge} localSource={women ? getWomenTeamCrest(home.name) : undefined} size={compact ? 36 : 44} />
                 <Text style={[styles.teamName, compact && styles.teamNameCompact, { color: textColor }]}>{formatTeamNameForDisplay(home.name)}</Text>
             </View>
             <View style={[styles.result, hasScore && { width: 96 }, (fontScale >= 1.5 || enlargedText) && { width: '100%' }]}>
@@ -179,7 +182,7 @@ function MatchCard({ match, onPress, compact = false, mapSurface = false, hasBro
                 {!!status && <Text style={[styles.status, live && { color: EDITORIAL.granaDeep, fontFamily: EDITORIAL.fontBold }]}>{status}</Text>}
             </View>
             <View style={[styles.team, (fontScale >= 1.5 || enlargedText) && styles.scaledTeam]}>
-                <TeamCrest name={away.name} uri={away.badge} localSource={women ? getWomenTeamCrest(away.name) : undefined} size={compact ? 30 : 38} />
+                <TeamCrest name={away.name} uri={away.badge} localSource={women ? getWomenTeamCrest(away.name) : undefined} size={compact ? 36 : 44} />
                 <Text style={[styles.teamName, compact && styles.teamNameCompact, { color: textColor }]}>{formatTeamNameForDisplay(away.name)}</Text>
             </View>
         </View>
@@ -187,13 +190,13 @@ function MatchCard({ match, onPress, compact = false, mapSurface = false, hasBro
     const content = (
         <>
             <TouchableOpacity {...switchAccessibility} onLayout={onHeaderLayout} disabled={!compact || !onToggleFilter} onLongPress={onLongPress} delayLongPress={450} onPress={onToggleFilter} activeOpacity={0.8} accessibilityRole={compact && onToggleFilter ? 'button' : 'text'} accessibilityState={compact && onToggleFilter ? { selected: isFilter } : undefined} aria-pressed={compact && onToggleFilter ? isFilter : undefined} accessibilityLabel={compact && onToggleFilter ? filterLabel : summary} style={styles.dateBand}>
-                <Text onLayout={event => setEnlargedText(event.nativeEvent.layout.height > 24)} style={styles.date}>{dateLabel}</Text>
-                {(isNextMatch || dateMeta.length > 0) && <View style={styles.headerRow}>
-                    {isNextMatch && <Text style={styles.date}>Proper partit</Text>}
-                    <View style={styles.round}>
+                <View style={styles.headerRow}>
+                    <Text onLayout={event => setEnlargedText(event.nativeEvent.layout.height > 24)} style={styles.date}>{visibleDate}</Text>
+                    {dateMeta.length > 0 && <View style={styles.round}>
                         {dateMeta.map((label, index) => <Text key={`${label}-${index}`} style={styles.context}>{label}</Text>)}
-                    </View>
-                </View>}
+                    </View>}
+                </View>
+                {isNextMatch && <Text style={styles.nextMatch}>Proper partit</Text>}
             </TouchableOpacity>
             {compact && showDismiss && onDismissFilter && <View style={styles.meta}>
                 <View style={styles.competition} />
@@ -224,14 +227,15 @@ function MatchCard({ match, onPress, compact = false, mapSurface = false, hasBro
 
 const styles = StyleSheet.create({
     card: { backgroundColor: EDITORIAL.card, borderRadius: 8, borderWidth: 1, borderColor: EDITORIAL.hairline, marginBottom: 12, overflow: 'hidden' },
-    dateBand: { minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, justifyContent: 'center' },
+    dateBand: { minHeight: 48, paddingVertical: 6, paddingHorizontal: 12, justifyContent: 'center' },
+    nextMatch: { fontFamily: EDITORIAL.fontBold, fontSize: 12, lineHeight: 16, color: EDITORIAL.granaDeep },
     headerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 },
     round: { marginLeft: 'auto', maxWidth: '100%', flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, justifyContent: 'flex-end' },
     compact: { marginHorizontal: 4, marginTop: 8, marginBottom: 0 },
     mapCompact: { marginHorizontal: 0, marginTop: 0, borderWidth: 2, borderColor: EDITORIAL.granaDeep },
     selected: { borderColor: EDITORIAL.granaDeep, borderWidth: 4 },
     meta: { minHeight: 32, paddingHorizontal: 12, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8 },
-    compLogo: { width: 28, height: 32 },
+    compLogo: { width: 36, height: 38 },
     logoBase: { width: 36, height: 38, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
     scoreRow: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', justifyContent: 'center', gap: 4 },
     kickoff: { fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 20, color: EDITORIAL.ink, fontVariant: ['tabular-nums'] },
@@ -239,12 +243,12 @@ const styles = StyleSheet.create({
     competition: { flex: 1, minWidth: 0 },
     date: { maxWidth: '100%', fontFamily: EDITORIAL.fontBold, fontSize: 14, lineHeight: 20, color: EDITORIAL.granaDeep },
     context: { maxWidth: '100%', fontFamily: EDITORIAL.fontRegular, fontSize: 14, lineHeight: 20, color: EDITORIAL.inkMuted },
-    teams: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 2, paddingBottom: 10, gap: 6, minHeight: 96 },
-    teamsCompact: { paddingTop: 0, paddingBottom: 8, minHeight: 84 },
-    mapTeamsCompact: { paddingTop: 0, paddingBottom: 4, minHeight: 76 },
-    scaledTeams: { flexDirection: 'column', alignItems: 'stretch', gap: 12 },
+    teams: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingBottom: 6, gap: 6, minHeight: 96 },
+    teamsCompact: { paddingBottom: 8, minHeight: 84 },
+    mapTeamsCompact: { paddingBottom: 2, minHeight: 76 },
+    scaledTeams: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
     scaledTeam: { flex: 0, flexBasis: 'auto', flexShrink: 0 },
-    team: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
+    team: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
     teamName: { maxWidth: '100%', fontFamily: EDITORIAL.fontBold, fontSize: 16, lineHeight: 21, color: EDITORIAL.ink, textAlign: 'center', minHeight: 42 },
     teamNameCompact: { fontSize: 14, lineHeight: 18, minHeight: 36 },
     result: { width: 72, alignItems: 'center', justifyContent: 'center' },
